@@ -123,7 +123,7 @@ export default function DhikrPage() {
     <AppLayout title={titre} sansFondEcran={!!IMAGE_FOND_DHIKR}>
       <StylesDhikr />
       <FondDhikr ambiance={ambiance}>
-        <div className="p-3 sm:p-5 max-w-5xl mx-auto space-y-3">
+        <div className="px-3 pb-3 pt-0 sm:px-5 sm:pb-5 max-w-5xl mx-auto space-y-2">
           {/* Le bandeau */}
           {/* Avec l'image de fond, son bandeau dessiné sert de titre (Nadia, 27/11) : le titre écrit reste pour les lecteurs d'écran seulement */}
           <header className={IMAGE_FOND_DHIKR ? 'sr-only' : 'pt-1 pr-24 sm:pr-40'}>
@@ -141,9 +141,9 @@ export default function DhikrPage() {
                   // 28/11 (Nadia) : un bouton « Tous les dhikrs » qui ouvre un menu déroulant (plus la grande liste de pastilles)
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button type="button" className="mx-auto flex w-full max-w-sm items-center justify-center gap-1.5 rounded-full border-2 border-[#d8b46a] bg-[#fffaf1] px-3 py-2 text-sm font-extrabold text-[#4a2c1a] shadow-sm active:scale-[0.98]">
+                      <button type="button" className="mx-auto flex w-full max-w-sm items-center justify-center gap-1.5 rounded-full border-2 border-[#d8b46a] bg-[#fffaf1] px-3 py-2 text-base sm:text-lg font-black text-[#4a2c1a] shadow-sm active:scale-[0.98]">
                         <span>📿 Tous les dhikrs</span>
-                        <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+                        <ChevronDown className="h-5 w-5 shrink-0" aria-hidden />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="max-h-[60vh] w-[min(92vw,24rem)] overflow-y-auto rounded-2xl border-[#ecd6aa] bg-[#fffaf1] p-1">

@@ -36,7 +36,8 @@ declare const __FOND_DHIKR__: string | undefined;
 const VERSION_FOND = typeof __FOND_DHIKR__ === 'string' ? __FOND_DHIKR__ : '';
 export const IMAGE_FOND_DHIKR = VERSION_FOND ? `/images/dhikr/fond-dhikr.jpg?v=${VERSION_FOND}` : null;
 /** Taille de l'image de Nadia (px) et bas de son bandeau « Dhikr / Se souvenir d'Allah… » */
-const IMG_L = 976, IMG_H = 1110, BAS_BANDEAU = 222;
+// 28/11 soir (Nadia : « remonte encore ») : on s'arrête sous la phrase du bandeau (le petit cœur peut passer derrière)
+const IMG_L = 976, IMG_H = 1110, BAS_BANDEAU = 180;
 /** Dégradé doux ciel rose-doré (sans image, ou le temps qu'elle arrive) */
 export const DEGRADE_DHIKR = 'linear-gradient(180deg, #fde3d3 0%, #f9cfc4 22%, #f6c7a9 45%, #f8dcae 70%, #fff3df 100%)';
 
