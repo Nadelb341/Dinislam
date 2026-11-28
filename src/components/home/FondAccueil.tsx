@@ -51,7 +51,9 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
       if (!el) return;
       const L = document.documentElement.clientWidth;
       const entete = document.querySelector('header');
-      const basEntete = entete ? entete.getBoundingClientRect().bottom + window.scrollY : 56;
+      // L'en-tête est collé en haut (sticky) : sa position change quand on défile → on prend sa HAUTEUR (bug du 28/11 :
+      // la page remontait toute seule quand on descendait)
+      const basEntete = entete ? entete.offsetHeight : 56;
       const hautCarte = el.getBoundingClientRect().top + window.scrollY;     // avec la marge actuelle
       const naturel = hautCarte - marge;                                     // sans marge
       // distance haut de l'image → bord du haut de la carte dessinée, moins les 12 px (mt-3) entre le bloc et la vraie carte

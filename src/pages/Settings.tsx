@@ -158,7 +158,6 @@ const TRASH_TYPE_LABELS: Record<string, string> = {
   dhikr_item: 'Dhikr (bibliothèque)',
   dhikr_geste: 'Geste d\'une série de dhikr',
   dhikr_question: 'Question du quiz du dhikr',
-  dhikr_defi: 'Défi de dhikr du groupe',
   allah_name: 'Nom d\'Allah',
   allah_name_media: 'Média (Noms d\'Allah)',
   invocation: 'Invocation',

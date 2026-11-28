@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pause, Play, RotateCcw, Undo2 } from 'lucide-react';
+import { Pause, Play, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
+import { sonPerle, sonTour } from '@/lib/sonsChapelet';
 import {
   avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, etatCercle, intervalleAuto, lireReglages, reculer,
   type EtatCompteur, type ReglagesChapelet,
@@ -30,10 +31,14 @@ const sansAnimation = () => { try { return window.matchMedia('(prefers-reduced-m
 const vibrer = (m: number | number[]) => { try { navigator.vibrate?.(m); } catch { /* pas de vibration (iPhone) */ } };
 
 /** Le cercle de perles dessiné, avec le compteur au centre ; toucher le cercle = une perle de plus */
-export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet = 1 }: {
+export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet = 1, son, onSon, enMarche, onPlay }: {
   compte: number; nombre: number; style: ReglagesChapelet['chapelet']; onToucher?: () => void;
   /** « Encore un tour » : 2, 3… (affiché discrètement) */
   tourComplet?: number;
+  /** 🔊 28/11 : bouton haut-parleur au-dessus du compte (son des perles allumé / coupé) */
+  son?: boolean; onSon?: () => void;
+  /** ▶ 28/11 : bouton lecture sous « Tour » (lance / met en pause le mode automatique) */
+  enMarche?: boolean; onPlay?: () => void;
 }) {
   const uid = useId().replace(/:/g, '');
   const c = etatCercle(compte, nombre);
@@ -79,6 +84,13 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
       </svg>
       {/* Le compteur au centre : « 1 /33 » et « Tour : 1 » */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center" aria-live="polite">
+        {onSon && (
+          <button type="button" onClick={onSon} aria-pressed={!!son} aria-label={son ? 'Couper le son des perles' : 'Remettre le son des perles'}
+            className="pointer-events-auto mb-1 grid place-items-center rounded-full border border-[#e3c48a] bg-white/90 text-[#6b4200] shadow-sm active:scale-95"
+            style={{ width: 'max(24px, 8cqw)', height: 'max(24px, 8cqw)' }}>
+            {son ? <Volume2 className="h-[55%] w-[55%]" /> : <VolumeX className="h-[55%] w-[55%]" />}
+          </button>
+        )}
         <p className="font-black tabular-nums leading-none text-[#2b1630]">
           <span className={nombre >= 100 ? 'dhk-num-long' : 'dhk-num'}>{compte}</span><span className="dhk-sur text-[#8a5300]"> /{nombre}</span>
         </p>
@@ -86,6 +98,13 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
           Tour : {c.tour}{c.tours > 1 && <span className="font-bold opacity-75"> / {c.tours}</span>}
         </p>
         {tourComplet > 1 && <p className="dhk-fois mt-1 font-bold text-[#5b3a52]">🔁 {tourComplet}ᵉ fois</p>}
+        {onPlay && (
+          <button type="button" onClick={onPlay} aria-label={enMarche ? 'Mettre en pause' : 'Lancer le chapelet automatique'}
+            className="pointer-events-auto mt-1 grid place-items-center rounded-full bg-gradient-to-b from-[#ffc164] to-[#e2861f] text-[#3d1f00] shadow-[0_2px_8px_rgba(205,120,20,.45)] ring-2 ring-white/80 active:scale-95"
+            style={{ width: 'max(26px, 10cqw)', height: 'max(26px, 10cqw)' }}>
+            {enMarche ? <Pause className="h-[50%] w-[50%]" /> : <Play className="h-[50%] w-[50%] translate-x-[6%]" />}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -153,10 +172,21 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
   etapesRef.current = etapes;
   const totalTour = useMemo(() => etapes.reduce((s, e) => s + Math.max(1, e.nombre), 0), [etapes]);
 
+  const sonRef = useRef(reglages.son);
+  sonRef.current = reglages.son;
   const compter = useCallback(() => {
     const r = avancer(etatRef.current, etapesRef.current);
     if (r.evt === 'rien') return;
     etatRef.current = r.etat; setEtat(r.etat);
+    // 🔔 28/11 : son doux à chaque perle ; son différent à chaque tour de 11 (et à la fin d'une étape / du dhikr)
+    if (sonRef.current) {
+      if (r.evt !== 'perle') sonTour();
+      else {
+        const e = etapesRef.current[r.etat.etape];
+        const c = etatCercle(r.etat.compte, Math.max(1, e?.nombre ?? 1));
+        if (c.parTour > 1 && r.etat.compte % c.parTour === 0) sonTour(); else sonPerle();
+      }
+    }
     if (r.evt === 'fini') {
       vibrer([90, 60, 180]);
       setEnMarche(false);
@@ -244,7 +274,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
             <div className={cn('dhk-apparait relative overflow-hidden rounded-3xl border-2 p-3 sm:p-4 text-center space-y-2 sm:space-y-3', pastille)} style={{ borderColor: '#e3b341' }}>
               <EtoilesDorees />
               <p className="relative text-lg sm:text-2xl font-black">Qu'Allah accepte ton dhikr 🤲</p>
-              <p className="relative text-sm" style={{ color: ambiance.doux }}>{totalTour} dhikr ce tour-ci · ajoutés à ton carnet</p>
+              <p className="relative text-sm" style={{ color: ambiance.doux }}>{totalTour} dhikr ce tour-ci</p>
               <div className="relative flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={encoreUnTour} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 font-bold shadow-sm active:scale-95">🔁 Encore un tour</button>
                 {onTerminer && <button type="button" onClick={onTerminer} className="rounded-full bg-amber-500 hover:bg-amber-600 text-amber-950 px-4 py-2 font-extrabold shadow active:scale-95">{libelleTerminer}</button>}
@@ -256,7 +286,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
               <div role="radiogroup" aria-label="Mode du chapelet" className={cn('mx-auto grid grid-cols-1 min-[560px]:grid-cols-2 max-w-sm rounded-[1.4rem] border p-1 gap-0.5', pastille)}>
                 {([['rythme', '👆 À mon rythme'], ['auto', '▶️ Automatique']] as const).map(([m, l]) => (
                   <button key={m} type="button" role="radio" aria-checked={reglages.mode === m}
-                    onClick={() => { changer({ mode: m }); setEnMarche(m === 'auto'); }}
+                    onClick={() => { changer(m === 'auto' ? { mode: m, vitesse: 1 } : { mode: m }); setEnMarche(m === 'auto'); }}
                     className={cn('rounded-full px-2 py-1.5 sm:py-2 text-xs sm:text-sm font-extrabold transition',
                       reglages.mode === m ? 'bg-amber-400 text-amber-950 shadow' : nuit ? 'text-white/85' : 'text-slate-700')}>
                     {l}
@@ -300,7 +330,14 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
         </div>
         <div className="[grid-area:p] relative min-w-0 flex justify-center">
           <CercleChapelet compte={etat.compte} nombre={etape.nombre} style={reglages.chapelet} tourComplet={etat.tour}
-            onToucher={!etat.fini && reglages.mode === 'rythme' ? compter : undefined} />
+            onToucher={!etat.fini && reglages.mode === 'rythme' ? compter : undefined}
+            son={reglages.son} onSon={() => changer({ son: !reglages.son })}
+            enMarche={reglages.mode === 'auto' && enMarche}
+            onPlay={etat.fini ? undefined : () => {
+              // ▶ au milieu du chapelet (Nadia, 28/11) : passe en automatique (×1 par défaut) et lance, ou met en pause
+              if (reglages.mode !== 'auto') { changer({ mode: 'auto', vitesse: 1 }); setEnMarche(true); }
+              else setEnMarche((m) => !m);
+            }} />
           {etat.fini && <EtoilesDorees />}
         </div>
       </div>

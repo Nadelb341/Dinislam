@@ -71,16 +71,21 @@ export const CHAPELETS = [
 export type CleChapelet = (typeof CHAPELETS)[number]['cle'];
 export const CHAPELET_PAR_DEFAUT: CleChapelet = 'nacre';
 
-/** Mode automatique : temps entre 2 perles à la vitesse ×1 (×0,5 = deux fois plus lent) */
+/** Mode automatique : temps entre 2 perles à la vitesse ×1 (×0,5 = un peu plus lent : × 1,5, Nadia 28/11) */
 export const INTERVALLE_AUTO_DEFAUT = 1600;
 /**
- * Dhikr qui ont leur propre temps en automatique (Nadia, 27/11) : « Lâ ilâha illa-llâhou wahdahou lâ charîka lah… · 100 »
- * = 15 s par perle à ×1 (30 s à ×0,5), le temps de dire la phrase en entier. Les autres dhikr gardent 1,6 s / 3,2 s.
+ * Dhikr qui ont leur propre temps en automatique, selon la longueur de la phrase (Nadia, 28/11, à ×1) :
+ * « Lâ ilâha illa-llâhou wahdahou lâ charîka lah… » (100 et 10 fois) = 12 s ; « Soubhâna-llâhi wa bihamdihi »,
+ * « Lâ hawla wa lâ qouwwata illâ billâh » et « Hasbouna-llâhou wa ni'ma-l-wakîl » = 3 s ; tous les autres = 1,6 s.
  */
-export const INTERVALLES_AUTO_PAR_DHIKR: Record<string, number> = { tahlil_100: 15000 };
+export const INTERVALLES_AUTO_PAR_DHIKR: Record<string, number> = {
+  tahlil_100: 12000, tahlil_10: 12000,
+  subhanallah_wabihamdihi: 3000, hawqala: 3000, hasbunallah: 3000,
+};
+export const RALENTI_X05 = 1.5;
 export const intervalleAuto = (vitesse: 0.5 | 1, cle?: string | null) => {
   const base = (cle && INTERVALLES_AUTO_PAR_DHIKR[cle]) || INTERVALLE_AUTO_DEFAUT;
-  return vitesse === 1 ? base : base * 2;
+  return vitesse === 1 ? base : Math.round(base * RALENTI_X05);
 };
 
 // ─── Le temps (heure de l'appareil) ─────────────────────────────────────────────
@@ -260,13 +265,15 @@ export const cleCarnet = (uid: string) => `dinislam_dhikr_carnet_${uid}`;
 export const cleJournee = (uid: string) => `dinislam_dhikr_journee_${uid}`;
 export const cleAvancee = (uid: string, serie: string) => `dinislam_dhikr_serie_${serie}_${uid}`;
 export const CLE_REGLAGES = 'dinislam_dhikr_reglages';
-export interface ReglagesChapelet { chapelet: CleChapelet; mode: 'rythme' | 'auto'; vitesse: 0.5 | 1 }
-export const REGLAGES_DEFAUT: ReglagesChapelet = { chapelet: CHAPELET_PAR_DEFAUT, mode: 'rythme', vitesse: 1 };
+/** `son` (28/11) : petit son doux à chaque perle, un autre à chaque tour de 11 ; coupé avec le 🔊 du chapelet */
+export interface ReglagesChapelet { chapelet: CleChapelet; mode: 'rythme' | 'auto'; vitesse: 0.5 | 1; son: boolean }
+export const REGLAGES_DEFAUT: ReglagesChapelet = { chapelet: CHAPELET_PAR_DEFAUT, mode: 'rythme', vitesse: 1, son: true };
 export function lireReglages(): ReglagesChapelet {
   const r = lireLocal<Partial<ReglagesChapelet>>(CLE_REGLAGES) ?? {};
   return {
     chapelet: CHAPELETS.some((c) => c.cle === r.chapelet) ? (r.chapelet as CleChapelet) : REGLAGES_DEFAUT.chapelet,
     mode: r.mode === 'auto' ? 'auto' : 'rythme',
     vitesse: r.vitesse === 0.5 ? 0.5 : 1,
+    son: r.son !== false,
   };
 }

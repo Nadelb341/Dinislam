@@ -15,7 +15,7 @@ export type TrashItemType =
   | "alphabet_particularite" | "alphabet_particularite_bloc" | "alphabet_petits_video" | "carte_image" | "zone_contenu" | "hadith_du_jour" | "prayer_card" | "alphabet_mot" | "alphabet_quiz_question" | "alphabet_commentaire" | "petits_fiche" | "petits_quiz" | "histoire_video" | "quiz_video"
   | "coran_vocabulaire" | "coran_vocabulaire_pdf" | "devoir_libre_piece"
   | "besoin_allah" | "besoin_allah_nom" | "allah_name_partie"
-  | "dhikr_item" | "dhikr_geste" | "dhikr_question" | "dhikr_defi";
+  | "dhikr_item" | "dhikr_geste" | "dhikr_question";
 
 export interface TrashItem {
   id: string;
@@ -57,7 +57,6 @@ const TABLE_BY_TYPE: Record<Exclude<TrashItemType, "draft" | "alphabet_letter_au
   dhikr_item: "dhikr_items",
   dhikr_geste: "dhikr_gestes",
   dhikr_question: "dhikr_quiz",
-  dhikr_defi: "dhikr_defis",
   // 🕊️ Hadith du jour de l'accueil (2026-11-21)
   hadith_du_jour: "hadiths_du_jour",
   allah_name: "allah_names",

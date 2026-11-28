@@ -48,15 +48,20 @@ describe('📿 le compteur du chapelet', () => {
   it('un seul geste (1 fois) se termine au 1er toucher', () => {
     expect(jusqua(1, [{ nombre: 1 }]).evts).toEqual(['fini']);
   });
-  it('mode automatique : ×0,5 deux fois plus lent que ×1', () => {
-    expect(intervalleAuto(0.5)).toBe(2 * intervalleAuto(1));
+  it('mode automatique : ×0,5 un peu plus lent que ×1 (× 1,5)', () => {
+    expect(intervalleAuto(0.5)).toBe(Math.round(1.5 * intervalleAuto(1)));
   });
-  it('« Lâ ilâha illa-llâhou wahdahou… · 100 » : 15 s à ×1, 30 s à ×0,5 ; les autres dhikr ne changent pas', () => {
-    expect(intervalleAuto(1, 'tahlil_100')).toBe(15000);
-    expect(intervalleAuto(0.5, 'tahlil_100')).toBe(30000);
-    for (const cle of ['tahlil_10', 'subhanallah_wabihamdihi', null, undefined, 'inconnu']) {
+  it('temps par perle selon la phrase (Nadia, 28/11) : 12 s / 3 s / 1,6 s à ×1', () => {
+    for (const cle of ['tahlil_100', 'tahlil_10']) expect(intervalleAuto(1, cle)).toBe(12000);
+    for (const cle of ['subhanallah_wabihamdihi', 'hawqala', 'hasbunallah']) expect(intervalleAuto(1, cle)).toBe(3000);
+    for (const cle of ['subhanallah', 'alhamdulillah', null, undefined, 'inconnu']) {
       expect(intervalleAuto(1, cle)).toBe(1600);
-      expect(intervalleAuto(0.5, cle)).toBe(3200);
+      expect(intervalleAuto(0.5, cle)).toBe(2400);
+    }
+    expect(intervalleAuto(0.5, 'tahlil_100')).toBe(18000);
+    // Les clés existent bien dans le contenu
+    for (const cle of Object.keys({ tahlil_100: 1, tahlil_10: 1, subhanallah_wabihamdihi: 1, hawqala: 1, hasbunallah: 1 })) {
+      expect(DHIKR_ITEMS_SECOURS.some((d) => d.cle === cle), cle).toBe(true);
     }
     // Le dhikr existe bien avec cette clé et 100 fois
     const it100 = DHIKR_ITEMS_SECOURS.find((d) => d.cle === 'tahlil_100');

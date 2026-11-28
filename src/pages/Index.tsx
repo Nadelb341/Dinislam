@@ -403,19 +403,34 @@ const handleModuleClick = (mod) => {
           {/* ✨ Titre de l'accueil, réglable dans le bouclier › 🔧 Apparence appli › Le titre (2026-10-29) */}
           {fondAccueil ? (
             <>
-              {/* 🍂 Titre court, dans le ciel de l'image (choix A de Nadia, 28/11) */}
-              <div className={cn('text-center leading-tight', fondAccueil.nuit ? 'text-white [text-shadow:0_1px_4px_rgba(10,15,50,.9)]' : 'text-[#3b1d2e] [text-shadow:0_0_6px_rgba(255,248,240,.95)]')}>
-                <p className="text-sm font-bold">Assalamou Alaykoum</p>
-                <h1 className="text-xl sm:text-2xl font-black [overflow-wrap:anywhere]">Bienvenue{(profile?.full_name || '').trim() ? `, ${(profile?.full_name || '').trim().split(/\s+/)[0]}` : ''} !</h1>
-                <p className="font-arabic text-xl sm:text-2xl text-[#b8860b]" style={fondAccueil.nuit ? { color: '#f5d77a' } : undefined}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-                {!isAdmin && <div className="flex justify-end"><SilentBoundary name="Signaler une absence"><BoutonSignalerAbsence /></SilentBoundary></div>}
-              </div>
-              {/* La carte « Dhikr du jour », posée sur la carte dessinée de l'image */}
-              {carteDhikrVisible && <div ref={carteDhikrRef} style={{ marginTop: margeDhikr, marginInline: 'auto', width: 'min(100%, 80vw)' }}>
-                <SilentBoundary name="Dhikr du moment"><Suspense fallback={<div style={{ minHeight: `${fondAccueil.hauteur}vw` }} />}>
-                  <DhikrDuMoment surFond={fondAccueil.hauteur} />
-                </Suspense></SilentBoundary>
-              </div>}
+              {carteDhikrVisible ? (
+                <>
+                  {/* 🍂 Titre court, dans le ciel de l'image (choix A de Nadia, 28/11) */}
+                  <div className={cn('text-center leading-tight', fondAccueil.nuit ? 'text-white [text-shadow:0_1px_4px_rgba(10,15,50,.9)]' : 'text-[#3b1d2e] [text-shadow:0_0_6px_rgba(255,248,240,.95)]')}>
+                    <p className="text-sm font-bold">Assalamou Alaykoum</p>
+                    <h1 className="text-xl sm:text-2xl font-black [overflow-wrap:anywhere]">Bienvenue{(profile?.full_name || '').trim().split(/\s+/)[0] ? `, ${(profile?.full_name || '').trim().split(/\s+/)[0]}` : ''} !</h1>
+                    <p className="font-arabic text-xl sm:text-2xl text-[#b8860b]" style={fondAccueil.nuit ? { color: '#f5d77a' } : undefined}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                  </div>
+                  {/* La carte « Dhikr du jour », posée sur la carte dessinée de l'image */}
+                  <div ref={carteDhikrRef} style={{ marginTop: margeDhikr, marginInline: 'auto', width: 'min(100%, 80vw)' }}>
+                    <SilentBoundary name="Dhikr du moment"><Suspense fallback={<div style={{ minHeight: `${fondAccueil.hauteur}vw` }} />}>
+                      <DhikrDuMoment surFond={fondAccueil.hauteur} />
+                    </Suspense></SilentBoundary>
+                  </div>
+                </>
+              ) : (
+                // Carte Dhikr fermée (élèves, tant que Nadia ne l'ouvre pas) : le message de bienvenue prend la place de la carte dessinée
+                <div ref={carteDhikrRef} style={{ marginTop: margeDhikr, marginInline: 'auto', width: 'min(100%, 80vw)' }}>
+                  <section style={{ minHeight: `${fondAccueil.hauteur + 2}vw` }}
+                    className="relative mt-3 flex flex-col items-center justify-center rounded-[2rem] border-2 border-[#e3b341] bg-[#fffaf1] px-3 pb-3 pt-5 text-center leading-tight text-[#2b1630] shadow-[0_4px_16px_rgba(150,100,30,.18)] outline outline-1 outline-offset-[-6px] outline-[#ecd6aa]">
+                    <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-[#e3b341] bg-gradient-to-b from-[#fff6df] to-[#fbe7b8] font-extrabold text-[#6b4200] shadow-sm"
+                      style={{ top: '-2.9vw', fontSize: 'clamp(12px, 2.1vw, 22px)', padding: '0.45em 1.6em' }}>🍂 Assalamou Alaykoum</span>
+                    <h1 className="text-xl sm:text-3xl font-black [overflow-wrap:anywhere]">Bienvenue{(profile?.full_name || '').trim().split(/\s+/)[0] ? `, ${(profile?.full_name || '').trim().split(/\s+/)[0]}` : ''} !</h1>
+                    <p className="font-arabic mt-1 text-2xl sm:text-3xl text-[#b8860b]">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                  </section>
+                </div>
+              )}
+              {!isAdmin && <div className="flex justify-end"><SilentBoundary name="Signaler une absence"><BoutonSignalerAbsence /></SilentBoundary></div>}
             </>
           ) : (
           <SilentBoundary name="Titre de l'accueil">
