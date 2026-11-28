@@ -6,7 +6,22 @@
  */
 export type FamilleFond = 'jp' | 'jg' | 'np' | 'ng';
 export interface Fond { cle: string; famille: FamilleFond; nom: string; dessin: (u: string) => string }
-export interface ReglageFonds { actif: boolean; actifs: string[] }
+/** `saison` (Nadia, 28/11) : les images des saisons remplacent les fonds dessinés, changées toutes seules (voir FONDS_SAISONS) */
+export interface ReglageFonds { actif: boolean; actifs: string[]; saison?: boolean }
+
+/**
+ * 🍂❄️🌸☀️ Fonds des saisons (images de Nadia, 28/11) : 2 par saison, le jour (Fajr → Maghrib) et la nuit (Maghrib → Fajr).
+ * La saison change TOUTE SEULE avec la date (`saisonDuJour` : hiver = 1ᵉʳ décembre → fin février, printemps = mars → mai,
+ * été = juin → août, automne = septembre → novembre). Fichiers dans public/ = gardés pour le hors-ligne.
+ * ⚠️ Images d'hiver / printemps / été petites (≈ 250 px de large) : un peu floues sur grand écran, à remplacer par les grandes.
+ * Automne = les images de l'accueil (avec la carte « Dhikr du jour » dessinée).
+ */
+export const FONDS_SAISONS: Record<'automne' | 'hiver' | 'printemps' | 'ete', { jour: string; nuit: string; nom: string }> = {
+  automne: { jour: '/images/accueil/automne-dhikr.jpg', nuit: '/images/accueil/automne-dhikr-nuit.jpg', nom: '🍂 Automne' },
+  hiver: { jour: '/images/fonds/hiver-jour.jpg', nuit: '/images/fonds/hiver-nuit.jpg', nom: '❄️ Hiver' },
+  printemps: { jour: '/images/fonds/printemps-jour.jpg', nuit: '/images/fonds/printemps-nuit.jpg', nom: '🌸 Printemps' },
+  ete: { jour: '/images/fonds/ete-jour.jpg', nuit: '/images/fonds/ete-nuit.jpg', nom: '☀️ Été' },
+};
 
 const W = 180, H = 320;
 const ciel = (id: string, haut: string, bas: string, milieu?: string) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${haut}"/>${milieu ? `<stop offset=".55" stop-color="${milieu}"/>` : ''}<stop offset="1" stop-color="${bas}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`;
@@ -73,7 +88,7 @@ export const FONDS: Fond[] = [
   { cle: 'ns10', famille: 'ng', nom: 'Mosquée au coucher', dessin: (u) => ciel(`${u}a`, '#28509a', '#f1b884', '#4f7cc0') + etoiles(30, 60, '#fff', 150) + mosquee(290, '#2b3f74', 1) },
 ];
 
-export const REGLAGE_FONDS_DEFAUT: ReglageFonds = { actif: true, actifs: FONDS.map((f) => f.cle) };
+export const REGLAGE_FONDS_DEFAUT: ReglageFonds = { actif: true, actifs: FONDS.map((f) => f.cle), saison: true };
 export const NOMS_FAMILLES: Record<FamilleFond, string> = { jp: '☀️ Jour', jg: '☀️ Jour', np: '🌙 Nuit', ng: '🌙 Nuit' };
 
 export function svgFond(f: Fond, uid: string, vendredi = false) {

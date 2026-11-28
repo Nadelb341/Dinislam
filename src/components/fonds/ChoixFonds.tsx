@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { useReglage } from '@/hooks/usePetits';
-import { FONDS, fondDuJour, REGLAGE_FONDS_DEFAUT, svgFond, type FamilleFond, type ReglageFonds } from '@/lib/fondsEcran';
+import { FONDS, FONDS_SAISONS, fondDuJour, REGLAGE_FONDS_DEFAUT, svgFond, type FamilleFond, type ReglageFonds } from '@/lib/fondsEcran';
+import { saisonDuJour } from '@/lib/saisons';
 import { CalquesFond } from './FondEcran';
 
 /**
@@ -26,6 +27,33 @@ export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
           <span className="block text-xs text-muted-foreground">Pour tout le monde (petits et grands). Chacun peut aussi le couper sur son appareil (Paramètres).</span>
         </label>
         <Switch id={`fonds-actif-${qui}`} checked={r.actif} onCheckedChange={(v) => void changer({ ...r, actif: v })} />
+      </div>
+
+      {/* 🍂 Bouton « Saison » (Nadia, 28/11) : les images des saisons, changées toutes seules à la date */}
+      <div className="space-y-2 rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3">
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor={`fonds-saison-${qui}`} className="min-w-0 cursor-pointer">
+            <span className="block font-bold">🍂 Saison</span>
+            <span className="block text-xs text-muted-foreground">
+              L'image de la saison se met toute seule : hiver le 1ᵉʳ décembre, printemps le 1ᵉʳ mars, été le 1ᵉʳ juin, automne le 1ᵉʳ septembre.
+              Jour du Fajr au Maghrib, nuit du Maghrib au Fajr (heures de la ville de chacun). Allumé = les fonds dessinés plus bas ne s'affichent plus.
+            </span>
+          </label>
+          <Switch id={`fonds-saison-${qui}`} checked={r.saison !== false} onCheckedChange={(v) => void changer({ ...r, saison: v })} />
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {(Object.keys(FONDS_SAISONS) as (keyof typeof FONDS_SAISONS)[]).map((k) => {
+            const f = FONDS_SAISONS[k]; const maintenant = saisonDuJour() === k;
+            return (
+              <div key={k} className="space-y-1 min-w-0">
+                <div className="grid grid-cols-2 gap-0.5">
+                  {[f.jour, f.nuit].map((u) => <img key={u} src={u} alt="" className={`w-full aspect-[9/16] rounded-lg object-cover border-2 ${maintenant ? 'border-amber-500' : 'border-border'}`} />)}
+                </div>
+                <p className="text-[11px] font-bold leading-tight text-center [overflow-wrap:anywhere]">{f.nom}{maintenant ? ' · maintenant' : ''}</p>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-start gap-4">
