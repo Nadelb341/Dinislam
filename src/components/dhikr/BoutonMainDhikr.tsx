@@ -19,9 +19,14 @@ export function BoutonMainDhikr() {
   const [video, setVideo] = useState(false);
   return (
     <>
+      {/* Contour « J » choisi par Nadia (29/11) : carré arrondi, de l'or (plus lumineux, à sa demande) vers le bleu nuit */}
       <button type="button" onClick={() => { setVideo(false); setOuvert(true); }} aria-label="Comment compter le dhikr avec sa main"
-        className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border-2 border-[#d8b46a] bg-white shadow-sm active:scale-95">
-        <img src={IMAGE} alt="" className="h-full w-full object-cover" />
+        className="h-11 w-11 shrink-0 rounded-[30%] p-[3px] active:scale-95"
+        style={{
+          background: 'linear-gradient(135deg, #fffbe0 0%, #ffe36e 18%, #ffc928 38%, #e8a514 52%, #24397a 78%, #0f1d44 100%)',
+          boxShadow: '0 0 10px 2px rgba(255, 205, 60, .75), 0 0 0 1px rgba(255, 240, 180, .9) inset, 0 3px 8px rgba(15, 29, 68, .35)',
+        }}>
+        <img src={IMAGE} alt="" className="h-full w-full rounded-[26%] object-cover" />
       </button>
       <Dialog open={ouvert} onOpenChange={setOuvert}>
         <DialogContent className="max-w-md max-h-[92dvh] overflow-y-auto">
