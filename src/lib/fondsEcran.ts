@@ -13,7 +13,8 @@ export interface ReglageFonds { actif: boolean; actifs: string[]; saison?: boole
  * 🍂❄️🌸☀️ Fonds des saisons (images de Nadia, 28/11) : 2 par saison, le jour (Fajr → Maghrib) et la nuit (Maghrib → Fajr).
  * La saison change TOUTE SEULE avec la date (`saisonDuJour` : hiver = 1ᵉʳ décembre → fin février, printemps = mars → mai,
  * été = juin → août, automne = septembre → novembre). Fichiers dans public/ = gardés pour le hors-ligne.
- * ⚠️ Images d'hiver / printemps / été petites (≈ 250 px de large) : un peu floues sur grand écran, à remplacer par les grandes.
+ * Images d'hiver / printemps / été (29/11) : découpées dans l'image d'origine de Nadia « Paysages féeriques autour des mosquées »
+ * (1024 × 1536, 6 cases), plus nettes que les captures du 28/11. C'est la plus grande version qui existe.
  * Automne = les images de l'accueil (avec la carte « Dhikr du jour » dessinée).
  */
 export const FONDS_SAISONS: Record<'automne' | 'hiver' | 'printemps' | 'ete', { jour: string; nuit: string; nom: string }> = {
