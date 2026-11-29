@@ -21,6 +21,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import { useSaisonActive } from '@/lib/saisons';
 import { TapisPromeneur } from '@/components/saisons/TapisPromeneur';
 import { FondEcran } from '@/components/fonds/FondEcran';
+import { BandeauEssaiFond } from '@/components/fonds/BandeauEssaiFond';
 import { NumeroPremiereConnexion } from '@/components/parents/NumeroPremiereConnexion';
 import { BoutonRetour } from '@/components/layout/BoutonRetour';
 import { useZoomCours } from '@/lib/zoomCours';
@@ -86,6 +87,7 @@ const AppLayout = ({
       <main className={`flex-1 ${showBottomNav ? 'pb-[calc(var(--menu-bas,4rem)+1rem)]' : ''}`}>
         {placeZoom && <div aria-hidden className="h-12" />}
         <div className="p-4">
+          <SilentBoundary name="Essai du fond"><BandeauEssaiFond /></SilentBoundary>
           <PendingDraftsCenter />
           <TrashPurgeWarning />
           <AttendanceMessage />

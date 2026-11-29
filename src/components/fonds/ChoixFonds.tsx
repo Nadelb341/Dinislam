@@ -4,6 +4,7 @@ import { useReglage } from '@/hooks/usePetits';
 import { FONDS, FONDS_SAISONS, fondDuJour, REGLAGE_FONDS_DEFAUT, svgFond, type FamilleFond, type ReglageFonds } from '@/lib/fondsEcran';
 import { saisonDuJour } from '@/lib/saisons';
 import { CalquesFond } from './FondEcran';
+import { lancerEssaiFond, useEssaiFond } from '@/lib/essaiFond';
 
 /**
  * 🖼️ Carte « Fond d'écran » de l'enseignante (Nadia, 22/11) : tout-petits (onglet 🧸, jour et nuit séparés) et grands
@@ -13,6 +14,7 @@ import { CalquesFond } from './FondEcran';
 export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
   const { valeur: r, changer } = useReglage<ReglageFonds>('fonds_ecran', REGLAGE_FONDS_DEFAUT);
   const [apercu, setApercu] = useState<'jour' | 'couchant' | 'nuit' | 'aube'>('jour');
+  const essai = useEssaiFond();
   const familles: FamilleFond[] = qui === 'petits' ? ['jp', 'np'] : ['jg', 'ng'];
   const basculer = (cle: string) => void changer({ ...r, actifs: r.actifs.includes(cle) ? r.actifs.filter((c) => c !== cle) : [...r.actifs, cle] });
   const jour = fondDuJour(familles[0], r.actifs);
@@ -36,7 +38,7 @@ export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
             <span className="block font-bold">🍂 Saison</span>
             <span className="block text-xs text-muted-foreground">
               L'image de la saison se met toute seule : hiver le 1ᵉʳ décembre, printemps le 1ᵉʳ mars, été le 1ᵉʳ juin, automne le 1ᵉʳ septembre.
-              Jour du Fajr au Maghrib, nuit du Maghrib au Fajr (heures de la ville de chacun). Allumé = les fonds dessinés plus bas ne s'affichent plus.
+              Jour du Fajr au Maghrib, nuit du Maghrib au Fajr (heures de la ville de chacun). Allumé = les fonds dessinés plus bas ne s'affichent plus. 👀 Touche une image pour l'essayer sur ton appareil (15 min).
             </span>
           </label>
           <Switch id={`fonds-saison-${qui}`} checked={r.saison !== false} onCheckedChange={(v) => void changer({ ...r, saison: v })} />
@@ -47,7 +49,17 @@ export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
             return (
               <div key={k} className="space-y-1 min-w-0">
                 <div className="grid grid-cols-2 gap-0.5">
-                  {[f.jour, f.nuit].map((u) => <img key={u} src={u} alt="" className={`w-full aspect-[9/16] rounded-lg object-cover border-2 ${maintenant ? 'border-amber-500' : 'border-border'}`} />)}
+                  {/* 👀 Toucher une image = l'essayer derrière l'appli (sur cet appareil, 15 min) */}
+                  {(['jour', 'nuit'] as const).map((m) => {
+                    const enEssai = essai?.saison === k && essai.moment === m;
+                    return (
+                      <button key={m} type="button" onClick={() => lancerEssaiFond(k, m)} aria-pressed={enEssai}
+                        aria-label={`Essayer ${f.nom}, ${m === 'nuit' ? 'la nuit' : 'le jour'}`} className="relative block active:scale-95">
+                        <img src={m === 'nuit' ? f.nuit : f.jour} alt="" className={`w-full aspect-[9/16] rounded-lg object-cover border-2 ${enEssai ? 'border-emerald-500 ring-2 ring-emerald-400' : maintenant ? 'border-amber-500' : 'border-border'}`} />
+                        {enEssai && <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-full bg-emerald-600 px-1.5 text-[10px] font-extrabold text-white">👀 essai</span>}
+                      </button>
+                    );
+                  })}
                 </div>
                 <p className="text-[11px] font-bold leading-tight text-center [overflow-wrap:anywhere]">{f.nom}{maintenant ? ' · maintenant' : ''}</p>
               </div>

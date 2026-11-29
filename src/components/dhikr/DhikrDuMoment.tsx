@@ -45,7 +45,7 @@ function PetitChapelet({ nombre }: { nombre: number }) {
     return { i, x: 60 + 44 * Math.cos(a), y: 62 + 44 * Math.sin(a) };
   });
   return (
-    <div className="relative w-[104px] sm:w-[120px] aspect-square shrink-0" aria-hidden>
+    <div className="relative w-[84px] min-[400px]:w-[96px] sm:w-[120px] aspect-square shrink-0" aria-hidden>
       <svg viewBox="-4.5 -9 129 129" className="absolute inset-0 w-full h-full">
         <DefsPerles uid={uid} style="nacre" />
         <defs><filter id={`${uid}-o`} x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.3" floodColor="#7a4b1e" floodOpacity=".3" /></filter></defs>
@@ -87,6 +87,15 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
     else if (premier) navigate(QUOTIDIENS_TEXTE[premier].lien);
   };
 
+  const titre = serie ? serie.titre : premier ? `☀️ ${QUOTIDIENS_TEXTE[premier].court}` : '';
+  const bouton = (
+    <button type="button" onClick={ouvrir}
+      className={cn('mt-1.5 w-full whitespace-nowrap rounded-full py-2.5 px-3 text-base font-black shadow-[0_3px_10px_rgba(205,120,20,.4)] ring-2 ring-white/80 active:scale-[0.98] transition-transform',
+        faite ? 'bg-white text-[#6b4200] border border-[#e3b341]' : 'bg-gradient-to-b from-[#ffc164] via-[#f5a03a] to-[#e2861f] text-[#3d1f00]')}>
+      {faite ? '🔁 Revoir' : '▶ Commencer mon dhikr'}
+    </button>
+  );
+
   const carteJsx = (
     <section aria-label="Dhikr du moment" style={surFond ? { minHeight: `${surFond + 2}vw` } : undefined}
       className={cn('relative border-2 border-[#e3b341] bg-[#fffaf1] text-[#2b1630] shadow-[0_4px_16px_rgba(150,100,30,.18)] px-3 pb-3 pt-4 mt-3 animate-fade-in',
@@ -99,29 +108,36 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
         🍂 Dhikr du jour
       </span>
       {affiche ? (
-        <div className="flex items-center gap-3">
-          <PetitChapelet nombre={affiche.nombre} />
-          <div className="flex-1 min-w-0 text-center space-y-0.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#8a5300] [overflow-wrap:anywhere]">{serie ? serie.titre : premier ? `☀️ ${QUOTIDIENS_TEXTE[premier].court}` : ''}</p>
-            <p dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl font-bold leading-[1.7] text-[#2b1630] [overflow-wrap:anywhere]">{affiche.arabe}</p>
-            <p className="text-sm italic font-bold text-[#a86a00] [overflow-wrap:anywhere]">{affiche.phonetique}</p>
-            <p className="text-xs text-[#5b3a52] [overflow-wrap:anywhere]">{faite ? '✅ Faite aujourd\'hui, ma shâ\' Allah ✨' : serie ? `${affiche.sens} · ${serie.phrase}` : affiche.sens}</p>
-            <button type="button" onClick={ouvrir}
-              className={cn('mt-1.5 w-full rounded-full py-2.5 px-3 text-sm sm:text-base font-black shadow-[0_3px_10px_rgba(205,120,20,.4)] ring-2 ring-white/80 active:scale-[0.98] transition-transform',
-                faite ? 'bg-white text-[#6b4200] border border-[#e3b341]' : 'bg-gradient-to-b from-[#ffc164] via-[#f5a03a] to-[#e2861f] text-[#3d1f00]')}>
-              {faite ? '🔁 Revoir' : '▶ Commencer mon dhikr'}
-            </button>
+        <>
+          {/* 📱 29/11 (Nadia : « pas structuré » sur téléphone) : sur écran étroit, le titre passe AU-DESSUS, sur toute la largeur */}
+          <p className="sm:hidden mb-1 text-center font-extrabold uppercase text-[#8a5300] leading-tight" style={{ fontSize: 'clamp(10px, 2.9vw, 12px)' }}>{titre}</p>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <PetitChapelet nombre={affiche.nombre} />
+            <div className="flex-1 min-w-0 text-center space-y-0.5">
+              <p className="hidden sm:block text-[11px] font-extrabold uppercase tracking-wide text-[#8a5300]">{titre}</p>
+              <p dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl font-bold leading-[1.6] text-[#2b1630]">{affiche.arabe}</p>
+              {/* Phonétique coupée seulement entre les dhikr (« · »), jamais au milieu d'un mot */}
+              <p className="text-[13px] sm:text-sm italic font-bold leading-snug text-[#a86a00]">
+                {affiche.phonetique.split(' · ').map((m, i, t) => (
+                  <span key={i} className="whitespace-nowrap">{m}{i < t.length - 1 ? ' · ' : ''}{i < t.length - 1 && <wbr />}</span>
+                ))}
+              </p>
+              <p className="text-xs text-[#5b3a52]">{faite ? '✅ Faite aujourd\'hui, ma shâ\' Allah ✨' : serie ? `${affiche.sens} · ${serie.phrase}` : affiche.sens}</p>
+              <div className="hidden sm:block">{bouton}</div>
+            </div>
           </div>
-        </div>
+          <div className="sm:hidden">{bouton}</div>
+        </>
       ) : (
         <p className="py-2 text-center text-sm font-bold">Tous faits aujourd'hui, ma shâ' Allah ✨</p>
       )}
       {autres.length > 0 && (
-        <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+        <div className={cn('mt-2 grid gap-1.5 sm:flex sm:flex-wrap sm:justify-center', autres.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
           {autres.map((k) => (
             <button key={k} type="button" onClick={() => navigate(QUOTIDIENS_TEXTE[k].lien)}
-              className="rounded-full border-2 border-[#e3b341] bg-white px-3 py-1.5 text-xs sm:text-sm font-bold text-[#4a2c1a] active:scale-95 [overflow-wrap:anywhere]">
-              📿 {QUOTIDIENS_TEXTE[k].court}
+              className="flex items-center justify-center rounded-2xl sm:rounded-full border-2 border-[#e3b341] bg-white px-2 sm:px-3 py-1.5 text-center text-xs sm:text-sm font-bold leading-tight text-[#4a2c1a] active:scale-95">
+              {/* trait d'union insécable : « Soubhâna-llâhi » n'est jamais coupé en deux */}
+              📿 {QUOTIDIENS_TEXTE[k].court.replace(/-/g, '\u2011')}
             </button>
           ))}
         </div>

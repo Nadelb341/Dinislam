@@ -5,6 +5,7 @@ import { useVillePriere } from '@/hooks/useVillePriere';
 import { getSavedMethod, usePrayerTimesCity } from '@/hooks/usePrayerTimesCity';
 import { calques, EVT_MODE_FOND, fondDuJour, FONDS_SAISONS, lireModeFond, REGLAGE_FONDS_DEFAUT, svgFond, type Fond, type ReglageFonds } from '@/lib/fondsEcran';
 import { saisonDuJour } from '@/lib/saisons';
+import { useEssaiFond } from '@/lib/essaiFond';
 
 /** Voile du couchant (pêche → rose → violet) et de l'aube (rose → crème) */
 export const VOILE_COUCHANT = 'linear-gradient(180deg, #ffb38a 0%, #f7a8a8 45%, #9b7fd6 100%)';
@@ -47,6 +48,8 @@ export function FondEcran() {
   const acces = useAccesPetits(user?.id, isAdmin);
   const { valeur: r } = useReglage<ReglageFonds>('fonds_ecran', REGLAGE_FONDS_DEFAUT);
   const [mode, setMode] = useState(lireModeFond());
+  // 👀 Essai d'un fond de saison par l'enseignante (sur son appareil seulement, 15 min)
+  const essai = useEssaiFond();
   const { ville } = useVillePriere();
   const { prayerTimes } = usePrayerTimesCity(ville, getSavedMethod());
   const [maintenant, setMaintenant] = useState(() => Date.now());
@@ -65,14 +68,15 @@ export function FondEcran() {
   const jour = fondDuJour(petits ? 'jp' : 'jg', r.actifs, jourDate);
   const nuit = fondDuJour(petits ? 'np' : 'ng', r.actifs, jourDate);
   // 🍂 Fonds des saisons (Nadia, 28/11) : allumés sauf si l'enseignante les coupe ; la saison suit la date, toute seule
-  const saison = r.saison !== false ? FONDS_SAISONS[saisonDuJour(jourDate) as keyof typeof FONDS_SAISONS] : null;
-  const actif = !!user && r.actif && mode !== 'aucun' && !!(saison || jour || nuit);
+  const saison = essai ? FONDS_SAISONS[essai.saison]
+    : r.saison !== false ? FONDS_SAISONS[saisonDuJour(jourDate) as keyof typeof FONDS_SAISONS] : null;
+  const actif = !!user && (!!essai || (r.actif && mode !== 'aucun' && !!(saison || jour || nuit)));
 
   const minuit = new Date(jourDate); minuit.setHours(0, 0, 0, 0);
   const fajr = prayerTimes?.fajrDate.getTime() ?? minuit.getTime() + 6 * 3600_000;
   const maghrib = prayerTimes?.maghribDate.getTime() ?? minuit.getTime() + 18 * 3600_000;
   const c = sombre ? { nuit: 1, voile: 0, moment: 'nuit' as const } : calques(maintenant, fajr, maghrib);
-  const opNuit = saison ? (c.nuit >= 0.5 ? 1 : 0) : jour ? c.nuit : 1;
+  const opNuit = essai ? (essai.moment === 'nuit' ? 1 : 0) : saison ? (c.nuit >= 0.5 ? 1 : 0) : jour ? c.nuit : 1;
   const voile = !saison && jour && nuit ? c.voile : 0;
   // 🌙 Fond de nuit avec l'appli en clair : les textes posés directement sur le fond passent en clair (sinon « Retour »,
   // titres et phrases grises deviennent invisibles, Nadia 24/11). Les cartes gardent leurs couleurs (index.css).

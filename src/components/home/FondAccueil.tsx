@@ -4,8 +4,9 @@ import { createPortal } from 'react-dom';
 /**
  * 🍂 Fond de TOUT l'accueil en automne (Nadia, 28/11, choix A) : son image (jour, ou nuit du Maghrib au Fajr), avec la carte
  * « Dhikr du jour » dessinée VIDE. La vraie carte (chapelet, dhikr du jour, bouton) est placée tout en haut de l'accueil et
- * l'image est calée pour que la carte dessinée soit exactement derrière elle ; l'image défile AVEC la page (sinon la carte
- * dessinée vide apparaîtrait derrière le contenu). Sous l'image : sa couleur du bas.
+ * l'image est calée pour que la carte dessinée soit exactement derrière elle (page tout en haut). 29/11 (Nadia) : image FIGÉE
+ * comme le fond de la carte Dhikr (le contenu défile par-dessus), du bas de l'en-tête jusqu'au-dessus du menu du bas
+ * (`--menu-bas`). Sous l'image : sa couleur du bas.
  * Posée dans <body> (portail) derrière toute l'appli ; la page passe `sansFondEcran` à AppLayout (plus le fond bleu).
  * Les classes `fond-actif` / `fond-nuit` sont mises comme pour les fonds d'écran (cartes en verre, textes adaptés la nuit).
  */
@@ -35,7 +36,7 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
   marge: number;
   setMarge: (n: number) => void;
 }) {
-  const [place, setPlace] = useState({ haut: 0, decalage: 0, hauteur: 0 });
+  const [place, setPlace] = useState({ haut: 0, decalage: 0 });
 
   // Classes des fonds d'écran (cartes en verre ; textes clairs la nuit)
   useEffect(() => {
@@ -62,8 +63,8 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
       const nouvelleMarge = Math.max(0, Math.round(basEntete + carteDessinee - naturel));
       if (nouvelleMarge !== marge) { setMarge(nouvelleMarge); return; }
       const hautImage = naturel + nouvelleMarge - carteDessinee;             // ≥ bas de l'en-tête
-      const total = Math.max(document.documentElement.scrollHeight, window.innerHeight);
-      setPlace({ haut: basEntete, decalage: Math.max(0, Math.round(hautImage - basEntete)), hauteur: Math.max(0, total - basEntete) });
+      const decalage = Math.max(0, Math.round(hautImage - basEntete));
+      setPlace((p) => (p.haut === basEntete && p.decalage === decalage ? p : { haut: basEntete, decalage }));
     };
     calculer();
     const t = window.setTimeout(calculer, 500);
@@ -75,7 +76,7 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
 
   return createPortal(
     <div aria-hidden className="pointer-events-none" style={{
-      position: 'absolute', left: 0, right: 0, top: place.haut, height: place.hauteur, zIndex: -10,
+      position: 'fixed', left: 0, right: 0, top: place.haut, bottom: 'var(--menu-bas, 0px)', zIndex: -10,
       backgroundColor: fond.bas,
       backgroundImage: `url("${fond.url}"), linear-gradient(${fond.ciel}, ${fond.ciel})`,
       backgroundSize: `100% auto, 100% ${place.decalage + 2}px`,

@@ -43,6 +43,7 @@ import { SilentBoundary } from '@/components/shared/SilentBoundary';
 import { BoutonSignalerAbsence } from '@/components/parents/SignalerAbsence';
 import { TitreAccueil } from '@/components/home/TitreAppli';
 import { FondAccueil, FONDS_ACCUEIL_AUTOMNE } from '@/components/home/FondAccueil';
+import { useEssaiFond } from '@/lib/essaiFond';
 import { AnnonceBilan } from '@/components/home/AnnonceBilan';
 import { AbsencesSignalees } from '@/components/attendance/AbsencesSignalees';
 import { ConvocationsDialog } from '@/components/convocations/ConvocationsDialog';
@@ -225,7 +226,11 @@ const Index = () => {
   const modePetits = accesPetits.aAccueil;
   // 🍂 Automne (Nadia, 28/11, choix A) : son image en fond de TOUT l'accueil (nuit du Maghrib au Fajr), la carte « Dhikr du jour »
   // tout en haut, posée sur la carte dessinée de l'image ; titre plus petit au-dessus. Pas pour l'accueil des tout-petits.
-  const fondAccueil = automne && !modePetits ? FONDS_ACCUEIL_AUTOMNE[soir ? 'nuit' : 'jour'] : null;
+  // 👀 Essai d'un fond de saison (enseignante, 29/11) : l'accueil montre le fond essayé (automne = l'image avec la carte dessinée)
+  const essaiFond = useEssaiFond();
+  const accueilAutomne = essaiFond ? essaiFond.saison === 'automne' : automne;
+  const accueilNuit = essaiFond ? essaiFond.moment === 'nuit' : soir;
+  const fondAccueil = accueilAutomne && !modePetits ? FONDS_ACCUEIL_AUTOMNE[accueilNuit ? 'nuit' : 'jour'] : null;
   const carteDhikrRef = useRef<HTMLDivElement>(null);
   const [margeDhikr, setMargeDhikr] = useState(0);
   const [ongletAccueil, setOngletAccueil] = useState<'cartes' | 'petits'>('cartes');
@@ -409,7 +414,11 @@ const handleModuleClick = (mod) => {
                   <div className={cn('text-center leading-tight', fondAccueil.nuit ? 'text-white [text-shadow:0_1px_4px_rgba(10,15,50,.9)]' : 'text-[#3b1d2e] [text-shadow:0_0_6px_rgba(255,248,240,.95)]')}>
                     <p className="text-sm font-bold">Assalamou Alaykoum</p>
                     <h1 className="text-xl sm:text-2xl font-black [overflow-wrap:anywhere]">Bienvenue{(profile?.full_name || '').trim().split(/\s+/)[0] ? `, ${(profile?.full_name || '').trim().split(/\s+/)[0]}` : ''} !</h1>
-                    <p className="font-arabic text-xl sm:text-2xl text-[#b8860b]" style={fondAccueil.nuit ? { color: '#f5d77a' } : undefined}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+                    {/* 29/11 (Nadia) : basmala plus grosse et plus visible (or soutenu + halo clair le jour, or clair + ombre la nuit) */}
+                    <p className="font-arabic font-bold text-3xl sm:text-4xl leading-[1.5]"
+                      style={fondAccueil.nuit
+                        ? { color: '#ffe08a', textShadow: '0 1px 3px rgba(10,15,50,.95), 0 0 10px rgba(10,15,50,.7)' }
+                        : { color: '#8a5a00', textShadow: '0 0 2px #fffdf6, 0 0 8px rgba(255,250,238,.95), 0 0 14px rgba(255,246,228,.9)' }}>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
                   </div>
                   {/* La carte « Dhikr du jour », posée sur la carte dessinée de l'image */}
                   <div ref={carteDhikrRef} style={{ marginTop: margeDhikr, marginInline: 'auto', width: 'min(100%, 80vw)' }}>
