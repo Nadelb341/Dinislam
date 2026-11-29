@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { sonPerle, sonTour } from '@/lib/sonsChapelet';
 import { BoutonRecitationDhikr } from './BoutonRecitationDhikr';
+import { BoutonMainDhikr } from './BoutonMainDhikr';
 import {
   avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, etatCercle, intervalleAuto, lireReglages, reculer,
   type EtatCompteur, type ReglagesChapelet,
@@ -329,7 +330,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
             )}
           </div>
         </div>
-        <div className="[grid-area:p] relative min-w-0 flex justify-center pb-10 lg:pb-0">
+        <div className="[grid-area:p] relative min-w-0 flex justify-center pb-12 lg:pb-0 lg:items-end lg:gap-2">
           <CercleChapelet compte={etat.compte} nombre={etape.nombre} style={reglages.chapelet} tourComplet={etat.tour}
             onToucher={!etat.fini && reglages.mode === 'rythme' ? compter : undefined}
             son={reglages.son} onSon={() => changer({ son: !reglages.son })}
@@ -340,9 +341,11 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
               else setEnMarche((m) => !m);
             }} />
           {etat.fini && <EtoilesDorees />}
-          {/* 🔊 Récitation (Nadia, 28/11) : à gauche du chapelet, en bas ; sous le chapelet sur les écrans étroits */}
-          <BoutonRecitationDhikr cle={etape.cle} arabe={etape.arabe}
-            className="absolute bottom-0 left-1/2 -translate-x-1/2 lg:bottom-[8%] lg:left-0 lg:translate-x-0" />
+          {/* Sous le chapelet : 🔊 Récitation (28/11) et ✋ la main pour compter (29/11) */}
+          <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-2 lg:static lg:translate-x-0 lg:flex-col lg:shrink-0 lg:pb-4">
+            <BoutonRecitationDhikr cle={etape.cle} arabe={etape.arabe} />
+            <BoutonMainDhikr />
+          </div>
         </div>
       </div>
       <ChoixChapelet ouvert={choix} onFermer={() => setChoix(false)} valeur={reglages.chapelet} onChoisir={(c) => changer({ chapelet: c })} />

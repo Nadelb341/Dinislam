@@ -16,18 +16,25 @@ import type { Couleurs } from './Ambiance';
  * 🤲 Pardon, 💪 Force, 🍽️ Repas, ✨ Tous ; le moment du jour brille. Chaque dhikr a sa fiche et « Faire avec le chapelet ».
  * ✏️ l'enseignante ajoute / modifie / range (appui long + glisser) / supprime (corbeille).
  */
-const TUILES = [...MOMENTS, { cle: 'tous', titre: 'Tous', emoji: '✨' }];
-const COULEUR_TUILE: Record<string, string> = {
+export const TUILES_DHIKR = [...MOMENTS, { cle: 'tous', titre: 'Tous', emoji: '✨' }];
+export const COULEUR_TUILE: Record<string, string> = {
   reveil: 'from-orange-200 to-rose-300', matin: 'from-amber-200 to-yellow-300', soir: 'from-indigo-300 to-violet-400', apres_priere: 'from-sky-200 to-blue-300',
   pardon: 'from-emerald-200 to-teal-300', force: 'from-rose-200 to-red-300', repas: 'from-lime-200 to-green-300', tous: 'from-slate-100 to-slate-300',
 };
 
-export function Bibliotheque({ items, isAdmin, ambiance, onFaire, onEditer, onNouveau }: {
+export function Bibliotheque({ items, isAdmin, ambiance, onFaire, onEditer, onNouveau, tuiles, momentFixe }: {
   items: DhikrItem[]; isAdmin: boolean; ambiance: Couleurs;
   onFaire: (it: DhikrItem) => void; onEditer: (it: DhikrItem) => void; onNouveau: (moment: string | null) => void;
+  /** 29/11 (Nadia) : les tuiles montrées (Matin, Soir, Après la prière, Pardon, Force sont parties dans « Séries ») */
+  tuiles?: string[];
+  /** Un seul moment, sans la rangée de tuiles (utilisé par les tuiles de « Séries ») */
+  momentFixe?: string;
 }) {
-  const enAvant = momentEnAvant(new Date());
-  const [moment, setMoment] = useState<string>(enAvant);
+  const TUILES = TUILES_DHIKR.filter((t) => !tuiles || tuiles.includes(t.cle));
+  const enAvantJour = momentEnAvant(new Date());
+  const enAvant = TUILES.some((t) => t.cle === enAvantJour) ? enAvantJour : TUILES[0]?.cle ?? 'tous';
+  const [momentChoisi, setMoment] = useState<string>(enAvant);
+  const moment = momentFixe ?? momentChoisi;
   const [fiche, setFiche] = useState<DhikrItem | null>(null);
   const [ordre, setOrdre] = useState<string[] | null>(null);
   const visibles = useMemo(() => {
@@ -62,7 +69,7 @@ export function Bibliotheque({ items, isAdmin, ambiance, onFaire, onEditer, onNo
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5" role="tablist" aria-label="Les moments">
+      {!momentFixe && <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 max-w-xl" role="tablist" aria-label="Les moments">
         {TUILES.map((t) => {
           const actif = moment === t.cle;
           return (
@@ -75,10 +82,10 @@ export function Bibliotheque({ items, isAdmin, ambiance, onFaire, onEditer, onNo
             </button>
           );
         })}
-      </div>
+      </div>}
       {isAdmin && (
         <button type="button" onClick={() => onNouveau(moment === 'tous' ? null : moment)} className="w-full rounded-2xl border-2 border-dashed border-amber-400 py-2.5 font-bold inline-flex items-center justify-center gap-1">
-          <Plus className="h-4 w-4" /> Nouveau dhikr{moment !== 'tous' ? ` (${TUILES.find((t) => t.cle === moment)?.titre})` : ''}
+          <Plus className="h-4 w-4" /> Nouveau dhikr{moment !== 'tous' ? ` (${TUILES_DHIKR.find((t) => t.cle === moment)?.titre})` : ''}
         </button>
       )}
       {!visibles.length && <p className="text-center font-bold py-4">🛠️ En cours de mise à jour pour ce moment</p>}

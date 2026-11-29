@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import AppLayout from '@/components/layout/AppLayout';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { ChevronDown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTitreCarte } from '@/hooks/useTitreCarte';
@@ -13,7 +13,7 @@ import { FondDhikr, IMAGE_FOND_DHIKR, StylesDhikr, useAmbiance } from '@/compone
 import { Chapelet, type EtapeChapelet } from '@/components/dhikr/Chapelet';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { ReveilTroisGestes, SerieGestes, TexteDhikr } from '@/components/dhikr/Series';
-import { Bibliotheque } from '@/components/dhikr/Bibliotheque';
+import { Bibliotheque, COULEUR_TUILE } from '@/components/dhikr/Bibliotheque';
 import { ReglagesDhikr } from '@/components/dhikr/ReglagesDhikr';
 import { DhikrPetits } from '@/components/dhikr/DhikrPetits';
 import { MessageApresPriere, messageApresAMontrer } from '@/components/dhikr/MessageApresPriere';
@@ -32,13 +32,21 @@ import type { DhikrGeste, DhikrItem, SerieDhikr } from '@/data/dhikrContenu';
  * sauf le compteur EN DIRECT du défi et l'envoi de fichiers (📡 Nécessite Internet).
  */
 type Onglet = 'chapelet' | 'series' | 'apres' | 'biblio' | 'reglages';
-const ONGLETS: { cle: Onglet; titre: string; emoji: string; admin?: boolean }[] = [
-  { cle: 'chapelet', titre: 'Chapelet', emoji: '📿' }, { cle: 'series', titre: 'Séries', emoji: '🌅' }, { cle: 'apres', titre: 'Après la prière', emoji: '🕌' },
+const ONGLETS: { cle: Onglet; titre: string; emoji: string; admin?: boolean; cache?: boolean }[] = [
+  // 29/11 (Nadia) : « Séries » n'est plus un onglet : on l'ouvre depuis le menu « Tous les dhikrs » (en tête, en doré)
+  { cle: 'chapelet', titre: 'Chapelet', emoji: '📿' }, { cle: 'series', titre: 'Séries', emoji: '🌅', cache: true }, { cle: 'apres', titre: 'Après la prière', emoji: '🕌' },
   { cle: 'biblio', titre: 'Bibliothèque', emoji: '📚' }, { cle: 'reglages', titre: 'Réglages', emoji: '⚙️', admin: true },
   // 28/11 (Nadia : « ça prend de la place pour rien ») : onglets « Mon carnet », « Défi du groupe » et « Quiz » retirés du menu.
   // Le carnet continue de compter (ligne « 📿 Dhikr » de la fiche élève) ; Défi et Quiz : en attente de sa décision (garder ou corbeille).
 ];
-type SousSerie = 'matin' | 'soir' | 'reveil';
+type SousSerie = 'matin' | 'soir' | 'reveil' | 'apres_priere' | 'pardon' | 'force';
+/** 🧩 Les tuiles de « Séries » (29/11) : les séries guidées (matin, soir, réveil) + 3 tuiles venues de la Bibliothèque */
+const TUILES_SERIES: { cle: SousSerie; titre: string; emoji: string }[] = [
+  { cle: 'matin', titre: 'Matin', emoji: '☀️' }, { cle: 'soir', titre: 'Soir / Avant de dormir', emoji: '🌙' }, { cle: 'reveil', titre: 'Réveil', emoji: '🌅' },
+  { cle: 'apres_priere', titre: 'Après la prière', emoji: '🕌' }, { cle: 'pardon', titre: 'Pardon', emoji: '🤲' }, { cle: 'force', titre: 'Force', emoji: '💪' },
+];
+/** Les dhikr retirés du menu « Tous les dhikrs » (Nadia, 29/11) : ils restent dans leurs séries / la Bibliothèque */
+const HORS_MENU = new Set(['apres_priere', 'istighfar_apres_priere', 'reveil', 'bismika', 'bismillah_repas', 'hamdulillah_repas']);
 const serieParDefaut = (): SousSerie => { const h = new Date().getHours(); return h >= 4 && h < 7 ? 'reveil' : h < 16 ? 'matin' : 'soir'; };
 
 interface EnCours { titre: string; etapes: EtapeChapelet[]; merite: string | null; source: string | null; degre?: string | null; divergence?: string | null; moment: MomentCarnet; cle: string | null }
@@ -57,7 +65,7 @@ export default function DhikrPage() {
   const petits = useAccesPetits(user?.id, isAdmin);
   const [params, setParams] = useSearchParams();
   const onglet = (ONGLETS.find((o) => o.cle === params.get('onglet') && (!o.admin || isAdmin))?.cle ?? 'chapelet') as Onglet;
-  const serie = (['matin', 'soir', 'reveil'].includes(params.get('serie') ?? '') ? params.get('serie') : serieParDefaut()) as SousSerie;
+  const serie = (TUILES_SERIES.some((t) => t.cle === params.get('serie')) ? params.get('serie') : serieParDefaut()) as SousSerie;
   const aller = (o: Onglet, extra: Record<string, string> = {}) => setParams({ onglet: o, ...extra }, { replace: true });
 
   const { items } = useDhikrItems();
@@ -147,7 +155,13 @@ export default function DhikrPage() {
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="max-h-[60vh] w-[min(92vw,24rem)] overflow-y-auto rounded-2xl border-[#ecd6aa] bg-[#fffaf1] p-1">
-                      {itemsVus.filter((i) => i.cle !== 'apres_priere' && i.visible)
+                      {/* 🧩 29/11 (Nadia) : « Séries » en tête, souligné en doré, puis « Dhikr chaque jour » */}
+                      <DropdownMenuItem onSelect={() => aller('series')}
+                        className="mb-1 flex items-center gap-2 rounded-xl border-b-4 border-[#d4a017] bg-gradient-to-b from-[#fde9a8] to-[#f6cf63] px-3 py-2.5 text-base font-black text-[#4a2c1a]">
+                        🌅 Séries <span className="ms-auto text-xs font-bold opacity-80">Matin, Soir, Pardon…</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuLabel className="px-3 pt-2 pb-1 text-xs font-black uppercase tracking-wide text-[#8a5300]">📿 Dhikr chaque jour</DropdownMenuLabel>
+                      {itemsVus.filter((i) => !HORS_MENU.has(i.cle ?? '') && i.visible)
                         .sort((a, b) => ordreChapelet(a) - ordreChapelet(b)).map((i) => (
                         <DropdownMenuItem key={i.id} onSelect={() => aller('chapelet', { dhikr: i.cle ?? '' })}
                           className={cn('flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-bold text-[#4a2c1a] [overflow-wrap:anywhere]', i.id === itemChapelet.id && 'bg-amber-300 text-amber-950')}>
@@ -162,8 +176,8 @@ export default function DhikrPage() {
           )}
 
           {/* Les onglets (27/11) : TOUS visibles, 4 par ligne, pilules crème, l'onglet choisi en doré, jamais coupés ; 27/11 soir : plus petits et moins larges (Nadia) */}
-          <nav className={cn('grid gap-1.5 mx-auto', isAdmin ? 'grid-cols-5 max-w-2xl' : 'grid-cols-4 max-w-xl')} aria-label="Les parties de la carte Dhikr">
-            {ONGLETS.filter((o) => !o.admin || isAdmin).map((o) => {
+          <nav className={cn('grid gap-1.5 mx-auto', isAdmin ? 'grid-cols-4 max-w-xl' : 'grid-cols-3 max-w-md')} aria-label="Les parties de la carte Dhikr">
+            {ONGLETS.filter((o) => (!o.admin || isAdmin) && !o.cache).map((o) => {
               const choisi = onglet === o.cle && !enCours;
               return (
                 <button key={o.cle} type="button" onClick={() => { setEnCours(null); aller(o.cle); }} aria-current={choisi ? 'page' : undefined}
@@ -191,15 +205,22 @@ export default function DhikrPage() {
             <section>
               {onglet === 'series' && (
                 <div className="space-y-3">
-                  <div role="tablist" className={cn('grid grid-cols-3 rounded-full border p-1 max-w-md', pastille)}>
-                    {([['matin', '🌅 Matin'], ['soir', '🌙 Soir'], ['reveil', '☀️ Réveil']] as const).map(([s, t]) => (
-                      <button key={s} type="button" role="tab" aria-selected={serie === s} onClick={() => aller('series', { serie: s })}
-                        className={cn('rounded-full py-1.5 text-sm font-extrabold', serie === s && 'bg-amber-400 text-amber-950 shadow')}>{t}</button>
+                  {/* 🧩 Séries en tuiles (Nadia, 29/11), même présentation que la Bibliothèque */}
+                  <div className="grid grid-cols-3 gap-1.5 max-w-xl mx-auto" role="tablist" aria-label="Les séries">
+                    {TUILES_SERIES.map((t) => (
+                      <button key={t.cle} type="button" role="tab" aria-selected={serie === t.cle} onClick={() => aller('series', { serie: t.cle })}
+                        className={cn('relative rounded-2xl bg-gradient-to-br p-1.5 text-slate-900 flex flex-col items-center justify-center gap-0.5 min-h-[64px] border-2 transition active:scale-95',
+                          COULEUR_TUILE[t.cle], serie === t.cle ? 'border-amber-500 ring-2 ring-amber-300 shadow-lg' : 'border-white/70')}>
+                        <span className="text-2xl leading-none">{t.emoji}</span>
+                        <span className="text-[10px] sm:text-xs font-extrabold leading-tight text-center">{t.titre}</span>
+                      </button>
                     ))}
                   </div>
                   {serie === 'reveil'
                     ? <ReveilTroisGestes gestes={gestes} userId={user?.id ?? null} isAdmin={isAdmin} ambiance={ambiance} onEditer={(g) => editerGeste(g)} />
-                    : <SerieGestes key={serie} serie={serie} gestes={gestes} userId={user?.id ?? null} isAdmin={isAdmin} ambiance={ambiance} onEditer={(g) => editerGeste(g)} />}
+                    : serie === 'matin' || serie === 'soir'
+                      ? <SerieGestes key={serie} serie={serie} gestes={gestes} userId={user?.id ?? null} isAdmin={isAdmin} ambiance={ambiance} onEditer={(g) => editerGeste(g)} />
+                      : <Bibliotheque key={serie} momentFixe={serie} items={itemsVus} isAdmin={isAdmin} ambiance={ambiance} onFaire={faire} onEditer={(i) => editerItem(i)} onNouveau={(m) => editerItem(null, m)} />}
                 </div>
               )}
 
@@ -218,7 +239,7 @@ export default function DhikrPage() {
                 </div>
               )}
 
-              {onglet === 'biblio' && <Bibliotheque items={itemsVus} isAdmin={isAdmin} ambiance={ambiance} onFaire={faire} onEditer={(i) => editerItem(i)} onNouveau={(m) => editerItem(null, m)} />}
+              {onglet === 'biblio' && <Bibliotheque tuiles={['reveil', 'repas', 'tous']} items={itemsVus} isAdmin={isAdmin} ambiance={ambiance} onFaire={faire} onEditer={(i) => editerItem(i)} onNouveau={(m) => editerItem(null, m)} />}
               {onglet === 'reglages' && isAdmin && <ReglagesDhikr gestes={gestes} ambiance={ambiance} onEditer={(g) => editerGeste(g)} onNouveau={(s) => editerGeste(null, s)} />}
             </section>
           )}
