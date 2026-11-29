@@ -251,7 +251,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
       <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-4 items-center [grid-template-areas:'b_p''t_t'] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
       {/* 28/11 soir (Nadia) : encadré BEIGE CLAIR ; à gauche l'arabe, la phonétique et le sens ; à droite le mérite et sa source */}
       <div className="[grid-area:t] min-w-0 rounded-2xl border border-[#e3cfa6] bg-[#f6ecd9] px-3 py-2 shadow-sm">
-        <div className={cn('grid items-center gap-3', merite ? 'grid-cols-2' : 'grid-cols-1')}>
+        <div className={cn('grid items-center gap-2 sm:gap-3', merite ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
           <div className="min-w-0 text-center leading-tight">
             <p dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl leading-[1.5] font-bold [overflow-wrap:anywhere]" style={{ color: ambiance.or }}>
               {etape.arabe}
@@ -260,7 +260,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
             <p className="text-sm font-bold [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>{etape.sens}</p>
           </div>
           {merite && (
-            <p className="min-w-0 border-l border-[#e3cfa6] pl-3 text-center text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>
+            <p className="min-w-0 border-t sm:border-t-0 sm:border-l border-[#e3cfa6] pt-1.5 sm:pt-0 sm:pl-3 text-center text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>
               ✨ {merite}{source && <span className="whitespace-nowrap font-bold"> — {source}</span>}
               {source && <PastilleSource source={source} degre={degre} divergence={divergence} compact className="ml-1" />}
             </p>
@@ -309,7 +309,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
                 </div>
               ) : (
                 <button type="button" onClick={compter}
-                  className="mx-auto block w-full max-w-sm rounded-full bg-gradient-to-b from-[#f9dc85] via-[#ecb948] to-[#d29a2a] text-[#3d2500] py-3 sm:py-4 text-base sm:text-lg font-black shadow-[0_4px_14px_rgba(185,131,31,.45)] ring-2 ring-white/80 active:scale-[0.98] transition-transform">
+                  className="mx-auto block w-full max-w-sm rounded-full bg-gradient-to-b from-[#f9dc85] via-[#ecb948] to-[#d29a2a] text-[#3d2500] px-2 py-3 sm:py-4 text-sm sm:text-lg font-black whitespace-nowrap shadow-[0_4px_14px_rgba(185,131,31,.45)] ring-2 ring-white/80 active:scale-[0.98] transition-transform">
                   👆 Touchez pour compter
                 </button>
               )}

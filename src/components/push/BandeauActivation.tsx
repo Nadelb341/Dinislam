@@ -146,7 +146,7 @@ export default function BandeauActivation() {
       )}
       {ecranPlein && (
         <div role="dialog" aria-modal="true" aria-labelledby="titre-activer-notifs"
-          className="fixed inset-0 z-[450] flex flex-col items-center justify-center gap-6 bg-gradient-to-b from-[#2d2a5a] to-[#1d1b3d] px-6 text-center text-white"
+          className="fixed inset-0 z-[450] flex flex-col items-center justify-center gap-6 bg-gradient-to-b from-[#16264f] to-[#0b1530] px-6 text-center text-white"
           style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
           <div className="text-7xl animate-bounce" aria-hidden>🔔</div>
           <h2 id="titre-activer-notifs" className="max-w-sm text-2xl font-extrabold leading-tight [overflow-wrap:anywhere]">Active tes notifications</h2>

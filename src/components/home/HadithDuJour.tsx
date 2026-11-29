@@ -73,13 +73,14 @@ export function HadithDuJourCarte({ isAdmin, userId }: { isAdmin: boolean; userI
           <PastilleSource source={todayHadith.source} degre={todayHadith.degre} divergence={todayHadith.divergence} compact className="ml-1" />
         </p>
       </div>
-      {/* 🔗 2026-11-26 (Nadia : liens entre cartes, L14) : vers la carte Hadiths */}
-      <div className="bg-white dark:bg-slate-800 px-3 pb-2 flex justify-end">
+      {/* 🔗 2026-11-26 (Nadia : liens entre cartes, L14) : vers la carte Hadiths — 29/11 : seulement l'enseignante
+          (« il n'y a que moi qui peux les voir toutes, pas les élèves ») */}
+      {isAdmin && <div className="bg-white dark:bg-slate-800 px-3 pb-2 flex justify-end">
         <button type="button" onClick={() => navigate('/module/hadiths')}
           className="text-xs font-bold text-emerald-700 dark:text-emerald-300 rounded-full border border-emerald-300 dark:border-emerald-700 px-3 py-1 hover:bg-emerald-50 dark:hover:bg-emerald-900/30">
           📚 Voir tous les hadiths ›
         </button>
-      </div>
+      </div>}
       {isAdmin && gestion && <GestionHadiths items={data ?? []} userId={userId} onClose={() => setGestion(false)} />}
     </div>
   );

@@ -36,7 +36,7 @@ function Diamond({ item, fill, pending = false }: { item: Pick<ProgramItem, 'mod
   const stop = `${Math.round(fill * 100)}%`;
   return (
     <span className={`relative inline-block ${lit && !pending ? 'gem-shine' : ''}`}>
-      <svg viewBox="0 0 48 44" className="h-14 w-14" aria-hidden="true"
+      <svg viewBox="0 0 48 44" className="h-9 w-9 sm:h-11 sm:w-11" aria-hidden="true"
         style={lit ? { filter: `drop-shadow(0 0 8px ${light})` } : undefined}>
         <defs>
           <linearGradient id={id} x1="0" y1="1" x2="0" y2="0">
@@ -51,7 +51,7 @@ function Diamond({ item, fill, pending = false }: { item: Pick<ProgramItem, 'mod
         <polyline points="12,2 17,15 24,42 31,15 36,2" fill="none" stroke={lit ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.1)'} strokeWidth="1.2" />
         <polygon points="17,15 24,2 31,15" fill={lit ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.04)'} />
       </svg>
-      <span className="absolute inset-0 grid place-items-center text-lg pb-2" style={{ opacity: lit ? 1 : 0.6 }}>{item.emoji}</span>
+      <span className="absolute inset-0 grid place-items-center text-xs sm:text-sm pb-1.5" style={{ opacity: lit ? 1 : 0.6 }}>{item.emoji}</span>
       {lit && !pending && <span className="gem-sparkle absolute -top-1 -right-1 text-sm" aria-hidden="true">✨</span>}
     </span>
   );
@@ -150,7 +150,8 @@ export function WeeklyPath({ program, etoiles = false }: { program: WeeklyProgra
   return (
     <div className="rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 p-2 space-y-2 mb-3">
       {/* ✂️ 2026-11-05, demande de Nadia : la carte réduite aux diamants + bonus + trésor (titre, série 🔥 et phrases retirés) */}
-      <div className="flex flex-wrap items-start justify-center gap-x-3 gap-y-3">
+      {/* 💎 2026-11-29 (Nadia) : diamants beaucoup plus petits, TOUS sur une seule ligne (colonnes qui se partagent la largeur) */}
+      <div className="grid grid-flow-col auto-cols-fr items-start gap-x-1 sm:gap-x-2 max-w-3xl mx-auto">
         {program.items.map((item) => {
           const fill = item.pending && !item.done ? 1 : itemFill(item);
           return (
@@ -161,13 +162,13 @@ export function WeeklyPath({ program, etoiles = false }: { program: WeeklyProgra
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); else navigate(item.path);
               }}
               aria-label={`${nomCarte(item)} : ${item.label}, ${item.done ? 'validé' : 'à faire'}`}
-              className="w-[5.5rem] flex flex-col items-center gap-0.5 rounded-xl p-1 transition-transform active:scale-95 hover:bg-white/60 dark:hover:bg-white/5">
+              className="min-w-0 flex flex-col items-center gap-0 rounded-xl p-0.5 transition-transform active:scale-95 hover:bg-white/60 dark:hover:bg-white/5">
               {etoiles ? <GrandeEtoile fill={fill} pending={!!item.pending && !item.done} emoji={item.emoji} uid={`${item.module}-${item.item_id}`} />
                 : <Diamond item={item} fill={fill} pending={!!item.pending && !item.done} />}
               {/* ✂️ 2026-11-11, demande de Nadia : juste le nom de la carte, puis ⏳ tant que ce n'est pas fait */}
-              <span className="text-xs font-extrabold leading-tight text-center [overflow-wrap:anywhere]">{nomCarte(item)}</span>
-              <span className="text-base leading-none mt-0.5">
-                {item.done ? '✅' : item.pending ? <span className="text-[10px] font-extrabold text-orange-600 dark:text-orange-400">🟠 en attente</span> : '⏳'}
+              <span className="text-[9px] sm:text-[11px] font-extrabold leading-tight text-center">{nomCarte(item)}</span>
+              <span className="text-xs leading-none mt-0.5">
+                {item.done ? '✅' : item.pending ? <span className="text-[9px] font-extrabold text-orange-600 dark:text-orange-400">🟠</span> : '⏳'}
               </span>
             </button>
           );
@@ -175,32 +176,32 @@ export function WeeklyPath({ program, etoiles = false }: { program: WeeklyProgra
 
         {/* 🌟 Diamant bonus : tout fait avant le jour du cours */}
         {total > 0 && (
-          <div className="w-[5.5rem] flex flex-col items-center gap-0.5 p-1" aria-label={bonus ? 'Diamant bonus gagné' : 'Diamant bonus à gagner'}>
+          <div className="min-w-0 flex flex-col items-center gap-0 p-0.5" aria-label={bonus ? 'Diamant bonus gagné' : 'Diamant bonus à gagner'}>
             {etoiles ? <GrandeEtoile fill={bonus ? 1 : 0} emoji="🌟" uid={`bonus-${program.program_id}`} />
               : <Diamond item={{ module: 'bonus', item_id: program.program_id, emoji: '🌟' }} fill={bonus ? 1 : 0} />}
             <span className="flex items-center gap-1">
-              <span className="text-xs font-extrabold">Bonus</span>
+              <span className="text-[9px] sm:text-[11px] font-extrabold">Bonus</span>
               {/* ❓ À quoi sert le bonus : message court pour les enfants (Nadia, 24/11) */}
               <button type="button" aria-label="À quoi sert le bonus ?"
                 onClick={() => toast(AIDE_BONUS, { id: 'aide-bonus', duration: dureeMessage(AIDE_BONUS) })}
-                className="grid place-items-center h-5 w-5 rounded-full bg-amber-400 text-white text-[11px] font-black shadow active:scale-90">?</button>
+                className="grid place-items-center h-4 w-4 rounded-full bg-amber-400 text-white text-[9px] font-black shadow active:scale-90">?</button>
             </span>
-            <span className="text-base leading-none mt-0.5">{bonus ? '✅' : '⏳'}</span>
+            <span className="text-xs leading-none mt-0.5">{bonus ? '✅' : '⏳'}</span>
           </div>
         )}
 
         {/* 🎁 Le trésor : son rond se remplit à chaque diamant ; il s'ouvre quand tout brille */}
         <button type="button" onClick={() => void openChest()} disabled={!allDone} aria-label={chestOpened ? 'Trésor ouvert, revoir la récompense' : allDone ? 'Ouvrir le trésor' : 'Trésor fermé'}
-          className="w-[5.5rem] flex flex-col items-center gap-0.5 p-1 rounded-xl disabled:cursor-default enabled:hover:bg-white/60 dark:enabled:hover:bg-white/5">
-          <span className={`relative grid place-items-center h-14 w-16 ${allDone && !chestOpened ? 'animate-bounce' : ''}`}>
-            <TreasureChest open={chestOpened} locked={!allDone} className="h-14 w-16" />
+          className="min-w-0 flex flex-col items-center gap-0 p-0.5 rounded-xl disabled:cursor-default enabled:hover:bg-white/60 dark:enabled:hover:bg-white/5">
+          <span className={`relative grid place-items-center h-9 w-10 sm:h-11 sm:w-12 ${allDone && !chestOpened ? 'animate-bounce' : ''}`}>
+            <TreasureChest open={chestOpened} locked={!allDone} className="h-9 w-10 sm:h-11 sm:w-12" />
           </span>
           {/* La jauge se remplit à chaque diamant */}
-          <span className="h-1.5 w-14 rounded-full bg-slate-300/60 dark:bg-slate-700 overflow-hidden">
+          <span className="h-1 w-9 sm:w-12 rounded-full bg-slate-300/60 dark:bg-slate-700 overflow-hidden">
             <span className="block h-full bg-emerald-500 transition-all duration-500" style={{ width: `${pct}%` }} />
           </span>
-          <span className="text-xs font-extrabold">Trésor</span>
-          <span className="text-[11px] text-muted-foreground text-center leading-tight">{chestOpened ? 'ouvert · +10 pts ✨' : allDone ? 'touche-moi !' : `${done}/${total} ${etoiles ? '⭐' : '💎'}`}</span>
+          <span className="text-[9px] sm:text-[11px] font-extrabold">Trésor</span>
+          <span className="text-[9px] sm:text-[10px] text-muted-foreground text-center leading-tight">{chestOpened ? 'ouvert · +10 pts ✨' : allDone ? 'touche-moi !' : `${done}/${total} ${etoiles ? '⭐' : '💎'}`}</span>
         </button>
       </div>
 

@@ -141,9 +141,9 @@ export default function DhikrPage() {
                   // 28/11 (Nadia) : un bouton « Tous les dhikrs » qui ouvre un menu déroulant (plus la grande liste de pastilles)
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <button type="button" className="mx-auto flex w-full max-w-sm items-center justify-center gap-1.5 rounded-full border-2 border-[#d8b46a] bg-[#fffaf1] px-3 py-2 text-base sm:text-lg font-black text-[#4a2c1a] shadow-sm active:scale-[0.98]">
+                      <button type="button" className="mx-auto flex w-full max-w-sm items-center justify-center gap-1 rounded-full border-2 border-[#d8b46a] bg-[#fffaf1] px-2 py-2 text-sm sm:text-lg font-black text-[#4a2c1a] shadow-sm whitespace-nowrap active:scale-[0.98]">
                         <span>📿 Tous les dhikrs</span>
-                        <ChevronDown className="h-5 w-5 shrink-0" aria-hidden />
+                        <ChevronDown className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" aria-hidden />
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="max-h-[60vh] w-[min(92vw,24rem)] overflow-y-auto rounded-2xl border-[#ecd6aa] bg-[#fffaf1] p-1">

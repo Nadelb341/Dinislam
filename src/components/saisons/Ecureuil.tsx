@@ -102,10 +102,11 @@ function EcureuilJeu() {
   return (
     <>
       {cache && surLaPage && <EcureuilCache key={`${cache.chemin}|${cache.depuis}`} graine={cache.graine} niveau={niveau} onRepere={setRepere} />}
-      {cache && texte && (
+      {/* 🤫 29/11 (Nadia) : l'écureuil ne PARLE que sur l'accueil ; dans une carte (Nourania…), l'élève travaille sans être distrait */}
+      {pathname === '/' && cache && texte && (
         <BulleIndice texte={texte} allerA={niveau >= 3 && !surLaPage ? () => navigate(cache.chemin) : undefined} />
       )}
-      {annonce && <BulleIndice texte={TEXTE_ANNONCE} titre="🐿️ L'écureuil te dit" />}
+      {pathname === '/' && annonce && <BulleIndice texte={TEXTE_ANNONCE} titre="🐿️ L'écureuil te dit" />}
       {bravo > 0 && <BravoEcureuil prenom={prenom} />}
     </>
   );
