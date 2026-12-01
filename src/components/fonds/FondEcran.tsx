@@ -31,13 +31,14 @@ export function CalquesFond({ jour, nuit, opNuit, voile, aube, uid, vendredi }: 
  * Les 2 images d'une saison (jour / nuit) ; la nuit se pose en fondu par-dessus le jour.
  * 01/12 (Nadia : « TOUTE l'image de haut en bas », puis « UN SEUL décor, en un seul exemplaire ») : UNE seule image, entière
  * du bas de l'en-tête jusqu'au-dessus du menu du bas.
- *  - Téléphone / écran en hauteur : l'image remplit tout (un peu élargie, version validée par Nadia).
+ *  - Téléphone / écran en hauteur : 01/12 soir (proposition 3 choisie par Nadia, images carrées) : l'image EN ENTIER sur toute
+ *    la largeur, en haut ; en dessous, la couleur du bas de l'image (`basJour` / `basNuit`), avec un fondu. Fond FIGÉ (fixed).
  *  - Écran large (ordinateur, tablette en largeur) : l'image au centre, en entier ; les côtés prennent les couleurs de ses
  *    bords (`bordsJour` / `bordsNuit`), avec un fondu doux. ⛔ Jamais d'image répétée (refusé : plusieurs lunes, plusieurs
  *    mosquées), ni de côtés flous, ni d'image coupée en bas.
  */
-export function ImagesSaison({ jour, nuit, bordsJour, bordsNuit, opNuit, voile }: {
-  jour: string; nuit: string; bordsJour: string[]; bordsNuit: string[]; opNuit: number; voile?: number;
+export function ImagesSaison({ jour, nuit, basJour, basNuit, bordsJour, bordsNuit, opNuit, voile }: {
+  jour: string; nuit: string; basJour: string; basNuit: string; bordsJour: string[]; bordsNuit: string[]; opNuit: number; voile?: number;
 }) {
   const [zone, setZone] = useState({ haut: 0, large: false });
   useEffect(() => {
@@ -55,20 +56,23 @@ export function ImagesSaison({ jour, nuit, bordsJour, bordsNuit, opNuit, voile }
     const t = window.setTimeout(maj, 800);
     return () => { ro?.disconnect(); window.removeEventListener('resize', maj); window.clearTimeout(t); };
   }, []);
-  const couche = (url: string, bords: string[]) => (
-    <div className="absolute left-0 right-0" style={{ top: zone.haut, bottom: 'var(--menu-bas, 0px)', backgroundImage: zone.large ? `linear-gradient(180deg, ${bords.join(', ')})` : undefined }}>
+  const fondu = (sens: '90deg' | '180deg') => {
+    const m = sens === '90deg' ? 'linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent)' : 'linear-gradient(180deg, #000 86%, transparent)';
+    return { maskImage: m, WebkitMaskImage: m };
+  };
+  const couche = (url: string, bas: string, bords: string[]) => (
+    <div className="absolute left-0 right-0" style={{ top: zone.haut, bottom: 'var(--menu-bas, 0px)', backgroundColor: bas, backgroundImage: zone.large ? `linear-gradient(180deg, ${bords.join(', ')})` : undefined }}>
       {zone.large ? (
-        <img src={url} alt="" draggable={false} className="absolute inset-y-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2 select-none"
-          style={{ maskImage: 'linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent)', WebkitMaskImage: 'linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent)' }} />
+        <img src={url} alt="" draggable={false} className="absolute inset-y-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2 select-none" style={fondu('90deg')} />
       ) : (
-        <div className="absolute inset-0" style={{ backgroundImage: `url("${url}")`, backgroundSize: '100% 100%', backgroundRepeat: 'no-repeat' }} />
+        <img src={url} alt="" draggable={false} className="absolute left-0 top-0 h-auto w-full select-none" style={fondu('180deg')} />
       )}
     </div>
   );
   return (
     <>
-      {couche(jour, bordsJour)}
-      <div className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: opNuit }}>{couche(nuit, bordsNuit)}</div>
+      {couche(jour, basJour, bordsJour)}
+      <div className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: opNuit }}>{couche(nuit, basNuit, bordsNuit)}</div>
       <div className="absolute inset-0" style={{ backgroundImage: voileFond(voile, opNuit >= 0.5) }} />
     </>
   );
@@ -130,7 +134,7 @@ export function FondEcran() {
 
   return (
     <div aria-hidden className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
-      {saison ? <ImagesSaison jour={saison.jour} nuit={saison.nuit} bordsJour={saison.bordsJour} bordsNuit={saison.bordsNuit} opNuit={opNuit} voile={r.voile} />
+      {saison ? <ImagesSaison jour={saison.jour} nuit={saison.nuit} basJour={saison.basJour} basNuit={saison.basNuit} bordsJour={saison.bordsJour} bordsNuit={saison.bordsNuit} opNuit={opNuit} voile={r.voile} />
         : <CalquesFond jour={jour} nuit={nuit} opNuit={opNuit} voile={voile} aube={c.moment === 'aube'} uid="fe" vendredi={jourDate.getDay() === 5} />}
     </div>
   );

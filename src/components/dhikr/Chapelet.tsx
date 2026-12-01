@@ -330,7 +330,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
             )}
           </div>
         </div>
-        <div className="[grid-area:p] relative min-w-0 flex justify-center pb-12 lg:pb-0 lg:items-end lg:gap-2">
+        <div className="[grid-area:p] relative min-w-0 flex justify-center pb-[76px] lg:pb-0 lg:items-end lg:gap-2">
           <CercleChapelet compte={etat.compte} nombre={etape.nombre} style={reglages.chapelet} tourComplet={etat.tour}
             onToucher={!etat.fini && reglages.mode === 'rythme' ? compter : undefined}
             son={reglages.son} onSon={() => changer({ son: !reglages.son })}

@@ -31,22 +31,22 @@ export const nuitClaire = (pourcent: number | undefined) => (Math.min(VOILE_MAX,
  * 🍂❄️🌸☀️ Fonds des saisons (images de Nadia, 28/11) : 2 par saison, le jour (Fajr → Maghrib) et la nuit (Maghrib → Fajr).
  * La saison change TOUTE SEULE avec la date (`saisonDuJour` : hiver = 1ᵉʳ décembre → fin février, printemps = mars → mai,
  * été = juin → août, automne = septembre → novembre). Fichiers dans public/ = gardés pour le hors-ligne.
- * Images d'hiver / printemps / été (29/11) : découpées dans l'image d'origine de Nadia « Paysages féeriques autour des mosquées »
- * (1024 × 1536, 6 cases), plus nettes que les captures du 28/11. C'est la plus grande version qui existe.
+ * Images d'hiver / printemps / été : remplacées le 01/12 par de nouvelles images carrées choisies par Nadia (voir plus bas).
  * Automne = les images de l'accueil (avec la carte « Dhikr du jour » dessinée).
  */
-export const FONDS_SAISONS: Record<'automne' | 'hiver' | 'printemps' | 'ete', { jour: string; nuit: string; nom: string; bordsJour: string[]; bordsNuit: string[] }> = {
-  automne: { jour: '/images/accueil/automne-dhikr.jpg', nuit: '/images/accueil/automne-dhikr-nuit.jpg', nom: '🍂 Automne',
+export const FONDS_SAISONS: Record<'automne' | 'hiver' | 'printemps' | 'ete', { jour: string; nuit: string; nom: string; basJour: string; basNuit: string; bordsJour: string[]; bordsNuit: string[] }> = {
+  automne: { jour: '/images/accueil/automne-dhikr.jpg', nuit: '/images/accueil/automne-dhikr-nuit.jpg', nom: '🍂 Automne', basJour: '#d48758', basNuit: '#6c5963',
     bordsJour: ['#c9907e', '#ce7e48', '#b57e4e', '#d9976b', '#dbb8ac', '#d8997d', '#c1653b'], bordsNuit: ['#393149', '#37436e', '#38353e', '#46455c', '#294385', '#464666', '#633e33'] },
-  hiver: { jour: '/images/fonds/hiver-jour.jpg', nuit: '/images/fonds/hiver-nuit.jpg', nom: '❄️ Hiver',
-    bordsJour: ['#5e8cce', '#8db2e6', '#acc9ee', '#5f7dab', '#6993ce', '#8e9cc5', '#787ca3'], bordsNuit: ['#262f57', '#1b2e67', '#274980', '#485d85', '#3a5f9b', '#5670af', '#646690'] },
-  printemps: { jour: '/images/fonds/printemps-jour.jpg', nuit: '/images/fonds/printemps-nuit.jpg', nom: '🌸 Printemps',
-    bordsJour: ['#8fa8c0', '#8aabb8', '#b6cdad', '#7e734b', '#707448', '#926f71', '#665f31'], bordsNuit: ['#3e3c6d', '#253567', '#3c4a84', '#584345', '#615c55', '#875c72', '#5e4f35'] },
-  ete: { jour: '/images/fonds/ete-jour.jpg', nuit: '/images/fonds/ete-nuit.jpg', nom: '☀️ Été',
-    bordsJour: ['#558799', '#69928b', '#9d9f88', '#708558', '#7e9d7e', '#a79258', '#8e733a'], bordsNuit: ['#11233d', '#172d3c', '#3a4651', '#514c34', '#546450', '#876e5d', '#83693f'] },
+  hiver: { jour: '/images/fonds/hiver-jour.jpg', nuit: '/images/fonds/hiver-nuit.jpg', nom: '❄️ Hiver', basJour: '#a0a4c4', basNuit: '#7e8bb9',
+    bordsJour: ['#95aacd', '#a9c4e6', '#99acc3', '#6d7a8a', '#878ca4', '#9d94af', '#998798'], bordsNuit: ['#3d4779', '#66607f', '#817f8a', '#787678', '#626d85', '#7f80a0', '#9889a3'] },
+  printemps: { jour: '/images/fonds/printemps-jour.jpg', nuit: '/images/fonds/printemps-nuit.jpg', nom: '🌸 Printemps', basJour: '#91905b', basNuit: '#7d7a61',
+    bordsJour: ['#a9bdd2', '#a2adb9', '#9fa884', '#aa876f', '#8c7e62', '#b0915e', '#787656'], bordsNuit: ['#4d4473', '#574f71', '#766869', '#9a7164', '#7d5a53', '#a56748', '#8d7d58'] },
+  ete: { jour: '/images/fonds/ete-jour.jpg', nuit: '/images/fonds/ete-nuit.jpg', nom: '☀️ Été', basJour: '#a18b5a', basNuit: '#9e7445',
+    bordsJour: ['#739fb6', '#7a9c9d', '#9bb4be', '#908e73', '#898e8d', '#828b79', '#9d9064'], bordsNuit: ['#202f48', '#2c3a4a', '#444d51', '#785f40', '#696e68', '#7c6965', '#836d4b'] },
 };
-/** `bordsJour` / `bordsNuit` (01/12) : couleurs des bords gauche/droit de chaque image, de haut en bas (mesurées sur les fichiers) :
- *  sur un écran large, elles remplissent les côtés autour de l'image UNIQUE (Nadia : « un seul décor, en un seul exemplaire »). */
+/** 01/12 soir : NOUVELLES images d'hiver / printemps / été choisies par Nadia (carrées, ~350 px : seules versions existantes,
+ *  agrandies à 900 px). `basJour` / `basNuit` : couleur du bas de l'image (sous l'image, sur téléphone).
+ *  `bordsJour` / `bordsNuit` : couleurs des bords gauche/droit, de haut en bas (sur écran large, autour de l'image UNIQUE). */
 
 const W = 180, H = 320;
 const ciel = (id: string, haut: string, bas: string, milieu?: string) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${haut}"/>${milieu ? `<stop offset=".55" stop-color="${milieu}"/>` : ''}<stop offset="1" stop-color="${bas}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`;
