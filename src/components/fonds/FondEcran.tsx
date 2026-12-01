@@ -6,6 +6,7 @@ import { getSavedMethod, usePrayerTimesCity } from '@/hooks/usePrayerTimesCity';
 import { calques, EVT_MODE_FOND, fondDuJour, FONDS_SAISONS, lireModeFond, REGLAGE_FONDS_DEFAUT, svgFond, type Fond, type ReglageFonds } from '@/lib/fondsEcran';
 import { saisonDuJour } from '@/lib/saisons';
 import { useEssaiFond } from '@/lib/essaiFond';
+import { cn } from '@/lib/utils';
 
 /** Voile du couchant (pêche → rose → violet) et de l'aube (rose → crème) */
 export const VOILE_COUCHANT = 'linear-gradient(180deg, #ffb38a 0%, #f7a8a8 45%, #9b7fd6 100%)';
@@ -27,13 +28,38 @@ export function CalquesFond({ jour, nuit, opNuit, voile, aube, uid, vendredi }: 
   );
 }
 
-/** Les 2 images d'une saison (jour / nuit), sans étirement (cover) ; la nuit se pose en fondu par-dessus le jour */
+/** Voile clair (jour) / bleu nuit (nuit) posé sur les images : fonds moins « voyants » (Nadia, 01/12) */
+export const VOILE_FOND_JOUR = 'rgba(255, 251, 245, .5)';
+export const VOILE_FOND_NUIT = 'rgba(12, 18, 48, .42)';
+
+/**
+ * Les 2 images d'une saison (jour / nuit) ; la nuit se pose en fondu par-dessus le jour.
+ * 01/12 (Nadia : « l'image de l'hiver n'est pas entière ») : l'image est montrée EN ENTIER (contain), du bas de l'en-tête
+ * jusqu'au-dessus du menu du bas ; les côtés vides sont remplis par la même image floutée. Puis un voile la rend plus douce.
+ */
 export function ImagesSaison({ jour, nuit, opNuit }: { jour: string; nuit: string; opNuit: number }) {
-  const style = (url: string) => ({ backgroundImage: `url("${url}")`, backgroundSize: 'cover', backgroundPosition: 'center top', backgroundRepeat: 'no-repeat' as const });
+  const [haut, setHaut] = useState(0);
+  useEffect(() => {
+    const entete = document.querySelector('header');
+    const maj = () => setHaut(entete ? entete.offsetHeight : 0);
+    maj();
+    const ro = entete && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(maj) : null;
+    if (entete) ro?.observe(entete);
+    return () => ro?.disconnect();
+  }, []);
+  const couche = (url: string, op: number, extra?: string) => (
+    <div className={cn('absolute inset-0', extra)} style={{ opacity: op }}>
+      {/* les côtés : la même image, floutée */}
+      <div className="absolute inset-[-40px]" style={{ backgroundImage: `url("${url}")`, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(22px) saturate(1.1)' }} />
+      {/* l'image entière */}
+      <div className="absolute left-0 right-0" style={{ top: haut, bottom: 'var(--menu-bas, 0px)', backgroundImage: `url("${url}")`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }} />
+    </div>
+  );
   return (
     <>
-      <div className="absolute inset-0" style={style(jour)} />
-      <div className="absolute inset-0 transition-opacity duration-1000" style={{ ...style(nuit), opacity: opNuit }} />
+      {couche(jour, 1)}
+      {couche(nuit, opNuit, 'transition-opacity duration-1000')}
+      <div className="absolute inset-0 transition-colors duration-1000" style={{ backgroundColor: opNuit >= 0.5 ? VOILE_FOND_NUIT : VOILE_FOND_JOUR }} />
     </>
   );
 }

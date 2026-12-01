@@ -454,6 +454,13 @@ const handleModuleClick = (mod) => {
           </SilentBoundary>
           )}
 
+          {/* 📿 Dhikr du moment (2026-11-27, idée 5) : seulement si la carte Dhikr est ouverte à cette personne
+              (élève : mêmes règles que la grille ; enseignante : carte pas réglée « Personne »). Calcul sans hook (ordre des hooks inchangé).
+              01/12 (Nadia : « je ne vois pas la carte Dhikr du jour ») : tout en haut, juste sous le titre, comme en automne
+              (avant : sous Prière / Hadith, loin en bas une fois l'automne fini). */}
+          {carteDhikrVisible && !fondAccueil && !modePetits && (
+            <SilentBoundary name="Dhikr du moment"><Suspense fallback={null}><DhikrDuMoment /></Suspense></SilentBoundary>
+          )}
           {/* 🙈 Bulle « Essaie de me trouver ! » du cache-cache : entre l'arbre / le message de bienvenue et le carnet (Nadia, 2026-11-12).
               🏡 À droite (2026-11-26) : la maisonnette de l'écureuil qui se cache dans toute l'appli (à la place de l'ancienne cachette
               du décor). L'écureuil ne se cache jamais dedans (data-pas-ecureuil).
@@ -596,11 +603,6 @@ const handleModuleClick = (mod) => {
           </Encadre>
           </div>
 
-          {/* 📿 Dhikr du moment (2026-11-27, idée 5) : seulement si la carte Dhikr est ouverte à cette personne
-              (élève : mêmes règles que la grille ; enseignante : carte pas réglée « Personne »). Calcul sans hook (ordre des hooks inchangé). */}
-          {carteDhikrVisible && !fondAccueil && (
-            <SilentBoundary name="Dhikr du moment"><Suspense fallback={null}><DhikrDuMoment /></Suspense></SilentBoundary>
-          )}
 
           {/* Sourate du jour (carte Coran, fiches validées par l'enseignante) */}
           <Encadre carte="sourateJour"><SourateDuJour /></Encadre>
