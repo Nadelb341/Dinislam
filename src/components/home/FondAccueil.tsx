@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { VOILE_FOND_JOUR, VOILE_FOND_NUIT } from '@/components/fonds/FondEcran';
+import { useReglage } from '@/hooks/usePetits';
+import { REGLAGE_FONDS_DEFAUT, voileFond, type ReglageFonds } from '@/lib/fondsEcran';
 
 /**
  * 🍂 Fond de TOUT l'accueil en automne (Nadia, 28/11, choix A) : son image (jour, ou nuit du Maghrib au Fajr), avec la carte
@@ -38,6 +39,9 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
   setMarge: (n: number) => void;
 }) {
   const [place, setPlace] = useState({ haut: 0, decalage: 0 });
+  // 🌫️ Voile réglé par l'enseignante (01/12)
+  const { valeur: reglageFonds } = useReglage<ReglageFonds>('fonds_ecran', REGLAGE_FONDS_DEFAUT);
+  const voile = voileFond(reglageFonds.voile, fond.nuit);
 
   // Classes des fonds d'écran (cartes en verre ; textes clairs la nuit)
   useEffect(() => {
@@ -79,8 +83,8 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
     <div aria-hidden className="pointer-events-none" style={{
       position: 'fixed', left: 0, right: 0, top: place.haut, bottom: 'var(--menu-bas, 0px)', zIndex: -10,
       backgroundColor: fond.bas,
-      // 01/12 (Nadia : « un peu plus transparent ») : un voile clair (jour) / bleu nuit (nuit) par-dessus l'image
-      backgroundImage: `linear-gradient(${fond.nuit ? VOILE_FOND_NUIT : VOILE_FOND_JOUR}, ${fond.nuit ? VOILE_FOND_NUIT : VOILE_FOND_JOUR}), url("${fond.url}"), linear-gradient(${fond.ciel}, ${fond.ciel})`,
+      // 01/12 (Nadia : « un peu plus transparent ») : un voile clair (jour) / bleu nuit (nuit) par-dessus l'image, réglable
+      backgroundImage: `linear-gradient(${voile}, ${voile}), url("${fond.url}"), linear-gradient(${fond.ciel}, ${fond.ciel})`,
       backgroundSize: `100% 100%, 100% auto, 100% ${place.decalage + 2}px`,
       backgroundPosition: `center top, center ${place.decalage}px, center top`,
       backgroundRepeat: 'no-repeat, no-repeat, no-repeat',

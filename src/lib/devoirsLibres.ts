@@ -188,7 +188,7 @@ export const formLibreRempli = (f: FormLibre | null | undefined) => !!f && (
 export function manquesFormulaire(f: FormLibre): string[] {
   const m: string[] = [];
   if (!f.titre.trim()) m.push('le texte du devoir');
-  if (f.modele === 'dictee' && !f.consigne_audio_url) m.push("l'audio de la dictée");
+  // 01/12 (Nadia) : une dictée peut se donner SANS audio (audio facultatif)
   if (f.modele === 'texte' && !f.consigne.trim() && !f.pj.length) m.push('le texte ou un document à lire');
   if (f.modele === 'video' && !f.video_lien.trim() && !f.pj.some((p) => (p.type || '').startsWith('video/'))) m.push('la vidéo (lien ou fichier)');
   if (f.modele === 'video' && !questionsDe(f.questions).length) m.push('au moins une question');

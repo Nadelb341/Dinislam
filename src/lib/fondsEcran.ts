@@ -7,7 +7,19 @@
 export type FamilleFond = 'jp' | 'jg' | 'np' | 'ng';
 export interface Fond { cle: string; famille: FamilleFond; nom: string; dessin: (u: string) => string }
 /** `saison` (Nadia, 28/11) : les images des saisons remplacent les fonds dessinés, changées toutes seules (voir FONDS_SAISONS) */
-export interface ReglageFonds { actif: boolean; actifs: string[]; saison?: boolean }
+export interface ReglageFonds { actif: boolean; actifs: string[]; saison?: boolean; voile?: number }
+
+/**
+ * 🌫️ Voile des fonds (Nadia, 01/12 : « je veux gérer le voile moi-même ») : 0 % = image opaque (toute sa couleur),
+ * 85 % = très transparente. Réglé par l'enseignante pour tout le monde (bouclier › Apparence appli › Fond d'écran).
+ * Le jour : voile crème ; la nuit : voile bleu nuit un peu plus léger (sinon la nuit devient grise).
+ */
+export const VOILE_DEFAUT = 60;
+export const VOILE_MAX = 85;
+export function voileFond(pourcent: number | undefined, nuit: boolean): string {
+  const v = Math.min(VOILE_MAX, Math.max(0, pourcent ?? VOILE_DEFAUT)) / 100;
+  return nuit ? `rgba(12, 18, 48, ${(v * 0.85).toFixed(3)})` : `rgba(255, 251, 245, ${v.toFixed(3)})`;
+}
 
 /**
  * 🍂❄️🌸☀️ Fonds des saisons (images de Nadia, 28/11) : 2 par saison, le jour (Fajr → Maghrib) et la nuit (Maghrib → Fajr).
@@ -89,7 +101,7 @@ export const FONDS: Fond[] = [
   { cle: 'ns10', famille: 'ng', nom: 'Mosquée au coucher', dessin: (u) => ciel(`${u}a`, '#28509a', '#f1b884', '#4f7cc0') + etoiles(30, 60, '#fff', 150) + mosquee(290, '#2b3f74', 1) },
 ];
 
-export const REGLAGE_FONDS_DEFAUT: ReglageFonds = { actif: true, actifs: FONDS.map((f) => f.cle), saison: true };
+export const REGLAGE_FONDS_DEFAUT: ReglageFonds = { actif: true, actifs: FONDS.map((f) => f.cle), saison: true, voile: VOILE_DEFAUT };
 export const NOMS_FAMILLES: Record<FamilleFond, string> = { jp: '☀️ Jour', jg: '☀️ Jour', np: '🌙 Nuit', ng: '🌙 Nuit' };
 
 export function svgFond(f: Fond, uid: string, vendredi = false) {

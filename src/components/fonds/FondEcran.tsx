@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAccesPetits, useReglage } from '@/hooks/usePetits';
 import { useVillePriere } from '@/hooks/useVillePriere';
 import { getSavedMethod, usePrayerTimesCity } from '@/hooks/usePrayerTimesCity';
-import { calques, EVT_MODE_FOND, fondDuJour, FONDS_SAISONS, lireModeFond, REGLAGE_FONDS_DEFAUT, svgFond, type Fond, type ReglageFonds } from '@/lib/fondsEcran';
+import { calques, EVT_MODE_FOND, fondDuJour, FONDS_SAISONS, lireModeFond, REGLAGE_FONDS_DEFAUT, svgFond, voileFond, type Fond, type ReglageFonds } from '@/lib/fondsEcran';
 import { saisonDuJour } from '@/lib/saisons';
 import { useEssaiFond } from '@/lib/essaiFond';
 
@@ -27,10 +27,6 @@ export function CalquesFond({ jour, nuit, opNuit, voile, aube, uid, vendredi }: 
   );
 }
 
-/** Voile clair (jour) / bleu nuit (nuit) posé sur les images : fonds moins « voyants » (Nadia, 01/12) */
-export const VOILE_FOND_JOUR = 'rgba(255, 251, 245, .5)';
-export const VOILE_FOND_NUIT = 'rgba(12, 18, 48, .42)';
-
 /**
  * Les 2 images d'une saison (jour / nuit) ; la nuit se pose en fondu par-dessus le jour.
  * 01/12 (Nadia : « même chose qu'avant mais qu'on voie l'image de haut en bas ») : l'image remplit TOUT l'espace entre
@@ -38,7 +34,7 @@ export const VOILE_FOND_NUIT = 'rgba(12, 18, 48, .42)';
  * pour remplir la largeur. Sur un écran large (ordinateur), l'élargir la déformerait trop → elle remplit la largeur et le bas est coupé.
  * Puis un voile léger la rend plus douce.
  */
-export function ImagesSaison({ jour, nuit, opNuit }: { jour: string; nuit: string; opNuit: number }) {
+export function ImagesSaison({ jour, nuit, opNuit, voile }: { jour: string; nuit: string; opNuit: number; voile?: number }) {
   const [zone, setZone] = useState({ haut: 0, large: false });
   useEffect(() => {
     const entete = document.querySelector('header');
@@ -64,7 +60,7 @@ export function ImagesSaison({ jour, nuit, opNuit }: { jour: string; nuit: strin
     <>
       <div className="absolute left-0 right-0" style={style(jour)} />
       <div className="absolute left-0 right-0 transition-opacity duration-1000" style={{ ...style(nuit), opacity: opNuit }} />
-      <div className="absolute inset-0 transition-colors duration-1000" style={{ backgroundColor: opNuit >= 0.5 ? VOILE_FOND_NUIT : VOILE_FOND_JOUR }} />
+      <div className="absolute inset-0 transition-colors duration-1000" style={{ backgroundColor: voileFond(voile, opNuit >= 0.5) }} />
     </>
   );
 }
@@ -124,7 +120,7 @@ export function FondEcran() {
 
   return (
     <div aria-hidden className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
-      {saison ? <ImagesSaison jour={saison.jour} nuit={saison.nuit} opNuit={opNuit} />
+      {saison ? <ImagesSaison jour={saison.jour} nuit={saison.nuit} opNuit={opNuit} voile={r.voile} />
         : <CalquesFond jour={jour} nuit={nuit} opNuit={opNuit} voile={voile} aube={c.moment === 'aube'} uid="fe" vendredi={jourDate.getDay() === 5} />}
     </div>
   );

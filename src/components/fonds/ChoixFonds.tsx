@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Switch } from '@/components/ui/switch';
+import { Slider } from '@/components/ui/slider';
+import { useQueryClient } from '@tanstack/react-query';
 import { useReglage } from '@/hooks/usePetits';
-import { FONDS, FONDS_SAISONS, fondDuJour, REGLAGE_FONDS_DEFAUT, svgFond, type FamilleFond, type ReglageFonds } from '@/lib/fondsEcran';
+import { FONDS, FONDS_SAISONS, fondDuJour, REGLAGE_FONDS_DEFAUT, svgFond, VOILE_DEFAUT, VOILE_MAX, voileFond, type FamilleFond, type ReglageFonds } from '@/lib/fondsEcran';
 import { saisonDuJour } from '@/lib/saisons';
 import { CalquesFond } from './FondEcran';
 import { lancerEssaiFond, useEssaiFond } from '@/lib/essaiFond';
@@ -15,6 +17,11 @@ export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
   const { valeur: r, changer } = useReglage<ReglageFonds>('fonds_ecran', REGLAGE_FONDS_DEFAUT);
   const [apercu, setApercu] = useState<'jour' | 'couchant' | 'nuit' | 'aube'>('jour');
   const essai = useEssaiFond();
+  const queryClient = useQueryClient();
+  const voile = r.voile ?? VOILE_DEFAUT;
+  // Pendant qu'on glisse : le vrai fond change tout de suite (sans enregistrer) ; enregistré quand on lâche
+  const voirVoile = (v: number) => queryClient.setQueryData(['reglages-appli', 'fonds_ecran'], { ...r, voile: v });
+  const garderVoile = (v: number) => void changer({ ...r, voile: v });
   const familles: FamilleFond[] = qui === 'petits' ? ['jp', 'np'] : ['jg', 'ng'];
   const basculer = (cle: string) => void changer({ ...r, actifs: r.actifs.includes(cle) ? r.actifs.filter((c) => c !== cle) : [...r.actifs, cle] });
   const jour = fondDuJour(familles[0], r.actifs);
@@ -29,6 +36,43 @@ export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
           <span className="block text-xs text-muted-foreground">Pour tout le monde (petits et grands). Chacun peut aussi le couper sur son appareil (Paramètres).</span>
         </label>
         <Switch id={`fonds-actif-${qui}`} checked={r.actif} onCheckedChange={(v) => void changer({ ...r, actif: v })} />
+      </div>
+
+      {/* 🌫️ Voile des fonds (Nadia, 01/12) : de opaque à très transparent, pour tout le monde */}
+      <div className="space-y-2 rounded-2xl border-2 border-sky-300 bg-sky-50 dark:bg-sky-950/30 p-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <span className="font-bold">🌫️ Transparence du fond</span>
+          <span className="text-sm font-extrabold tabular-nums">{voile === 0 ? 'Opaque' : `${voile} %`}</span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          0 % = image opaque, avec toutes ses couleurs. Plus tu montes, plus l'image devient douce et transparente (jusqu'à {VOILE_MAX} %).
+          L'aperçu ci-dessous change tout de suite ; le réglage est le même pour tout le monde.
+        </p>
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-bold whitespace-nowrap">🎨 Opaque</span>
+          <Slider aria-label="Transparence du fond" min={0} max={VOILE_MAX} step={5} value={[voile]}
+            onValueChange={([v]) => voirVoile(v)} onValueCommit={([v]) => garderVoile(v)} className="flex-1" />
+          <span className="text-xs font-bold whitespace-nowrap">🌫️ Transparent</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {([[0, '🎨 Opaque'], [40, '🙂 Léger'], [VOILE_DEFAUT, '🌫️ Doux'], [80, '☁️ Très doux']] as const).map(([v, nom]) => (
+            <button key={v} type="button" onClick={() => garderVoile(v)} aria-pressed={voile === v}
+              className={`rounded-xl border-2 px-2 py-1.5 text-xs font-bold ${voile === v ? 'border-sky-600 bg-sky-100 dark:bg-sky-900/50' : 'border-border bg-card'}`}>{nom}</button>
+          ))}
+        </div>
+        {/* Petit aperçu : l'image de la saison, jour et nuit, avec ce voile */}
+        <div className="grid grid-cols-2 gap-2 max-w-[220px]">
+          {(['jour', 'nuit'] as const).map((m) => {
+            const f = FONDS_SAISONS[saisonDuJour() as keyof typeof FONDS_SAISONS] ?? FONDS_SAISONS.hiver;
+            return (
+              <div key={m} className="relative aspect-[9/16] overflow-hidden rounded-lg border-2 border-border">
+                <img src={m === 'nuit' ? f.nuit : f.jour} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <div className="absolute inset-0" style={{ backgroundColor: voileFond(voile, m === 'nuit') }} />
+                <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-full bg-black/55 px-1.5 text-[10px] font-bold text-white">{m === 'nuit' ? '🌙 nuit' : '☀️ jour'}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* 🍂 Bouton « Saison » (Nadia, 28/11) : les images des saisons, changées toutes seules à la date */}

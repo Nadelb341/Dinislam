@@ -85,7 +85,7 @@ describe('réponse de l’élève', () => {
 
 describe('formulaire de Nadia', () => {
   it('ce qui manque selon le modèle', () => {
-    expect(manquesFormulaire(formLibreVide('dictee'))).toEqual(["l'audio de la dictée"]);
+    expect(manquesFormulaire(formLibreVide('dictee'))).toEqual([]);
     expect(manquesFormulaire(formLibreVide('video'))).toEqual(['la vidéo (lien ou fichier)', 'au moins une question']);
     expect(manquesFormulaire(formLibreVide('fiche'))).toEqual(['la fiche (PDF ou image)']);
     expect(manquesFormulaire(formLibreVide('libre'))).toEqual(['le texte du devoir']);

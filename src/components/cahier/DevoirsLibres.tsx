@@ -252,7 +252,7 @@ export function DevoirsLibresZone({ groupeId, nomGroupe, eleves, dateLimite, vis
 }
 
 /** 🎤 Consigne audio : enregistrer au micro OU déposer un fichier audio (déposé tout de suite, 📡 Internet) */
-function ConsigneAudio({ url, obligatoire, onChange, onRetirer }: { url: string | null; obligatoire: boolean; onChange: (u: string) => void; onRetirer: () => void }) {
+function ConsigneAudio({ url, onChange, onRetirer }: { url: string | null; onChange: (u: string) => void; onRetirer: () => void }) {
   const { user } = useAuth();
   const rec = useAudioRecorder();
   const [envoi, setEnvoi] = useState(false);
@@ -266,7 +266,7 @@ function ConsigneAudio({ url, obligatoire, onChange, onRetirer }: { url: string 
   };
   return (
     <div className="rounded-xl border-2 border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/30 p-2.5 space-y-2">
-      <p className="text-xs font-extrabold text-orange-900 dark:text-orange-100">🎧 Audio {obligatoire ? '(obligatoire : la dictée que l\'élève écoute)' : '(facultatif)'}</p>
+      <p className="text-xs font-extrabold text-orange-900 dark:text-orange-100">🎧 Audio (facultatif)</p>
       {url ? (
         <div className="flex items-center gap-2">
           <AudioPrive src={url} controls preload="none" className="h-9 min-w-0 flex-1" />
@@ -451,7 +451,7 @@ function FormulaireDevoirLibre({ mode, modele, lot, copies, groupeId, eleves, da
           </label>
 
           {avecAudio && (
-            <ConsigneAudio url={f.consigne_audio_url} obligatoire={modele === 'dictee'} onChange={(u) => maj({ consigne_audio_url: u })}
+            <ConsigneAudio url={f.consigne_audio_url} onChange={(u) => maj({ consigne_audio_url: u })}
               onRetirer={() => f.consigne_audio_url && setRetrait({ audio: f.consigne_audio_url })} />
           )}
 
