@@ -35,12 +35,18 @@ export const nuitClaire = (pourcent: number | undefined) => (Math.min(VOILE_MAX,
  * (1024 × 1536, 6 cases), plus nettes que les captures du 28/11. C'est la plus grande version qui existe.
  * Automne = les images de l'accueil (avec la carte « Dhikr du jour » dessinée).
  */
-export const FONDS_SAISONS: Record<'automne' | 'hiver' | 'printemps' | 'ete', { jour: string; nuit: string; nom: string }> = {
-  automne: { jour: '/images/accueil/automne-dhikr.jpg', nuit: '/images/accueil/automne-dhikr-nuit.jpg', nom: '🍂 Automne' },
-  hiver: { jour: '/images/fonds/hiver-jour.jpg', nuit: '/images/fonds/hiver-nuit.jpg', nom: '❄️ Hiver' },
-  printemps: { jour: '/images/fonds/printemps-jour.jpg', nuit: '/images/fonds/printemps-nuit.jpg', nom: '🌸 Printemps' },
-  ete: { jour: '/images/fonds/ete-jour.jpg', nuit: '/images/fonds/ete-nuit.jpg', nom: '☀️ Été' },
+export const FONDS_SAISONS: Record<'automne' | 'hiver' | 'printemps' | 'ete', { jour: string; nuit: string; nom: string; bordsJour: string[]; bordsNuit: string[] }> = {
+  automne: { jour: '/images/accueil/automne-dhikr.jpg', nuit: '/images/accueil/automne-dhikr-nuit.jpg', nom: '🍂 Automne',
+    bordsJour: ['#c9907e', '#ce7e48', '#b57e4e', '#d9976b', '#dbb8ac', '#d8997d', '#c1653b'], bordsNuit: ['#393149', '#37436e', '#38353e', '#46455c', '#294385', '#464666', '#633e33'] },
+  hiver: { jour: '/images/fonds/hiver-jour.jpg', nuit: '/images/fonds/hiver-nuit.jpg', nom: '❄️ Hiver',
+    bordsJour: ['#5e8cce', '#8db2e6', '#acc9ee', '#5f7dab', '#6993ce', '#8e9cc5', '#787ca3'], bordsNuit: ['#262f57', '#1b2e67', '#274980', '#485d85', '#3a5f9b', '#5670af', '#646690'] },
+  printemps: { jour: '/images/fonds/printemps-jour.jpg', nuit: '/images/fonds/printemps-nuit.jpg', nom: '🌸 Printemps',
+    bordsJour: ['#8fa8c0', '#8aabb8', '#b6cdad', '#7e734b', '#707448', '#926f71', '#665f31'], bordsNuit: ['#3e3c6d', '#253567', '#3c4a84', '#584345', '#615c55', '#875c72', '#5e4f35'] },
+  ete: { jour: '/images/fonds/ete-jour.jpg', nuit: '/images/fonds/ete-nuit.jpg', nom: '☀️ Été',
+    bordsJour: ['#558799', '#69928b', '#9d9f88', '#708558', '#7e9d7e', '#a79258', '#8e733a'], bordsNuit: ['#11233d', '#172d3c', '#3a4651', '#514c34', '#546450', '#876e5d', '#83693f'] },
 };
+/** `bordsJour` / `bordsNuit` (01/12) : couleurs des bords gauche/droit de chaque image, de haut en bas (mesurées sur les fichiers) :
+ *  sur un écran large, elles remplissent les côtés autour de l'image UNIQUE (Nadia : « un seul décor, en un seul exemplaire »). */
 
 const W = 180, H = 320;
 const ciel = (id: string, haut: string, bas: string, milieu?: string) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${haut}"/>${milieu ? `<stop offset=".55" stop-color="${milieu}"/>` : ''}<stop offset="1" stop-color="${bas}"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${id})"/>`;

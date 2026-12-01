@@ -1,6 +1,7 @@
 import { Volume2 } from 'lucide-react';
 import { jouerFichier } from '@/lib/voixFabriquees';
 import { cn } from '@/lib/utils';
+import { DHIKR_ITEMS_SECOURS } from '@/data/dhikrContenu';
 
 /**
  * 🔊 « Récitation » du dhikr (Nadia, 28/11) : pour les élèves qui ne le connaissent pas. Le dhikr est dit UNE fois ;
@@ -14,8 +15,29 @@ import { cn } from '@/lib/utils';
 export const DHIKR_AVEC_VOIX = new Set<string>(['alhamdulillah', 'allahuakbar', 'apres_priere', 'astaghfirullah', 'bismika', 'bismillah_repas', 'deux_paroles', 'hamdulillah_repas', 'hawqala', 'istighfar_apres_priere', 'juwayriya', 'reveil', 'sayyid_istighfar', 'subhanallah', 'subhanallah_wabihamdihi', 'tahlil_10', 'tahlil_100']);
 const TEXTES_DU_CORAN = new Set(['hasbunallah', 'doua_karb']);
 
-export function BoutonRecitationDhikr({ cle, arabe, className }: { cle: string | null | undefined; arabe: string; className?: string }) {
-  if (!arabe || !cle || TEXTES_DU_CORAN.has(cle) || !DHIKR_AVEC_VOIX.has(cle)) return null;
+/** Arabe sans voyelles ni ponctuation (pour reconnaître un dhikr quel que soit l'endroit d'où il vient) */
+const nu = (t: string) => t.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[^\u0621-\u064A]+/g, ' ').trim();
+/** arabe → clé du son (le 1er dhikr de la liste qui a ce texte et un son) */
+const PAR_ARABE = new Map<string, string>();
+for (const it of DHIKR_ITEMS_SECOURS) {
+  if (it.cle && it.arabe && DHIKR_AVEC_VOIX.has(it.cle) && !PAR_ARABE.has(nu(it.arabe))) PAR_ARABE.set(nu(it.arabe), it.cle);
+}
+
+/**
+ * 🐛 01/12 (Nadia : « pourquoi je n'ai plus Récitation dans la carte Dhikr ? ») : les étapes des SÉRIES et du tasbih
+ * « Après la prière » viennent de la base SANS clé → le bouton ne s'affichait pas. Maintenant le dhikr est aussi
+ * reconnu par son texte arabe : Soubhâna-llâh, Al-hamdou lillâh, Allâhou akbar, Lâ ilâha illa-llâh… ont leur Récitation partout.
+ */
+export function cleVoixDhikr(cle: string | null | undefined, arabe: string): string | null {
+  if (cle && TEXTES_DU_CORAN.has(cle)) return null;
+  if (cle && DHIKR_AVEC_VOIX.has(cle)) return cle;
+  const k = arabe ? PAR_ARABE.get(nu(arabe)) ?? null : null;
+  return k && !TEXTES_DU_CORAN.has(k) ? k : null;
+}
+
+export function BoutonRecitationDhikr({ cle: cleDonnee, arabe, className }: { cle: string | null | undefined; arabe: string; className?: string }) {
+  const cle = cleVoixDhikr(cleDonnee, arabe);
+  if (!arabe || !cle) return null;
   // Hors ligne et jamais écouté : rien à jouer (pas de voix du téléphone, trop mauvaise)
   const ecouter = () => jouerFichier(`/sons/voix/dhikr/${cle}.m4a`, () => {});
   return (
