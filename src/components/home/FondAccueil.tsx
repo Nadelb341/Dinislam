@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useReglage } from '@/hooks/usePetits';
-import { REGLAGE_FONDS_DEFAUT, voileFond, type ReglageFonds } from '@/lib/fondsEcran';
+import { REGLAGE_FONDS_DEFAUT, nuitClaire, voileFond, type ReglageFonds } from '@/lib/fondsEcran';
 
 /**
  * 🍂 Fond de TOUT l'accueil en automne (Nadia, 28/11, choix A) : son image (jour, ou nuit du Maghrib au Fajr), avec la carte
@@ -47,9 +47,9 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
   useEffect(() => {
     const html = document.documentElement;
     html.classList.add('fond-actif');
-    html.classList.toggle('fond-nuit', fond.nuit);
+    html.classList.toggle('fond-nuit', fond.nuit && !nuitClaire(reglageFonds.voile));
     return () => { html.classList.remove('fond-actif', 'fond-nuit'); };
-  }, [fond.nuit]);
+  }, [fond.nuit, reglageFonds.voile]);
 
   useLayoutEffect(() => {
     const calculer = () => {

@@ -12,18 +12,20 @@ export interface ReglageFonds { actif: boolean; actifs: string[]; saison?: boole
 /**
  * 🌫️ Voile des fonds (Nadia, 01/12 : « je veux gérer le voile moi-même ») : 0 % = image opaque (toute sa couleur),
  * 85 % = très transparente. Réglé par l'enseignante pour tout le monde (bouclier › Apparence appli › Fond d'écran).
- * Le jour : voile crème. La nuit (Nadia, 01/12 : « lumineux en respectant la nuit, un bleu comme celui du logo et du blanc,
- * pas bleu foncé ») : dégradé du bleu clair du logo (--royal-blue-light) en haut vers un bleu-blanc lumineux en bas.
- * Renvoie une valeur CSS `background-image` (un dégradé).
+ * Le jour : voile crème. La nuit (Nadia, 01/12 soir : « les couleurs ne doivent pas changer, juste s'éclaircir, comme le jour,
+ * mais un peu plus bleu foncé, avec la lune et les étoiles ») : voile blanc-bleuté, 0,75 fois la force du jour.
+ * Renvoie une valeur CSS `background-image` (un dégradé uni).
  */
 export const VOILE_DEFAUT = 60;
 export const VOILE_MAX = 85;
 export function voileFond(pourcent: number | undefined, nuit: boolean): string {
   const v = (Math.min(VOILE_MAX, Math.max(0, pourcent ?? VOILE_DEFAUT)) / 100).toFixed(3);
-  return nuit
-    ? `linear-gradient(180deg, rgba(60, 113, 221, ${v}) 0%, rgba(110, 152, 232, ${v}) 55%, rgba(150, 182, 240, ${v}) 100%)`
-    : `linear-gradient(rgba(255, 251, 245, ${v}), rgba(255, 251, 245, ${v}))`;
+  const c = nuit ? `rgba(236, 242, 255, ${(Number(v) * FACTEUR_NUIT).toFixed(3)})` : `rgba(255, 251, 245, ${v})`;
+  return `linear-gradient(${c}, ${c})`;
 }
+const FACTEUR_NUIT = 0.75;
+/** Nuit éclaircie : à partir d’environ 55 %, le fond de nuit devient clair → les textes posés dessus restent FONCÉS (sinon illisibles) */
+export const nuitClaire = (pourcent: number | undefined) => (Math.min(VOILE_MAX, Math.max(0, pourcent ?? VOILE_DEFAUT)) / 100) * FACTEUR_NUIT >= 0.4;
 
 /**
  * 🍂❄️🌸☀️ Fonds des saisons (images de Nadia, 28/11) : 2 par saison, le jour (Fajr → Maghrib) et la nuit (Maghrib → Fajr).

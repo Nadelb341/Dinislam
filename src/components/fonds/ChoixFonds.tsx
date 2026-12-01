@@ -45,7 +45,7 @@ export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
           <span className="text-sm font-extrabold tabular-nums">{voile === 0 ? 'Opaque' : `${voile} %`}</span>
         </div>
         <p className="text-xs text-muted-foreground">
-          0 % = image opaque, avec toutes ses couleurs. Plus tu montes, plus l'image devient douce et transparente (jusqu'à {VOILE_MAX} %).
+          0 % = image opaque, avec toutes ses couleurs. Plus tu montes, plus l'image s'éclaircit (mêmes couleurs, juste plus douces ; la nuit garde un peu plus de bleu) (jusqu'à {VOILE_MAX} %).
           L'aperçu ci-dessous change tout de suite ; le réglage est le même pour tout le monde.
         </p>
         <div className="flex items-center gap-3">

@@ -3,7 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAccesPetits, useReglage } from '@/hooks/usePetits';
 import { useVillePriere } from '@/hooks/useVillePriere';
 import { getSavedMethod, usePrayerTimesCity } from '@/hooks/usePrayerTimesCity';
-import { calques, EVT_MODE_FOND, fondDuJour, FONDS_SAISONS, lireModeFond, REGLAGE_FONDS_DEFAUT, svgFond, voileFond, type Fond, type ReglageFonds } from '@/lib/fondsEcran';
+import { calques, EVT_MODE_FOND, fondDuJour, FONDS_SAISONS, lireModeFond, REGLAGE_FONDS_DEFAUT, svgFond, nuitClaire, voileFond, type Fond, type ReglageFonds } from '@/lib/fondsEcran';
 import { saisonDuJour } from '@/lib/saisons';
 import { useEssaiFond } from '@/lib/essaiFond';
 
@@ -104,7 +104,8 @@ export function FondEcran() {
   const voile = !saison && jour && nuit ? c.voile : 0;
   // 🌙 Fond de nuit avec l'appli en clair : les textes posés directement sur le fond passent en clair (sinon « Retour »,
   // titres et phrases grises deviennent invisibles, Nadia 24/11). Les cartes gardent leurs couleurs (index.css).
-  const nuitVisible = actif && opNuit >= 0.5;
+  // 01/12 : nuit des saisons éclaircie par le voile (≥ 55 %) → fond clair → textes foncés comme le jour
+  const nuitVisible = actif && opNuit >= 0.5 && !(saison && nuitClaire(r.voile));
 
   useEffect(() => {
     const html = document.documentElement;
