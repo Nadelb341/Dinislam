@@ -309,9 +309,24 @@ const ecrire = (k: string, v: string | null) => {
 };
 export const decorCoupe = () => lire(CLE_COUPE) === '1';
 export const couperDecor = (off: boolean) => ecrire(CLE_COUPE, off ? '1' : null);
-/** Admin : voir une autre saison sur son téléphone seulement */
-export const apercuSaison = () => (lire(CLE_APERCU) as Saison | null) || null;
-export const choisirApercu = (s: Saison | null) => ecrire(CLE_APERCU, s);
+/**
+ * Admin : voir une autre saison sur son téléphone seulement.
+ * 🐛 01/12 (Nadia : « pourquoi sur mon téléphone j'ai toujours le décor d'automne ? ») : l'aperçu choisi restait POUR TOUJOURS
+ * sur l'appareil → l'automne restait après le 1ᵉʳ décembre. Maintenant il s'arrête tout seul au bout d'1 heure ; un ancien
+ * aperçu sans durée (gardé avant ce correctif) est effacé.
+ */
+const DUREE_APERCU = 60 * 60_000;
+export const apercuSaison = (): Saison | null => {
+  const brut = lire(CLE_APERCU);
+  if (!brut) return null;
+  try {
+    const a = JSON.parse(brut) as { s?: Saison; jusqua?: number };
+    if (a && a.s && typeof a.jusqua === 'number' && a.jusqua > Date.now()) return a.s;
+  } catch { /* ancien format : un simple nom de saison */ }
+  try { localStorage.removeItem(CLE_APERCU); } catch { /* */ }
+  return null;
+};
+export const choisirApercu = (s: Saison | null) => ecrire(CLE_APERCU, s ? JSON.stringify({ s, jusqua: Date.now() + DUREE_APERCU }) : null);
 
 function usePrefsLocales() {
   const [n, setN] = useState(0);

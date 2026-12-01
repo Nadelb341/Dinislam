@@ -126,7 +126,7 @@ export function ApercuSaisonTelephone() {
   const [apercu, setApercu] = useState<Saison | null>(apercuSaison());
   return (
     <label className="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-border bg-card px-3 py-2">
-      <span className="min-w-0"><span className="block text-sm font-bold">👀 Voir une saison sur mon téléphone seulement</span><span className="block text-xs text-muted-foreground">Les élèves ne voient pas la différence</span></span>
+      <span className="min-w-0"><span className="block text-sm font-bold">👀 Voir une saison sur mon téléphone seulement</span><span className="block text-xs text-muted-foreground">Les élèves ne voient pas la différence. S'arrête tout seul au bout d'1 heure.</span></span>
       <select value={apercu ?? ''} onChange={(e) => { const v = (e.target.value || null) as Saison | null; setApercu(v); choisirApercu(v); }}
         className="rounded-lg border bg-background px-2 py-1 text-sm" aria-label="Aperçu d'une saison">
         <option value="">Comme les élèves</option>
