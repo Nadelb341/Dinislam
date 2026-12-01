@@ -84,7 +84,7 @@ export function FondAccueil({ fond, carte, marge, setMarge }: {
       position: 'fixed', left: 0, right: 0, top: place.haut, bottom: 'var(--menu-bas, 0px)', zIndex: -10,
       backgroundColor: fond.bas,
       // 01/12 (Nadia : « un peu plus transparent ») : un voile clair (jour) / bleu nuit (nuit) par-dessus l'image, réglable
-      backgroundImage: `linear-gradient(${voile}, ${voile}), url("${fond.url}"), linear-gradient(${fond.ciel}, ${fond.ciel})`,
+      backgroundImage: `${voile}, url("${fond.url}"), linear-gradient(${fond.ciel}, ${fond.ciel})`,
       backgroundSize: `100% 100%, 100% auto, 100% ${place.decalage + 2}px`,
       backgroundPosition: `center top, center ${place.decalage}px, center top`,
       backgroundRepeat: 'no-repeat, no-repeat, no-repeat',

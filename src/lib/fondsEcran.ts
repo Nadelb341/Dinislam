@@ -12,13 +12,17 @@ export interface ReglageFonds { actif: boolean; actifs: string[]; saison?: boole
 /**
  * 🌫️ Voile des fonds (Nadia, 01/12 : « je veux gérer le voile moi-même ») : 0 % = image opaque (toute sa couleur),
  * 85 % = très transparente. Réglé par l'enseignante pour tout le monde (bouclier › Apparence appli › Fond d'écran).
- * Le jour : voile crème ; la nuit : voile bleu nuit un peu plus léger (sinon la nuit devient grise).
+ * Le jour : voile crème. La nuit (Nadia, 01/12 : « lumineux en respectant la nuit, un bleu comme celui du logo et du blanc,
+ * pas bleu foncé ») : dégradé du bleu clair du logo (--royal-blue-light) en haut vers un bleu-blanc lumineux en bas.
+ * Renvoie une valeur CSS `background-image` (un dégradé).
  */
 export const VOILE_DEFAUT = 60;
 export const VOILE_MAX = 85;
 export function voileFond(pourcent: number | undefined, nuit: boolean): string {
-  const v = Math.min(VOILE_MAX, Math.max(0, pourcent ?? VOILE_DEFAUT)) / 100;
-  return nuit ? `rgba(12, 18, 48, ${(v * 0.85).toFixed(3)})` : `rgba(255, 251, 245, ${v.toFixed(3)})`;
+  const v = (Math.min(VOILE_MAX, Math.max(0, pourcent ?? VOILE_DEFAUT)) / 100).toFixed(3);
+  return nuit
+    ? `linear-gradient(180deg, rgba(60, 113, 221, ${v}) 0%, rgba(110, 152, 232, ${v}) 55%, rgba(150, 182, 240, ${v}) 100%)`
+    : `linear-gradient(rgba(255, 251, 245, ${v}), rgba(255, 251, 245, ${v}))`;
 }
 
 /**

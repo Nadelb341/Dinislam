@@ -67,7 +67,7 @@ export function ChoixFonds({ qui }: { qui: 'petits' | 'grands' }) {
             return (
               <div key={m} className="relative aspect-[9/16] overflow-hidden rounded-lg border-2 border-border">
                 <img src={m === 'nuit' ? f.nuit : f.jour} alt="" className="absolute inset-0 h-full w-full object-cover" />
-                <div className="absolute inset-0" style={{ backgroundColor: voileFond(voile, m === 'nuit') }} />
+                <div className="absolute inset-0" style={{ backgroundImage: voileFond(voile, m === 'nuit') }} />
                 <span className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-full bg-black/55 px-1.5 text-[10px] font-bold text-white">{m === 'nuit' ? '🌙 nuit' : '☀️ jour'}</span>
               </div>
             );

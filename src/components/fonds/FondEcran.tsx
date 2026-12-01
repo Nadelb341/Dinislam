@@ -29,38 +29,35 @@ export function CalquesFond({ jour, nuit, opNuit, voile, aube, uid, vendredi }: 
 
 /**
  * Les 2 images d'une saison (jour / nuit) ; la nuit se pose en fondu par-dessus le jour.
- * 01/12 (Nadia : « même chose qu'avant mais qu'on voie l'image de haut en bas ») : l'image remplit TOUT l'espace entre
- * l'en-tête et le menu du bas, en entier du haut jusqu'en bas (pas de bords flous). Sur téléphone, elle est un peu élargie
- * pour remplir la largeur. Sur un écran large (ordinateur), l'élargir la déformerait trop → elle remplit la largeur et le bas est coupé.
- * Puis un voile léger la rend plus douce.
+ * 01/12 (Nadia : « je veux TOUTE l'image de haut en bas, et pareil avec toutes les autres ») : l'image est montrée EN ENTIER,
+ * sans être déformée, du bas de l'en-tête jusqu'au-dessus du menu du bas, quelle que soit la taille de l'écran.
+ * Les images sont plus hautes que larges : il reste de la place sur les côtés → remplie par la même image en MIROIR
+ * (le paysage continue sans coupure : branches, neige). Nadia a refusé les côtés flous et l'image coupée en bas.
  */
 export function ImagesSaison({ jour, nuit, opNuit, voile }: { jour: string; nuit: string; opNuit: number; voile?: number }) {
-  const [zone, setZone] = useState({ haut: 0, large: false });
+  const [haut, setHaut] = useState(0);
   useEffect(() => {
     const entete = document.querySelector('header');
-    const maj = () => {
-      const haut = entete ? entete.offsetHeight : 0;
-      const menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu-bas')) || 0;
-      const h = Math.max(1, window.innerHeight - haut - menu);
-      const large = window.innerWidth / h > 0.75;
-      setZone((z) => (z.haut === haut && z.large === large ? z : { haut, large }));
-    };
+    const maj = () => setHaut(entete ? entete.offsetHeight : 0);
     maj();
     const ro = entete && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(maj) : null;
     if (entete) ro?.observe(entete);
-    window.addEventListener('resize', maj);
-    const t = window.setTimeout(maj, 800);
-    return () => { ro?.disconnect(); window.removeEventListener('resize', maj); window.clearTimeout(t); };
+    return () => ro?.disconnect();
   }, []);
-  const style = (url: string) => ({
-    top: zone.haut, bottom: 'var(--menu-bas, 0px)', backgroundImage: `url("${url}")`,
-    backgroundSize: zone.large ? 'cover' : '100% 100%', backgroundPosition: 'center top', backgroundRepeat: 'no-repeat' as const,
-  });
+  // Centre = l'image ; de chaque côté : miroir, puis l'image, puis miroir (assez pour les écrans très larges)
+  const bande = (url: string) => (
+    <div className="absolute left-0 right-0 flex justify-center overflow-hidden" style={{ top: haut, bottom: 'var(--menu-bas, 0px)' }}>
+      {[1, -1, 1, -1, 1, -1, 1].map((sens, i) => (
+        <img key={i} src={url} alt="" draggable={false} className="h-full w-auto max-w-none shrink-0 select-none"
+          style={sens < 0 ? { transform: 'scaleX(-1)' } : undefined} />
+      ))}
+    </div>
+  );
   return (
     <>
-      <div className="absolute left-0 right-0" style={style(jour)} />
-      <div className="absolute left-0 right-0 transition-opacity duration-1000" style={{ ...style(nuit), opacity: opNuit }} />
-      <div className="absolute inset-0 transition-colors duration-1000" style={{ backgroundColor: voileFond(voile, opNuit >= 0.5) }} />
+      {bande(jour)}
+      <div className="absolute inset-0 transition-opacity duration-1000" style={{ opacity: opNuit }}>{bande(nuit)}</div>
+      <div className="absolute inset-0" style={{ backgroundImage: voileFond(voile, opNuit >= 0.5) }} />
     </>
   );
 }
