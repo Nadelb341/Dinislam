@@ -6,7 +6,6 @@ import { getSavedMethod, usePrayerTimesCity } from '@/hooks/usePrayerTimesCity';
 import { calques, EVT_MODE_FOND, fondDuJour, FONDS_SAISONS, lireModeFond, REGLAGE_FONDS_DEFAUT, svgFond, type Fond, type ReglageFonds } from '@/lib/fondsEcran';
 import { saisonDuJour } from '@/lib/saisons';
 import { useEssaiFond } from '@/lib/essaiFond';
-import { cn } from '@/lib/utils';
 
 /** Voile du couchant (pêche → rose → violet) et de l'aube (rose → crème) */
 export const VOILE_COUCHANT = 'linear-gradient(180deg, #ffb38a 0%, #f7a8a8 45%, #9b7fd6 100%)';
@@ -34,31 +33,37 @@ export const VOILE_FOND_NUIT = 'rgba(12, 18, 48, .42)';
 
 /**
  * Les 2 images d'une saison (jour / nuit) ; la nuit se pose en fondu par-dessus le jour.
- * 01/12 (Nadia : « l'image de l'hiver n'est pas entière ») : l'image est montrée EN ENTIER (contain), du bas de l'en-tête
- * jusqu'au-dessus du menu du bas ; les côtés vides sont remplis par la même image floutée. Puis un voile la rend plus douce.
+ * 01/12 (Nadia : « même chose qu'avant mais qu'on voie l'image de haut en bas ») : l'image remplit TOUT l'espace entre
+ * l'en-tête et le menu du bas, en entier du haut jusqu'en bas (pas de bords flous). Sur téléphone, elle est un peu élargie
+ * pour remplir la largeur. Sur un écran large (ordinateur), l'élargir la déformerait trop → elle remplit la largeur et le bas est coupé.
+ * Puis un voile léger la rend plus douce.
  */
 export function ImagesSaison({ jour, nuit, opNuit }: { jour: string; nuit: string; opNuit: number }) {
-  const [haut, setHaut] = useState(0);
+  const [zone, setZone] = useState({ haut: 0, large: false });
   useEffect(() => {
     const entete = document.querySelector('header');
-    const maj = () => setHaut(entete ? entete.offsetHeight : 0);
+    const maj = () => {
+      const haut = entete ? entete.offsetHeight : 0;
+      const menu = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--menu-bas')) || 0;
+      const h = Math.max(1, window.innerHeight - haut - menu);
+      const large = window.innerWidth / h > 0.75;
+      setZone((z) => (z.haut === haut && z.large === large ? z : { haut, large }));
+    };
     maj();
     const ro = entete && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(maj) : null;
     if (entete) ro?.observe(entete);
-    return () => ro?.disconnect();
+    window.addEventListener('resize', maj);
+    const t = window.setTimeout(maj, 800);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', maj); window.clearTimeout(t); };
   }, []);
-  const couche = (url: string, op: number, extra?: string) => (
-    <div className={cn('absolute inset-0', extra)} style={{ opacity: op }}>
-      {/* les côtés : la même image, floutée */}
-      <div className="absolute inset-[-40px]" style={{ backgroundImage: `url("${url}")`, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(22px) saturate(1.1)' }} />
-      {/* l'image entière */}
-      <div className="absolute left-0 right-0" style={{ top: haut, bottom: 'var(--menu-bas, 0px)', backgroundImage: `url("${url}")`, backgroundSize: 'contain', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }} />
-    </div>
-  );
+  const style = (url: string) => ({
+    top: zone.haut, bottom: 'var(--menu-bas, 0px)', backgroundImage: `url("${url}")`,
+    backgroundSize: zone.large ? 'cover' : '100% 100%', backgroundPosition: 'center top', backgroundRepeat: 'no-repeat' as const,
+  });
   return (
     <>
-      {couche(jour, 1)}
-      {couche(nuit, opNuit, 'transition-opacity duration-1000')}
+      <div className="absolute left-0 right-0" style={style(jour)} />
+      <div className="absolute left-0 right-0 transition-opacity duration-1000" style={{ ...style(nuit), opacity: opNuit }} />
       <div className="absolute inset-0 transition-colors duration-1000" style={{ backgroundColor: opNuit >= 0.5 ? VOILE_FOND_NUIT : VOILE_FOND_JOUR }} />
     </>
   );
