@@ -43,13 +43,12 @@ export const EPAISSEURS: { v: Epaisseur; label: string; f: number }[] = [
   { v: 'epais', label: 'Épais', f: 1.6 },
 ];
 
-export type CarteAccueil = 'carnet' | 'majournee' | 'priere' | 'hadith' | 'sourateJour' | 'cahier' | 'devoirs' | 'progres' | 'matieres';
+export type CarteAccueil = 'carnet' | 'majournee' | 'hadith' | 'sourateJour' | 'cahier' | 'devoirs' | 'progres' | 'matieres';
 
 /** Les grandes cartes de l'accueil, dans l'ordre de la page (les cartes des matières = une seule ligne) */
 export const CARTES_ACCUEIL: { v: CarteAccueil; label: string; prof?: boolean }[] = [
   { v: 'carnet', label: '📒 Carnet de liaison' },
   { v: 'majournee', label: '📋 Ma journée', prof: true },
-  { v: 'priere', label: '🕌 Prochaine prière' },
   { v: 'hadith', label: '🕊️ Hadith du jour' },
   { v: 'sourateJour', label: '📖 Sourate du jour' },
   { v: 'cahier', label: '📚 Cahier de texte' },
@@ -70,7 +69,7 @@ export interface ReglagesEncadrements {
 const SANS: ReglageCarte = { cadre: 'aucun', couleur: 'origine', epaisseur: 'normal' };
 export const ENCADREMENTS_DEFAUT: ReglagesEncadrements = {
   cartes: {
-    carnet: SANS, majournee: SANS, priere: SANS, hadith: SANS, sourateJour: SANS,
+    carnet: SANS, majournee: SANS, hadith: SANS, sourateJour: SANS,
     cahier: SANS, devoirs: { cadre: 'dore', couleur: 'origine', epaisseur: 'normal' }, progres: SANS, matieres: SANS,
   },
   couleursSaison: false,

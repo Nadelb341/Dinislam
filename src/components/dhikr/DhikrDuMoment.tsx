@@ -5,6 +5,7 @@ import { useJournee, useMaintenant } from '@/hooks/useDhikrLocal';
 import { dhikrDuMoment, type CleQuotidien } from '@/lib/dhikr';
 import { cn } from '@/lib/utils';
 import { DefsPerles, Perle } from './Perles';
+import { dateGregorienne, dateHegire } from '@/lib/dateDuJour';
 
 /**
  * 📿 IDÉE 5 · Petite carte « Dhikr du moment » de l'accueil (élèves).
@@ -33,8 +34,8 @@ const QUOTIDIENS_TEXTE: Record<CleQuotidien, { court: string; lien: string; affi
 };
 /** Ce qu'on montre pour les séries (un dhikr de la série, compté au chapelet) */
 const SERIE_TEXTE: Record<'matin' | 'soir', Affiche & { titre: string; phrase: string }> = {
-  matin: { titre: '🌅 La série du matin', phrase: 'Pour bien commencer la journée', arabe: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', phonetique: 'Soubhâna-llâhi wa bihamdihi', sens: 'Gloire et louange à Allah', nombre: 100 },
-  soir: { titre: '🌙 La série du soir · avant de dormir', phrase: 'Quelques gestes, et tu dors protégé', arabe: 'سُبْحَانَ اللَّهِ', phonetique: 'Soubhâna-llâh', sens: 'Gloire à Allah', nombre: 33 },
+  matin: { titre: '🌅 Dhikr du matin', phrase: 'Pour bien commencer la journée', arabe: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', phonetique: 'Soubhâna-llâhi wa bihamdihi', sens: 'Gloire et louange à Allah', nombre: 100 },
+  soir: { titre: '🌙 Dhikr du soir · avant de dormir', phrase: 'Quelques gestes, et tu dors protégé', arabe: 'سُبْحَانَ اللَّهِ', phonetique: 'Soubhâna-llâh', sens: 'Gloire à Allah', nombre: 33 },
 };
 
 /** Le petit chapelet nacré : 11 perles en cercle, « 0 /33 » au centre, un cœur doré en haut */
@@ -63,6 +64,17 @@ function PetitChapelet({ nombre }: { nombre: number }) {
         <p className="font-black tabular-nums leading-none text-[#2b1630]"><span className="text-2xl">0</span><span className="text-sm text-[#8a5300]"> /{nombre}</span></p>
       </div>
     </div>
+  );
+}
+
+/** 📅 La date du jour (bleu ciel pastel) : sur 2 lignes sur téléphone, sur 1 ligne dès que la place le permet */
+function EtiquetteDate({ maintenant }: { maintenant: Date }) {
+  const hegire = dateHegire(maintenant);
+  return (
+    <span className="min-w-0 flex flex-col min-[460px]:flex-row min-[460px]:items-baseline min-[460px]:gap-x-2 rounded-2xl min-[460px]:rounded-full border-2 border-[#9fd0ee] bg-gradient-to-b from-[#f3fbff] to-[#d8effd] px-2.5 py-0.5 leading-tight text-[#1d4f7c] shadow-sm">
+      <span className="whitespace-nowrap text-[11px] sm:text-xs font-extrabold">🕌 <span className="capitalize">{dateGregorienne(maintenant)}</span></span>
+      {hegire && <span className="whitespace-nowrap text-[10px] sm:text-[11px] font-semibold text-[#3f78a8]">{hegire}</span>}
+    </span>
   );
 }
 
@@ -98,15 +110,26 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
 
   const carteJsx = (
     <section aria-label="Dhikr du moment" style={surFond ? { minHeight: `${surFond + 2}vw` } : undefined}
-      className={cn('relative border-2 border-[#e3b341] bg-[#fffaf1] text-[#2b1630] shadow-[0_4px_16px_rgba(150,100,30,.18)] px-3 pb-3 pt-4 mt-3 animate-fade-in',
-        surFond ? 'rounded-[2rem] outline outline-1 outline-offset-[-6px] outline-[#ecd6aa] flex flex-col justify-center' : 'rounded-3xl')}>
-      {/* L'étiquette en haut, posée sur le liseré doré (au milieu sur l'image d'automne, comme la carte dessinée) */}
-      <span className={cn('absolute -top-3 rounded-full border-2 border-[#e3b341] bg-gradient-to-b from-[#fff6df] to-[#fbe7b8] px-3 py-0.5 text-xs font-extrabold text-[#6b4200] shadow-sm whitespace-nowrap',
-        surFond ? 'left-1/2 -translate-x-1/2' : 'left-4')}
-        // Sur l'image : même taille que l'étiquette dessinée (≈ 30 % de la largeur), pour la recouvrir entièrement
-        style={surFond ? { top: '-2.9vw', fontSize: 'clamp(12px, 2.1vw, 22px)', padding: '0.45em 2.4em' } : undefined}>
-        🍂 Dhikr du jour
-      </span>
+      className={cn('relative border-2 border-[#e3b341] bg-[#fffaf1] text-[#2b1630] shadow-[0_4px_16px_rgba(150,100,30,.18)] px-3 pb-3 mt-3 animate-fade-in',
+        surFond ? 'pt-4 rounded-[2rem] outline outline-1 outline-offset-[-6px] outline-[#ecd6aa] flex flex-col justify-center' : 'pt-8 min-[460px]:pt-5 rounded-3xl')}>
+      {/* L'étiquette en haut, posée sur le liseré doré (au milieu sur l'image d'automne, comme la carte dessinée).
+          📅 01/12 (Nadia) : la date du jour (française + hégire) juste à côté, dans une étiquette bleu ciel pastel,
+          avec le même encadrement que « Dhikr du jour » (elle était dans l'ancienne carte « Prochaine prière »). */}
+      {surFond ? (
+        <span className="absolute left-1/2 -translate-x-1/2 rounded-full border-2 border-[#e3b341] bg-gradient-to-b from-[#fff6df] to-[#fbe7b8] font-extrabold text-[#6b4200] shadow-sm whitespace-nowrap"
+          // Sur l'image : même taille que l'étiquette dessinée (≈ 30 % de la largeur), pour la recouvrir entièrement
+          style={{ top: '-2.9vw', fontSize: 'clamp(12px, 2.1vw, 22px)', padding: '0.45em 2.4em' }}>
+          🍂 Dhikr du jour
+        </span>
+      ) : (
+        <div className="absolute -top-3 left-3 right-3 flex items-start gap-1.5">
+          <span className="shrink-0 rounded-full border-2 border-[#e3b341] bg-gradient-to-b from-[#fff6df] to-[#fbe7b8] px-3 py-0.5 text-xs font-extrabold text-[#6b4200] shadow-sm whitespace-nowrap">
+            🍂 Dhikr du jour
+          </span>
+          <EtiquetteDate maintenant={maintenant} />
+        </div>
+      )}
+      {surFond && <div className="mb-1 flex justify-center"><EtiquetteDate maintenant={maintenant} /></div>}
       {affiche ? (
         <>
           {/* 📱 29/11 (Nadia : « pas structuré » sur téléphone) : sur écran étroit, le titre passe AU-DESSUS, sur toute la largeur */}

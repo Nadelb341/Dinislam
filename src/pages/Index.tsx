@@ -107,43 +107,6 @@ const manageDraftKeys = (mod: { id: string; builtin_path: string | null }): stri
 };
 const adminScreenUrl = (target: string) => (target.startsWith('/') ? target : `/admin?section=${target}`);
 
-const PRAYER_EMOJI: Record<string, string> = {
-  'Sobh (Fajr)': '🌅',
-  'Lever du soleil': '🌄',
-  'Dohr': '☀️',
-  'Asr': '🍃',
-  'Maghreb': '🌇',
-  'Icha': '🌙',
-};
-
-const HIJRI_MONTHS = [
-  'Mouharram', 'Safar', "Rabi' Al Awwal", "Rabi' Al Thani",
-  'Joumada Al Oula', 'Joumada Al Akhira', 'Rajab', "Cha'bane",
-  'Ramadan', 'Chawwal', "Dhou Al Qi'da", 'Dhou Al Hijja',
-];
-
-function getGregorianDate(): string {
-  const raw = new Date().toLocaleDateString('fr-FR', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
-  return raw.charAt(0).toUpperCase() + raw.slice(1);
-}
-
-function getHijriDate(): string {
-  try {
-    const parts = new Intl.DateTimeFormat('en-u-ca-islamic', {
-      day: 'numeric', month: 'numeric', year: 'numeric',
-    }).formatToParts(new Date());
-    const day = parts.find(p => p.type === 'day')?.value;
-    const month = parts.find(p => p.type === 'month')?.value;
-    const year = parts.find(p => p.type === 'year')?.value?.replace(/\D/g, '');
-    if (day && month && year) {
-      return `${day} ${HIJRI_MONTHS[parseInt(month) - 1] ?? ''} ${year}`;
-    }
-  } catch { /* stockage indisponible : ignoré */ }
-  return '';
-}
-
 // 🕊️ Hadith du jour : liste en base + liste de secours + règle de choix → src/lib/hadithsDuJour.ts (2026-11-21)
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -184,19 +147,7 @@ const Index = () => {
 
   // 📍 2026-11-15 : la ville du profil de l'élève (sinon celle choisie sur l'appareil)
   const { ville: prayerCity } = useVillePriere();
-  const { prayerTimes, getNextPrayer } = usePrayerTimesCity(prayerCity, getSavedMethod());
-  const nextPrayer = getNextPrayer();
-  // 🔔 Rappels de prière (2026-11-09) : pastille « Me rappeler » / « Rappels activés » dans la carte Prière
-  const { data: rappelsPriereActifs = false } = useQuery({
-    queryKey: ['rappels-priere-actifs', user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data } = await supabase.from('notification_preferences')
-        .select('fajr_reminder, dhuhr_reminder, asr_reminder, maghrib_reminder, isha_reminder').eq('user_id', user!.id).maybeSingle();
-      return !!data && (data.fajr_reminder || data.dhuhr_reminder || data.asr_reminder || data.maghrib_reminder || data.isha_reminder) === true;
-    },
-  });
-
+  const { prayerTimes } = usePrayerTimesCity(prayerCity, getSavedMethod());
   // 🍂 Décor de saison (bouclier › Apparence appli › Décorations saisons). Soir = du Maghrib jusqu'au Fajr ; journée = du Fajr au Maghrib
   const { saison, r: reglagesSaison, fete } = useSaisonActive();
   const automne = saison === 'automne';
@@ -530,78 +481,16 @@ const handleModuleClick = (mod) => {
           {isAdmin && <SilentBoundary name="Absences signalées"><AbsencesSignalees compacte /></SilentBoundary>}
           {isAdmin && <Encadre carte="cahier"><AdminTodoCard /></Encadre>}
 
-          {/* Prochaine Prière — version compacte sur 2 lignes (2026-11-04) :
-              ligne 1 = date + hégire + prochaine prière + ville, ligne 2 = les 5 horaires (la prochaine est entourée) */}
-          {/* Les deux cartes côte à côte sur tablette/ordinateur, l'une sous l'autre sur téléphone (trop étroit) — 2026-11-05 */}
-          {/* 📋 Présence en classe (2026-11-19) : la ligne de l'élève, toujours visible, juste au-dessus de Prière / Hadith */}
+          {/* 🕌 01/12 (Nadia) : la carte « Prochaine prière » est retirée de l'accueil (les horaires restent dans la page Prière,
+              la date du jour est passée à côté du titre de la carte « Dhikr du jour »). */}
+          {/* 📋 Présence en classe (2026-11-19) : la ligne de l'élève, toujours visible, juste au-dessus du Hadith */}
           {!isAdmin && <SilentBoundary name="Présence en classe"><PresenceEnClasse /></SilentBoundary>}
-          <div className="grid gap-4 sm:grid-cols-2 items-stretch">
-          <Encadre carte="priere">
-          {/* 🔗 2026-11-26 (Nadia : liens entre cartes, L1) : toucher la carte ouvre la page Prière ; le 🔔 garde son action */}
-          <div role="link" tabIndex={0} aria-label="Ouvrir la page Prière"
-            onClick={() => navigate('/priere')}
-            onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); navigate('/priere'); } }}
-            className="carte-givre relative rounded-2xl overflow-hidden shadow-md animate-fade-in border-2 border-indigo-300 dark:border-indigo-700 flex flex-col cursor-pointer hover:shadow-lg transition-shadow">
-            <div className="bg-gradient-to-r from-violet-100 via-indigo-100 to-blue-100 dark:from-violet-900/40 dark:via-indigo-900/40 dark:to-blue-900/40 px-3 py-2 relative">
-              <div className="absolute inset-0 opacity-40 pointer-events-none select-none overflow-hidden">
-                <span className="absolute top-0 right-2 text-2xl">🌙</span>
-              </div>
-              <div className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <p className="text-sm font-bold text-indigo-800 dark:text-indigo-100 flex flex-wrap items-baseline gap-x-2">
-                  <span>🕌 <span className="capitalize">{getGregorianDate()}</span></span>
-                  {getHijriDate() && (
-                    <span className="text-xs font-medium text-indigo-500 dark:text-indigo-400">{getHijriDate()}</span>
-                  )}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-7">
-                  {nextPrayer && (
-                    <span className="text-sm text-indigo-700 dark:text-indigo-200">
-                      {PRAYER_EMOJI[nextPrayer.name] ?? '🕌'} Prochaine : <b className="font-extrabold">{nextPrayer.name}</b>{' '}
-                      <b className="font-black text-indigo-900 dark:text-white">{nextPrayer.time}</b>
-                    </span>
-                  )}
-                  <span className="text-[11px] text-indigo-500 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-800/50 px-2 py-0.5 rounded-full">{prayerCity.label}</span>
-                  <button type="button" onClick={(e) => { e.stopPropagation(); navigate('/settings#notifications'); }}
-                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full transition-colors ${rappelsPriereActifs ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>
-                    {rappelsPriereActifs ? '🔔 Rappels activés' : '🔔 Me rappeler'}
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white dark:bg-slate-800 px-2 py-1.5 flex-1 flex flex-col justify-center">
-              {!prayerTimes ? (
-                <p className="text-sm text-muted-foreground text-center py-0.5">Chargement...</p>
-              ) : (
-                <div className="grid grid-cols-5 gap-1 text-center">
-                  {[
-                    { name: 'Fajr', emoji: '🌅', time: prayerTimes.fajr, color: 'bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300' },
-                    { name: 'Dohr', emoji: '☀️', time: prayerTimes.dhuhr, color: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300' },
-                    { name: 'Asr', emoji: '🍃', time: prayerTimes.asr, color: 'bg-teal-100 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300' },
-                    { name: 'Maghrib', emoji: '🌇', time: prayerTimes.maghrib, color: 'bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-300' },
-                    { name: 'Icha', emoji: '🌙', time: prayerTimes.isha, color: 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300' },
-                  ].map(p => {
-                    const estProchaine = nextPrayer?.time === p.time;
-                    return (
-                      <div key={p.name} className={`rounded-lg py-1 px-0.5 flex flex-wrap items-center justify-center gap-x-1 leading-tight ${p.color} ${estProchaine ? 'ring-2 ring-indigo-400 dark:ring-indigo-300' : ''}`}>
-                        <span className="text-[11px] font-semibold whitespace-nowrap">{p.emoji} {p.name}</span>
-                        <span className="text-xs font-bold">{p.time}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-
-          </Encadre>
-
           {/* Hadith du Jour — version compacte sur 2 lignes (2026-11-04) :
               ligne 1 = titre + thème + arabe, ligne 2 = le hadith suivi de sa source */}
           <Encadre carte="hadith">
           {/* 🕊️ 2026-11-21 : hadiths lus en base (table hadiths_du_jour), ✏️ pour l'enseignante ; liste de secours si la base est vide */}
           <SilentBoundary name="Hadith du jour"><HadithDuJourCarte isAdmin={isAdmin} userId={user?.id ?? null} /></SilentBoundary>
           </Encadre>
-          </div>
 
 
           {/* Sourate du jour (carte Coran, fiches validées par l'enseignante) */}

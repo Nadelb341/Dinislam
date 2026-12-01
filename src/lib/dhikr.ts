@@ -40,10 +40,14 @@ export const totalCompte = (e: EtatCompteur, etapes: EtapeCompte[]) =>
   etapes.slice(0, e.etape).reduce((s, x) => s + x.nombre, 0) + e.compte;
 
 /**
- * 📿 Le chapelet en CERCLE (Nadia, 27/11, 2ᵉ demande) : 11 perles autour du compteur, la perle à compter en doré.
- * 33 = 3 tours de 11 ; 100 = 10 tours (le dernier n'a qu'1 perle) ; 34 = 4 tours ; moins de 11 = autant de perles que de fois.
+ * 📿 Le chapelet en CERCLE : la perle à compter en doré.
+ * 01/12 (Nadia) : 33 perles (avant : 11) ; la 11ᵉ, la 22ᵉ et la 33ᵉ sont des perles DORÉES (repères, `estPerleRepere`).
+ * 33 = 1 tour ; 100 = 4 tours (le dernier n'a qu'1 perle) ; 34 = 2 tours ; moins de 33 = autant de perles que de fois.
  */
-export const PERLES_PAR_TOUR = 11;
+export const PERLES_PAR_TOUR = 33;
+/** Les perles repères (dorées) : toutes les 11 perles, seulement sur le grand chapelet de 33 */
+export const REPERE_TOUTES_LES = 11;
+export const estPerleRepere = (i: number, parTour: number) => parTour === PERLES_PAR_TOUR && (i + 1) % REPERE_TOUTES_LES === 0;
 
 /** Où en est le cercle : nombre de perles du cercle, tour en cours, perle à compter, perles utiles dans ce tour */
 export function etatCercle(compte: number, nombre: number) {
@@ -81,6 +85,8 @@ export const INTERVALLE_AUTO_DEFAUT = 1600;
 export const INTERVALLES_AUTO_PAR_DHIKR: Record<string, number> = {
   tahlil_100: 12000, tahlil_10: 12000,
   subhanallah_wabihamdihi: 3000, hawqala: 3000, hasbunallah: 3000,
+  // 01/12 (Nadia) : les 3 sourates (Al-Ikhlâs, Al-Falaq, An-Nâs) des séries du matin et du soir = 20 s entre 2 perles
+  matin_trois_qoul: 20000, soir_trois_qoul: 20000,
 };
 export const RALENTI_X05 = 1.5;
 export const intervalleAuto = (vitesse: 0.5 | 1, cle?: string | null) => {

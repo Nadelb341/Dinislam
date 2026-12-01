@@ -2,9 +2,10 @@ import { Volume2 } from 'lucide-react';
 import { jouerFichier } from '@/lib/voixFabriquees';
 import { cn } from '@/lib/utils';
 import { DHIKR_ITEMS_SECOURS } from '@/data/dhikrContenu';
+import { VOIX_GESTE } from '@/lib/gestesSeries';
 
 /**
- * 🔊 « Récitation » du dhikr (Nadia, 28/11) : pour les élèves qui ne le connaissent pas. Le dhikr est dit UNE fois ;
+ * 🔊 « Prononciation » du dhikr (Nadia, 28/11 ; s'appelait « Récitation » jusqu'au 01/12) : pour les élèves qui ne le connaissent pas. Le dhikr est dit UNE fois ;
  * chaque appui le fait réentendre. Voix choisie par Nadia : Gemini, fabriquée UNE fois et gardée dans l'appli
  * (`public/sons/voix/dhikr/<clé>.m4a`, listés dans `DHIKR_AVEC_VOIX`, gardés hors ligne dès la 1ʳᵉ écoute) ; un dhikr ajouté
  * plus tard sans son fabriqué n'a PAS de bouton (la voix du téléphone, jugée « vraiment mauvaise » par Nadia le 29/11, est retirée).
@@ -31,6 +32,8 @@ for (const it of DHIKR_ITEMS_SECOURS) {
 export function cleVoixDhikr(cle: string | null | undefined, arabe: string): string | null {
   if (cle && TEXTES_DU_CORAN.has(cle)) return null;
   if (cle && DHIKR_AVEC_VOIX.has(cle)) return cle;
+  // 01/12 : les gestes des séries du matin / du soir qui ont leur propre son (texte coupé « … » dans le chapelet)
+  if (cle && VOIX_GESTE[cle] && DHIKR_AVEC_VOIX.has(VOIX_GESTE[cle])) return VOIX_GESTE[cle];
   const k = arabe ? PAR_ARABE.get(nu(arabe)) ?? null : null;
   return k && !TEXTES_DU_CORAN.has(k) ? k : null;
 }
@@ -41,9 +44,9 @@ export function BoutonRecitationDhikr({ cle: cleDonnee, arabe, className }: { cl
   // Hors ligne et jamais écouté : rien à jouer (pas de voix du téléphone, trop mauvaise)
   const ecouter = () => jouerFichier(`/sons/voix/dhikr/${cle}.m4a`, () => {});
   return (
-    <button type="button" onClick={ecouter} aria-label="Écouter la récitation de ce dhikr"
+    <button type="button" onClick={ecouter} aria-label="Écouter la prononciation de ce dhikr"
       className={cn('inline-flex items-center gap-1.5 rounded-full border-2 border-[#d8b46a] bg-[#fffaf1] px-3 py-1.5 text-sm font-extrabold text-[#6b4200] shadow-sm active:scale-95', className)}>
-      <Volume2 className="h-4 w-4" /> Récitation
+      <Volume2 className="h-4 w-4" /> Prononciation
     </button>
   );
 }

@@ -42,7 +42,8 @@ const ONGLETS: { cle: Onglet; titre: string; emoji: string; admin?: boolean; cac
 type SousSerie = 'matin' | 'soir' | 'reveil' | 'apres_priere' | 'pardon' | 'force';
 /** 🧩 Les tuiles de « Séries » (29/11) : les séries guidées (matin, soir, réveil) + 3 tuiles venues de la Bibliothèque */
 const TUILES_SERIES: { cle: SousSerie; titre: string; emoji: string }[] = [
-  { cle: 'matin', titre: 'Matin', emoji: '☀️' }, { cle: 'soir', titre: 'Soir / Avant de dormir', emoji: '🌙' }, { cle: 'reveil', titre: 'Réveil', emoji: '🌅' },
+  // 01/12 (Nadia) : « Matin » → « Dhikr du matin », « Soir / Avant de dormir » → « Dhikr du soir »
+  { cle: 'matin', titre: 'Dhikr du matin', emoji: '☀️' }, { cle: 'soir', titre: 'Dhikr du soir', emoji: '🌙' }, { cle: 'reveil', titre: 'Réveil', emoji: '🌅' },
   { cle: 'apres_priere', titre: 'Après la prière', emoji: '🕌' }, { cle: 'pardon', titre: 'Pardon', emoji: '🤲' }, { cle: 'force', titre: 'Force', emoji: '💪' },
 ];
 /** Les dhikr retirés du menu « Tous les dhikrs » (Nadia, 29/11) : ils restent dans leurs séries / la Bibliothèque */
@@ -57,6 +58,19 @@ const PREMIERS = ['subhanallah', 'alhamdulillah', 'allahuakbar', 'astaghfirullah
 const ordreChapelet = (i: DhikrItem) => { const k = PREMIERS.indexOf(i.cle ?? ''); return k === -1 ? 100 + i.position / 1000 : k; };
 
 const etapesDe =(it: DhikrItem): EtapeChapelet[] => [{ titre: it.titre, arabe: it.arabe ?? '', phonetique: it.phonetique ?? '', sens: it.sens ?? '', nombre: Math.max(1, it.nombre), cle: it.cle }];
+
+/** 🧩 Petite mosaïque (losanges imbriqués, façon zellige) de part et d'autre du titre « Dhikr chaque jour » (Nadia, 01/12) */
+function Mosaique() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden>
+      <path d="M12 1 L23 12 L12 23 L1 12 Z" fill="#d4a017" stroke="#8a5300" strokeWidth="1" />
+      <path d="M12 5.5 L18.5 12 L12 18.5 L5.5 12 Z" fill="#2a9d8f" />
+      <path d="M12 9 L15 12 L12 15 L9 12 Z" fill="#fff6dc" />
+      <circle cx="12" cy="3.6" r="0.9" fill="#fff6dc" /><circle cx="20.4" cy="12" r="0.9" fill="#fff6dc" />
+      <circle cx="12" cy="20.4" r="0.9" fill="#fff6dc" /><circle cx="3.6" cy="12" r="0.9" fill="#fff6dc" />
+    </svg>
+  );
+}
 
 export default function DhikrPage() {
   const { user, isAdmin } = useAuth();
@@ -76,6 +90,7 @@ export default function DhikrPage() {
   const itemsVus = useMemo(() => (isAdmin ? items : items.filter((i) => i.visible)), [items, isAdmin]);
   const [enCours, setEnCours] = useState<EnCours | null>(null);
   const [edition, setEdition] = useState<Edition | null>(null);
+  const [seriesOuvertes, setSeriesOuvertes] = useState(false);
   // 🕌 Message éphémère « Après la prière » : les 2 premières fois sur l'appareil, puis plus jamais
   const [messageApres, setMessageApres] = useState(false);
   const messageApresVu = useRef(false);
@@ -147,7 +162,7 @@ export default function DhikrPage() {
                 onFini={(n) => void fini({ moment: 'libre', cle: itemChapelet.cle }, n)}
                 choixDhikr={
                   // 28/11 (Nadia) : un bouton « Tous les dhikrs » qui ouvre un menu déroulant (plus la grande liste de pastilles)
-                  <DropdownMenu>
+                  <DropdownMenu onOpenChange={(o) => { if (!o) setSeriesOuvertes(false); }}>
                     <DropdownMenuTrigger asChild>
                       <button type="button" className="mx-auto flex w-full max-w-sm items-center justify-center gap-1 rounded-full border-2 border-[#d8b46a] bg-[#fffaf1] px-2 py-2 text-sm sm:text-lg font-black text-[#4a2c1a] shadow-sm whitespace-nowrap active:scale-[0.98]">
                         <span>📿 Tous les dhikrs</span>
@@ -155,12 +170,28 @@ export default function DhikrPage() {
                       </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="max-h-[60vh] w-[min(92vw,24rem)] overflow-y-auto rounded-2xl border-[#ecd6aa] bg-[#fffaf1] p-1">
-                      {/* 🧩 29/11 (Nadia) : « Séries » en tête, souligné en doré, puis « Dhikr chaque jour » */}
-                      <DropdownMenuItem onSelect={() => aller('series')}
-                        className="mb-1 flex items-center gap-2 rounded-xl border-b-4 border-[#d4a017] bg-gradient-to-b from-[#fde9a8] to-[#f6cf63] px-3 py-2.5 text-base font-black text-[#4a2c1a]">
-                        🌅 Séries <span className="ms-auto text-xs font-bold opacity-80">Matin, Soir, Pardon…</span>
+                      {/* 🧩 29/11 (Nadia) : « Séries » en tête, souligné en doré, puis « Dhikr chaque jour ».
+                          01/12 (Nadia : « ce n'est pas clair ») : « Séries » centré ; le toucher DÉROULE la carte en doré avec les
+                          titres des séries ; toucher un titre ouvre cette série avec son contenu. */}
+                      <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setSeriesOuvertes((o) => !o); }} aria-expanded={seriesOuvertes}
+                        className={cn('mb-1 flex items-center justify-center gap-2 border-[#d4a017] bg-gradient-to-b from-[#fde9a8] to-[#f6cf63] px-3 py-2.5 text-base font-black text-[#4a2c1a]',
+                          seriesOuvertes ? 'rounded-t-xl border-b-0' : 'rounded-xl border-b-4')}>
+                        <span>🌅 Séries</span>
+                        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform', seriesOuvertes && 'rotate-180')} aria-hidden />
                       </DropdownMenuItem>
-                      <DropdownMenuLabel className="px-3 pt-2 pb-1 text-xs font-black uppercase tracking-wide text-[#8a5300]">📿 Dhikr chaque jour</DropdownMenuLabel>
+                      {seriesOuvertes && (
+                        <div className="-mt-1 mb-1 space-y-1 rounded-b-xl border-b-4 border-[#d4a017] bg-gradient-to-b from-[#f6cf63] to-[#eab83c] p-1.5">
+                          {TUILES_SERIES.map((t) => (
+                            <DropdownMenuItem key={t.cle} onSelect={() => { setSeriesOuvertes(false); aller('series', { serie: t.cle }); }}
+                              className="flex items-center justify-center gap-2 rounded-lg bg-[#fff6dc]/90 px-3 py-2 text-sm font-extrabold text-[#4a2c1a] focus:bg-white">
+                              <span aria-hidden>{t.emoji}</span> {t.titre}
+                            </DropdownMenuItem>
+                          ))}
+                        </div>
+                      )}
+                      <DropdownMenuLabel className="flex items-center justify-center gap-2 px-3 pt-3 pb-1.5 text-sm sm:text-base font-black uppercase tracking-wide text-[#8a5300]">
+                        <Mosaique /> Dhikr chaque jour <Mosaique />
+                      </DropdownMenuLabel>
                       {itemsVus.filter((i) => !HORS_MENU.has(i.cle ?? '') && i.visible)
                         .sort((a, b) => ordreChapelet(a) - ordreChapelet(b)).map((i) => (
                         <DropdownMenuItem key={i.id} onSelect={() => aller('chapelet', { dhikr: i.cle ?? '' })}

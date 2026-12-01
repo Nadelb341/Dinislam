@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { Pencil } from 'lucide-react';
+import { Pause, Pencil, Play } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { prochainGeste } from '@/lib/dhikr';
 import { noterDhikr, useAvancee } from '@/hooks/useDhikr';
@@ -10,6 +10,9 @@ import type { DhikrGeste } from '@/data/dhikrContenu';
 import { Chapelet } from './Chapelet';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { BoutonRecitation } from './BoutonRecitation';
+import { BoutonRecitationDhikr } from './BoutonRecitationDhikr';
+import { dureeMinuterie } from '@/lib/gestesSeries';
+import { sonTour } from '@/lib/sonsChapelet';
 import type { Couleurs } from './Ambiance';
 import { STATUTS } from './EditeurDhikr';
 
@@ -35,28 +38,64 @@ export const BadgeStatut = ({ g }: { g: { statut: string; visible: boolean } }) 
   </>
 );
 
-/** Le cercle doré : un point par geste, qui s'allume quand le geste est fait */
-function CercleDore({ ids, faits, courant, onChoisir, nuit }: { ids: string[]; faits: string[]; courant: number; onChoisir: (i: number) => void; nuit: boolean }) {
+/**
+ * Le cercle doré : une perle par geste, qui s'allume quand le geste est fait.
+ * 01/12 (Nadia) : un bouton ▶ au centre (comme sur la page Dhikr) lance la perle qui se remplit du geste en cours.
+ */
+function CercleDore({ ids, faits, courant, onChoisir, nuit, onPlay, enMarche }: {
+  ids: string[]; faits: string[]; courant: number; onChoisir: (i: number) => void; nuit: boolean;
+  onPlay?: () => void; enMarche?: boolean;
+}) {
   const n = ids.length;
   return (
-    <svg viewBox="0 0 140 140" className="w-28 h-28 sm:w-32 sm:h-32 shrink-0" role="group" aria-label={`${faits.length} gestes faits sur ${n}`}>
-      <defs><radialGradient id="dhk-point"><stop offset="0" stopColor="#fff6cf" /><stop offset=".6" stopColor="#f5c542" /><stop offset="1" stopColor="#b8860b" /></radialGradient></defs>
-      <circle cx="70" cy="70" r="52" fill="none" stroke="#e3b341" strokeWidth="3" opacity=".85" />
-      <circle cx="70" cy="70" r="44" fill={nuit ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.55)'} />
-      {ids.map((id, i) => {
-        const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-        const x = 70 + 52 * Math.cos(a), y = 70 + 52 * Math.sin(a);
-        const fait = faits.includes(id);
-        return (
-          <g key={id} onClick={() => onChoisir(i)} className="cursor-pointer" role="button" aria-label={`Geste ${i + 1}${fait ? ', fait' : ''}`}>
-            {fait && <circle cx={x} cy={y} r="13" fill="#f5c542" opacity=".35" />}
-            <circle cx={x} cy={y} r={i === courant ? 10 : 8} fill={fait ? 'url(#dhk-point)' : nuit ? '#1d2a66' : '#fff'} stroke="#c9961f" strokeWidth={i === courant ? 3 : 2} />
-            <text x={x} y={y + 3.5} textAnchor="middle" fontSize="9" fontWeight="800" fill={fait ? '#5a3d00' : nuit ? '#f5d27a' : '#8a6200'}>{fait ? '✓' : i + 1}</text>
-          </g>
-        );
-      })}
-      <text x="70" y="66" textAnchor="middle" fontSize="12" fontWeight="800" fill={nuit ? '#f5d27a' : '#8a6200'}>{faits.length}/{n}</text>
-      <text x="70" y="82" textAnchor="middle" fontSize="9" fontWeight="700" fill={nuit ? '#c9d3f5' : '#3b5277'}>gestes</text>
+    <div className="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0">
+      <svg viewBox="0 0 140 140" className="absolute inset-0 w-full h-full" role="group" aria-label={`${faits.length} gestes faits sur ${n}`}>
+        <defs><radialGradient id="dhk-point"><stop offset="0" stopColor="#fff6cf" /><stop offset=".6" stopColor="#f5c542" /><stop offset="1" stopColor="#b8860b" /></radialGradient></defs>
+        <circle cx="70" cy="70" r="52" fill="none" stroke="#e3b341" strokeWidth="3" opacity=".85" />
+        <circle cx="70" cy="70" r="44" fill={nuit ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.55)'} />
+        {ids.map((id, i) => {
+          const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          const x = 70 + 52 * Math.cos(a), y = 70 + 52 * Math.sin(a);
+          const fait = faits.includes(id);
+          return (
+            <g key={id} onClick={() => onChoisir(i)} className="cursor-pointer" role="button" aria-label={`Geste ${i + 1}${fait ? ', fait' : ''}`}>
+              {fait && <circle cx={x} cy={y} r="13" fill="#f5c542" opacity=".35" />}
+              <circle cx={x} cy={y} r={i === courant ? 10 : 8} fill={fait ? 'url(#dhk-point)' : nuit ? '#1d2a66' : '#fff'} stroke="#c9961f" strokeWidth={i === courant ? 3 : 2} />
+              <text x={x} y={y + 3.5} textAnchor="middle" fontSize="9" fontWeight="800" fill={fait ? '#5a3d00' : nuit ? '#f5d27a' : '#8a6200'}>{fait ? '✓' : i + 1}</text>
+            </g>
+          );
+        })}
+        <text x="70" y={onPlay ? 58 : 66} textAnchor="middle" fontSize="12" fontWeight="800" fill={nuit ? '#f5d27a' : '#8a6200'}>{faits.length}/{n}</text>
+        <text x="70" y={onPlay ? 72 : 82} textAnchor="middle" fontSize="9" fontWeight="700" fill={nuit ? '#c9d3f5' : '#3b5277'}>gestes</text>
+      </svg>
+      {onPlay && (
+        <button type="button" onClick={onPlay} aria-label={enMarche ? 'Mettre en pause' : 'Lancer le geste'}
+          className="absolute left-1/2 top-[71%] grid h-7 w-7 sm:h-8 sm:w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-gradient-to-b from-[#ffc164] to-[#e2861f] text-[#3d1f00] shadow-[0_2px_8px_rgba(205,120,20,.45)] ring-2 ring-white/80 active:scale-95">
+          {enMarche ? <Pause className="h-[50%] w-[50%]" /> : <Play className="h-[50%] w-[50%] translate-x-[6%]" />}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** ⏱️ La perle blanche qui devient dorée petit à petit, comme une montre (01/12, Nadia) ; p = 0 → 1 */
+function PerleMinuterie({ p }: { p: number }) {
+  const uid = useId().replace(/:/g, '');
+  const a = Math.min(1, Math.max(0, p)) * 2 * Math.PI;
+  const x = 28 * Math.sin(a), y = -28 * Math.cos(a);
+  const plein = p >= 1;
+  return (
+    <svg viewBox="-34 -34 68 68" className="h-16 w-16 sm:h-20 sm:w-20" role="img" aria-label={plein ? 'Geste terminé' : `${Math.round(p * 100)} %`}>
+      <defs>
+        <radialGradient id={`${uid}b`} cx="38%" cy="32%" r="75%"><stop offset="0" stopColor="#ffffff" /><stop offset=".6" stopColor="#f6f2ea" /><stop offset="1" stopColor="#d9d1c2" /></radialGradient>
+        <radialGradient id={`${uid}o`} cx="38%" cy="32%" r="75%"><stop offset="0" stopColor="#fff6cf" /><stop offset=".55" stopColor="#f5c542" /><stop offset="1" stopColor="#b8860b" /></radialGradient>
+      </defs>
+      {plein && <circle r="33" fill="#f5c542" opacity=".3" />}
+      <circle r="28" fill={`url(#${uid}b)`} stroke="#d8b46a" strokeWidth="1.5" />
+      {plein ? <circle r="28" fill={`url(#${uid}o)`} />
+        : p > 0 && <path d={`M0 0 L0 -28 A28 28 0 ${a > Math.PI ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z`} fill={`url(#${uid}o)`} />}
+      <ellipse cx="-9" cy="-11" rx="7" ry="4.5" fill="#fff" opacity=".7" />
+      {plein && <text y="6" textAnchor="middle" fontSize="18" fontWeight="900" fill="#5a3d00">✓</text>}
     </svg>
   );
 }
@@ -67,6 +106,9 @@ const sommeCompteur = (g: DhikrGeste) => (g.compteur?.length ? g.compteur.reduce
  * 🌅🌙 C · Les séries « 5 gestes » (Nadia, 27/11) : le cercle doré, « Geste 2/5 · Ayat al-Kursi », la source ;
  * les gestes comptés se font avec le chapelet ; on reprend là où on s'était arrêté (gardé jusqu'à la fin de la journée).
  * Marche avec le nombre de gestes visibles (3 à 5). Série terminée = 1 ligne en base par jour → points du barème.
+ * 01/12 (Nadia) : « Dhikr du matin » / « Dhikr du soir » ; les gestes sans chapelet ont une perle blanche qui devient dorée
+ * en N secondes (`MINUTERIE_GESTE`), lancée par ▶ au centre du petit chapelet des gestes ; vitesse ×0,5 / ×1 ;
+ * bouton « Suivant › » sous ce petit chapelet ; bouton « Prononciation » sur les gestes qui ne sont pas du Coran.
  */
 export function SerieGestes({ serie, gestes, userId, isAdmin, ambiance, onEditer }: {
   serie: 'matin' | 'soir'; gestes: DhikrGeste[]; userId: string | null; isAdmin: boolean; ambiance: Couleurs;
@@ -102,12 +144,71 @@ export function SerieGestes({ serie, gestes, userId, isAdmin, ambiance, onEditer
   };
 
   const g = liste[courant];
+  // ⏱️ La perle qui se remplit (gestes sans chapelet qui ont un temps)
+  const dureeX1 = g?.cle ? dureeMinuterie(g.cle, 1) : 0;
+  const [vitesse, setVitesse] = useState<0.5 | 1>(1);
+  const [minuterie, setMinuterie] = useState<{ id: string; p: number; enMarche: boolean }>({ id: '', p: 0, enMarche: false });
+  const avanceeRef = useRef(avancee);
+  avanceeRef.current = avancee;
+  const p = g && minuterie.id === g.id ? minuterie.p : 0;
+  const enMarche = !!g && minuterie.id === g.id && minuterie.enMarche;
+  const duree = g?.cle ? dureeMinuterie(g.cle, vitesse) : 0;
+  useEffect(() => {
+    if (!enMarche || !g || !duree) return;
+    let avant = Date.now();
+    const t = setInterval(() => {
+      const maintenant = Date.now();
+      const pas = (maintenant - avant) / duree;
+      avant = maintenant;
+      setMinuterie((m) => {
+        if (m.id !== g.id || !m.enMarche) return m;
+        const np = Math.min(1, m.p + pas);
+        if (np >= 1) {
+          // Le geste est fait : la perle du petit chapelet s'allume (on ne passe pas tout seul au suivant)
+          const a = avanceeRef.current;
+          if (!a.faits.includes(g.id)) ecrire({ ...a, faits: [...a.faits, g.id] });
+          try { navigator.vibrate?.([90, 60, 180]); } catch { /* iPhone */ }
+          sonTour();
+          return { id: g.id, p: 1, enMarche: false };
+        }
+        return { ...m, p: np };
+      });
+    }, 100);
+    return () => clearInterval(t);
+  }, [enMarche, g, duree, ecrire]);
+  const lancerMinuterie = () => {
+    if (!g) return;
+    setMinuterie((m) => (m.id === g.id && m.p < 1 ? { ...m, enMarche: !m.enMarche } : { id: g.id, p: 0, enMarche: true }));
+  };
+  const choisirGeste = (i: number) => { setMinuterie({ id: '', p: 0, enMarche: false }); setCourant(i); };
+  const restant = Math.ceil(((1 - p) * duree) / 1000);
+  const fait = !!g && avancee.faits.includes(g.id);
+
   return (
     <div className="space-y-3">
       <div className={cn('flex items-center gap-3 rounded-3xl border p-3', carte)}>
-        <CercleDore ids={ids} faits={avancee.faits} courant={courant} onChoisir={setCourant} nuit={nuit} />
+        <div className="flex shrink-0 flex-col items-center gap-1.5">
+          <CercleDore ids={ids} faits={avancee.faits} courant={courant} onChoisir={choisirGeste} nuit={nuit}
+            onPlay={g && dureeX1 && !g.compteur?.length ? lancerMinuterie : undefined} enMarche={enMarche} />
+          {g && dureeX1 > 0 && !g.compteur?.length && (
+            <div className="flex gap-1" role="group" aria-label="Vitesse">
+              {([0.5, 1] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setVitesse(v)} aria-pressed={vitesse === v}
+                  className={cn('rounded-full border-2 px-2 py-0.5 text-xs font-bold', vitesse === v ? 'border-amber-400 bg-amber-100 text-amber-950' : nuit ? 'border-white/30 bg-white/10 text-white' : 'border-white bg-white/80 text-slate-700')}>
+                  ×{v === 0.5 ? '0,5' : '1'}
+                </button>
+              ))}
+            </div>
+          )}
+          {g && (
+            <button type="button" onClick={() => choisirGeste(courant + 1)}
+              className="rounded-full bg-gradient-to-b from-[#f9dc85] to-[#d29a2a] px-4 py-1.5 text-sm font-black text-[#3d2500] shadow active:scale-95">
+              {courant + 1 < liste.length ? 'Suivant ›' : 'Fin ›'}
+            </button>
+          )}
+        </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg sm:text-xl font-black [overflow-wrap:anywhere]">{intro?.titre ?? (serie === 'matin' ? 'La série du matin' : 'La série du soir')}{sousTitre && <span className="font-semibold"> · {sousTitre}</span>}</h2>
+          <h2 className="text-lg sm:text-xl font-black [overflow-wrap:anywhere]">{intro?.titre ?? (serie === 'matin' ? 'Dhikr du matin' : 'Dhikr du soir')}{sousTitre && <span className="font-semibold"> · {sousTitre}</span>}</h2>
           {g ? <p className="text-sm font-bold mt-1 [overflow-wrap:anywhere]" style={{ color: ambiance.or }}>Geste {courant + 1}/{liste.length} · {g.titre}</p>
             : <p className="text-sm font-bold mt-1" style={{ color: ambiance.or }}>{avancee.finie ? '✅ Série faite aujourd\'hui, ma shâ\' Allah' : 'Tous les gestes sont faits ✨'}</p>}
           {g?.source && <p className="text-xs mt-0.5" style={{ color: ambiance.doux }}>📚 {g.source} <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" /></p>}
@@ -128,16 +229,38 @@ export function SerieGestes({ serie, gestes, userId, isAdmin, ambiance, onEditer
           {g.compteur?.length ? (
             <>
               {g.arabe && <details className="rounded-2xl border border-amber-300/60 p-2"><summary className="cursor-pointer text-sm font-bold">📖 Le texte en entier</summary><TexteDhikr arabe={g.arabe} phonetique={g.phonetique} sens={g.sens} ambiance={ambiance} /></details>}
-              <Chapelet key={g.id} etapes={g.compteur} merite={g.merite} source={g.source} degre={g.degre} divergence={g.degre_divergence} ambiance={ambiance}
+              {/* La clé du geste suit chaque étape : temps de l'automatique (3 sourates = 20 s) et « Prononciation » */}
+              <Chapelet key={g.id} etapes={g.compteur.map((e) => ({ ...e, cle: g.cle }))} merite={g.merite} source={g.source} degre={g.degre} divergence={g.degre_divergence} ambiance={ambiance}
                 onTerminer={() => faire(g)} libelleTerminer={courant + 1 < liste.length ? 'Geste suivant ›' : 'Terminer la série ›'} />
+            </>
+          ) : dureeX1 > 0 ? (
+            <>
+              {/* ⏱️ Le texte à dire, et à sa droite la perle blanche qui devient dorée pendant qu'on le dit */}
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-4">
+                <TexteDhikr arabe={g.arabe} phonetique={g.phonetique} sens={g.sens} ambiance={ambiance} grand />
+                <div className="flex flex-col items-center gap-0.5">
+                  <PerleMinuterie p={fait && !enMarche && p === 0 ? 1 : p} />
+                  <span className="text-xs font-black tabular-nums" style={{ color: ambiance.or }}>
+                    {fait && !enMarche && p === 0 ? '✓' : p >= 1 ? '✓' : `${restant} s`}
+                  </span>
+                </div>
+              </div>
+              {g.merite && <p className="text-sm text-center [overflow-wrap:anywhere]" style={{ color: ambiance.doux }}>✨ {g.merite}{g.source && <b className="whitespace-nowrap"> — {g.source}</b>}{g.source && <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" />}</p>}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <BoutonRecitationDhikr cle={g.cle} arabe={g.arabe ?? ''} />
+                {g.lien && <button type="button" onClick={() => navigate(g.lien!)} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 text-sm font-bold">📖 Ouvrir dans l'appli</button>}
+                {fait && <button type="button" onClick={() => { defaire(g); setMinuterie({ id: '', p: 0, enMarche: false }); }} className="rounded-full border bg-white/80 text-slate-700 px-4 py-2 text-sm font-bold">↩️ Pas encore fait</button>}
+              </div>
+              {!fait && !enMarche && p === 0 && <p className="text-center text-xs font-bold" style={{ color: ambiance.doux }}>▶ Touche le bouton au milieu du petit chapelet pour commencer.</p>}
             </>
           ) : (
             <>
               <TexteDhikr arabe={g.arabe} phonetique={g.phonetique} sens={g.sens} ambiance={ambiance} grand />
               {g.merite && <p className="text-sm text-center [overflow-wrap:anywhere]" style={{ color: ambiance.doux }}>✨ {g.merite}{g.source && <b className="whitespace-nowrap"> — {g.source}</b>}{g.source && <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" />}</p>}
               <div className="flex flex-wrap justify-center gap-2">
+                <BoutonRecitationDhikr cle={g.cle} arabe={g.arabe ?? ''} />
                 {g.lien && <button type="button" onClick={() => navigate(g.lien!)} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 text-sm font-bold">📖 Ouvrir dans l'appli</button>}
-                {avancee.faits.includes(g.id)
+                {fait
                   ? <button type="button" onClick={() => defaire(g)} className="rounded-full border bg-white/80 text-slate-700 px-4 py-2 text-sm font-bold">↩️ Pas encore fait</button>
                   : <button type="button" onClick={() => faire(g)} className="rounded-full bg-amber-500 hover:bg-amber-600 text-amber-950 px-5 py-2.5 font-extrabold shadow active:scale-95">✅ C'est fait</button>}
               </div>

@@ -162,7 +162,7 @@ type GesteSansId = Omit<DhikrGeste, 'id' | 'position' | 'visible' | 'statut' | '
   & Partial<Pick<DhikrGeste, 'compteur' | 'lien' | 'consigne' | 'arabe' | 'phonetique' | 'sens' | 'merite' | 'source' | 'statut' | 'visible'>>;
 const GESTES: GesteSansId[] = [
   // 🌙 Série du soir
-  { cle: 'soir_intro', serie: 'soir', genre: 'intro', titre: 'La série du soir', consigne: 'Avant de dormir, 5 gestes' },
+  { cle: 'soir_intro', serie: 'soir', genre: 'intro', titre: 'Dhikr du soir', consigne: 'Avant de dormir, 5 gestes' },
   { cle: 'soir_cote_droit', serie: 'soir', genre: 'geste', titre: 'Les ablutions et le côté droit',
     consigne: 'Fais tes ablutions comme pour la prière, couche-toi sur le côté droit, puis dis :',
     arabe: 'اللَّهُمَّ أَسْلَمْتُ نَفْسِي إِلَيْكَ، وَوَجَّهْتُ وَجْهِي إِلَيْكَ، وَفَوَّضْتُ أَمْرِي إِلَيْكَ، وَأَلْجَأْتُ ظَهْرِي إِلَيْكَ، رَغْبَةً وَرَهْبَةً إِلَيْكَ، لَا مَلْجَأَ وَلَا مَنْجَا مِنْكَ إِلَّا إِلَيْكَ، آمَنْتُ بِكِتَابِكَ الَّذِي أَنْزَلْتَ، وَبِنَبِيِّكَ الَّذِي أَرْسَلْتَ',
@@ -195,7 +195,7 @@ const GESTES: GesteSansId[] = [
     merite: 'C\'est ce que disait le Prophète ﷺ en se couchant.', source: 'Boukhari 6324' },
 
   // 🌅 Série du matin
-  { cle: 'matin_intro', serie: 'matin', genre: 'intro', titre: 'La série du matin', consigne: 'Pour bien commencer la journée' },
+  { cle: 'matin_intro', serie: 'matin', genre: 'intro', titre: 'Dhikr du matin', consigne: 'Pour bien commencer la journée' },
   { cle: 'matin_sayyid', serie: 'matin', genre: 'geste', titre: 'Sayyid al-istighfâr', consigne: 'Le maître de la demande de pardon : dis-le avec conviction.',
     arabe: T.sayyid.ar, phonetique: T.sayyid.ph, sens: T.sayyid.fr, merite: T.sayyid.merite, source: 'Boukhari 6306' },
   { cle: 'matin_wabihamdihi', serie: 'matin', genre: 'geste', titre: 'Soubhâna-llâhi wa bihamdihi, 100 fois', consigne: 'Avec le chapelet.',

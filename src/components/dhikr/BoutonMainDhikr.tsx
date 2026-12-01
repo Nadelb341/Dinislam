@@ -32,7 +32,8 @@ export function BoutonMainDhikr() {
         <DialogContent className="max-w-md max-h-[92dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>✋ Compter le dhikr avec sa main</DialogTitle>
-            <DialogDescription>Chaque phalange compte pour un dhikr.</DialogDescription>
+            {/* 01/12 (Nadia) : phrase « Chaque phalange compte pour un dhikr. » retirée de l'écran (gardée pour les lecteurs d'écran) */}
+            <DialogDescription className="sr-only">Chaque phalange compte pour un dhikr.</DialogDescription>
           </DialogHeader>
           <img src={IMAGE} alt="Une main : chaque phalange porte un numéro pour compter le dhikr" className="w-full rounded-2xl" />
           <button type="button" onClick={() => setVideo((v) => !v)}

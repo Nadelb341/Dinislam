@@ -106,10 +106,7 @@ export default function EncadrementCartes() {
           <div className="flex max-h-[32dvh] flex-col gap-2.5 overflow-y-auto p-1 lg:max-h-[520px] paysage:max-h-[55dvh] lg:gap-3 lg:p-1.5">
             {mini('carnet', '📒 Carnet de liaison')}
             {mini('majournee', '📋 Ma journée (toi seulement)')}
-            <div className="grid grid-cols-2 gap-3">
-              {mini('priere', '🕌 Prochaine prière')}
-              {mini('hadith', '🕊️ Hadith du jour')}
-            </div>
+            {mini('hadith', '🕊️ Hadith du jour')}
             {mini('sourateJour', '📖 Sourate du jour')}
             <Encadre carte="cahier" reglages={r}>
               <div className={cn('rounded-xl border bg-card p-1.5 space-y-1.5', choisie === 'cahier' && 'ring-2 ring-[#2457a5]')}>

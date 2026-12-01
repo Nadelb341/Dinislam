@@ -1,3 +1,4 @@
+import "./lib/completerNavigateur";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 // 📡 Polices incluses dans l'appli : aucune dépendance à Internet pour s'afficher (2026-11-02)

@@ -127,7 +127,6 @@ export function StylesDhikr() {
       .dhk-num { font-size: 3rem; font-size: 19cqw; }
       .dhk-num-long { font-size: 2.4rem; font-size: 14.5cqw; }
       .dhk-sur { font-size: 1.5rem; font-size: 9cqw; }
-      .dhk-tour { font-size: .8rem; font-size: max(.65rem, 4.6cqw); }
       .dhk-fois { font-size: .7rem; font-size: max(.6rem, 3.8cqw); }
       @keyframes dhk-perle { 0%,100% { transform: scale(1) } 50% { transform: scale(1.07) } }
       .dhk-perle-active { animation: dhk-perle 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }

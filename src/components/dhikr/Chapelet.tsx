@@ -7,7 +7,7 @@ import { sonPerle, sonTour } from '@/lib/sonsChapelet';
 import { BoutonRecitationDhikr } from './BoutonRecitationDhikr';
 import { BoutonMainDhikr } from './BoutonMainDhikr';
 import {
-  avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, etatCercle, intervalleAuto, lireReglages, reculer,
+  avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, estPerleRepere, etatCercle, intervalleAuto, lireReglages, REPERE_TOUTES_LES, reculer,
   type EtatCompteur, type ReglagesChapelet,
 } from '@/lib/dhikr';
 import { ApercuChapelet, DefsPerles, FIL, Perle } from './Perles';
@@ -17,7 +17,7 @@ import type { Couleurs } from './Ambiance';
  * 📿 LE CHAPELET (Nadia, 27/11, présentation A) — utilisé PARTOUT où l'on compte (chapelet libre, séries, après la prière…).
  * En haut l'arabe doré, la phonétique, le sens, puis le mérite + sa source (27/11 soir : sous le sens ; plus de bulle d'encouragement) ;
  * puis le choix du dhikr (tous côte à côte), puis 2 colonnes : à gauche les boutons, à droite le chapelet (le verset 40:14 est parti dans la carte Hadiths, 28/11) ; le grand compteur « 18/33 » +
- * « Tour : 1 » au CENTRE d'un cercle de 11 perles (27/11, 2ᵉ demande : la perle à compter en doré, 33 = 3 tours de 11) ;
+ * au CENTRE d’un cercle de 33 perles (01/12 : la 11ᵉ, la 22ᵉ et la 33ᵉ dorées ; la perle à compter en doré) ;
  * dessous le gros bouton doré « 👆 Touchez pour compter » et le verset (Ghâfir 40:14) avec « En savoir plus ».
  * Deux modes : 👆 À mon rythme (toucher le grand bouton ou le chapelet) / ▶️ Automatique (vitesse ×0,5 / ×1, pause).
  * Petite vibration à chaque perle, plus forte à la fin. Tout marche sans réseau ; le choix du chapelet et du mode est gardé sur l'appareil.
@@ -27,8 +27,9 @@ export interface EtapeChapelet { titre: string; arabe: string; phonetique: strin
   cle?: string | null }
 
 // ─── Le chapelet en CERCLE (Nadia, 27/11, 2ᵉ demande, d'après sa capture) ───
-// 11 perles en cercle autour du compteur ; la perle à compter est DORÉE. 33 = 3 tours de 11 (« Tour : 1, 2, 3 »),
-// 100 = 10 tours (le dernier n'a qu'1 perle), 34 = 4 tours. Moins de 11 (ex. 3 fois) : autant de perles que de fois.
+// 01/12 (Nadia) : 33 perles en cercle autour du compteur (avant : 11) ; la 11ᵉ, la 22ᵉ et la 33ᵉ sont DORÉES (repères) ;
+// la perle à compter est dorée avec un halo. Plus de « Tour : 1 / 3 » (inutile avec 33 perles). 100 = le cercle refait 4 fois.
+// Moins de 33 (ex. 3 fois) : autant de perles que de fois.
 const sansAnimation = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
 const vibrer = (m: number | number[]) => { try { navigator.vibrate?.(m); } catch { /* pas de vibration (iPhone) */ } };
 
@@ -45,7 +46,7 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
   const uid = useId().replace(/:/g, '');
   const c = etatCercle(compte, nombre);
   const R = c.parTour === 1 ? 0 : 108;                 // rayon du cercle des perles
-  const r = c.parTour <= 4 ? 24 : 20;                  // rayon d'une perle
+  const r = c.parTour <= 4 ? 24 : c.parTour <= 11 ? 20 : c.parTour <= 20 ? 13 : 9; // rayon d'une perle (33 perles : 9)
   const anime = !sansAnimation();
   const perles = Array.from({ length: c.parTour }, (_, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / c.parTour;
@@ -76,15 +77,17 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
             <g key={p.i} transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`} opacity={inutile ? 0.28 : 1}>
               {aCompter && <circle r={r + 12} fill={`url(#${uid}-halo)`} className={anime ? 'dhk-halo' : undefined} />}
               <g filter={`url(#${uid}-ombre)`} className={aCompter && anime ? 'dhk-perle-active' : undefined}>
-                {aCompter ? <Perle uid={`${uid}or`} style="dore" r={r + 2} n={p.i} /> : <Perle uid={uid} style={style} r={r} n={p.i} />}
+                {aCompter ? <Perle uid={`${uid}or`} style="dore" r={r + 2} n={p.i} />
+                  : estPerleRepere(p.i, c.parTour) ? <Perle uid={`${uid}or`} style="dore" r={r + 1} n={p.i} />
+                  : <Perle uid={uid} style={style} r={r} n={p.i} />}
               </g>
-              {aCompter && <circle r={r + 5} fill="none" stroke="#d8a531" strokeWidth="2.4" />}
+              {aCompter && <circle r={r + (r < 12 ? 3.5 : 5)} fill="none" stroke="#d8a531" strokeWidth={r < 12 ? 1.8 : 2.4} />}
               {passee && !aCompter && <circle r={r + 2.5} fill="none" stroke="#e3b341" strokeWidth="1.4" opacity=".55" />}
             </g>
           );
         })}
       </svg>
-      {/* Le compteur au centre : « 1 /33 » et « Tour : 1 » */}
+      {/* Le compteur au centre : « 1 /33 » (01/12 : plus de « Tour : 1 / 3 », Nadia) */}
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center" aria-live="polite">
         {onSon && (
           <button type="button" onClick={onSon} aria-pressed={!!son} aria-label={son ? 'Couper le son des perles' : 'Remettre le son des perles'}
@@ -95,9 +98,6 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
         )}
         <p className="font-black tabular-nums leading-none text-[#2b1630]">
           <span className={nombre >= 100 ? 'dhk-num-long' : 'dhk-num'}>{compte}</span><span className="dhk-sur text-[#8a5300]"> /{nombre}</span>
-        </p>
-        <p className="mt-1.5 rounded-full bg-gradient-to-b from-[#f7d77e] to-[#dfa83a] dhk-tour px-3 py-0.5 font-extrabold text-[#3d2500] shadow-sm">
-          Tour : {c.tour}{c.tours > 1 && <span className="font-bold opacity-75"> / {c.tours}</span>}
         </p>
         {tourComplet > 1 && <p className="dhk-fois mt-1 font-bold text-[#5b3a52]">🔁 {tourComplet}ᵉ fois</p>}
         {onPlay && (
@@ -186,7 +186,9 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
       else {
         const e = etapesRef.current[r.etat.etape];
         const c = etatCercle(r.etat.compte, Math.max(1, e?.nombre ?? 1));
-        if (c.parTour > 1 && r.etat.compte % c.parTour === 0) sonTour(); else sonPerle();
+        // 01/12 : son « repère » à chaque perle dorée (11ᵉ, 22ᵉ, 33ᵉ) et à chaque tour complet
+        const repere = c.parTour > REPERE_TOUTES_LES && r.etat.compte % REPERE_TOUTES_LES === 0;
+        if ((c.parTour > 1 && r.etat.compte % c.parTour === 0) || repere) sonTour(); else sonPerle();
       }
     }
     if (r.evt === 'fini') {
@@ -330,7 +332,9 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
             )}
           </div>
         </div>
-        <div className="[grid-area:p] relative min-w-0 flex justify-center pb-[76px] lg:pb-0 lg:items-end lg:gap-2">
+        {/* 01/12 : « Prononciation » (plus long que « Récitation ») et la main passent SOUS le chapelet, dans la colonne,
+            l'un sous l'autre si la place manque (sur téléphone la main dépassait de l'écran) */}
+        <div className="[grid-area:p] relative min-w-0 flex flex-col items-center gap-2 lg:flex-row lg:items-end lg:justify-center">
           <CercleChapelet compte={etat.compte} nombre={etape.nombre} style={reglages.chapelet} tourComplet={etat.tour}
             onToucher={!etat.fini && reglages.mode === 'rythme' ? compter : undefined}
             son={reglages.son} onSon={() => changer({ son: !reglages.son })}
@@ -341,8 +345,8 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
               else setEnMarche((m) => !m);
             }} />
           {etat.fini && <EtoilesDorees />}
-          {/* Sous le chapelet : 🔊 Récitation (28/11) et ✋ la main pour compter (29/11) */}
-          <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-2 lg:static lg:translate-x-0 lg:flex-col lg:shrink-0 lg:pb-4">
+          {/* Sous le chapelet : 🔊 Prononciation (28/11, ex-« Récitation ») et ✋ la main pour compter (29/11) */}
+          <div className="flex w-full flex-wrap items-center justify-center gap-2 lg:w-auto lg:flex-col lg:shrink-0 lg:pb-4">
             <BoutonRecitationDhikr cle={etape.cle} arabe={etape.arabe} />
             <BoutonMainDhikr />
           </div>

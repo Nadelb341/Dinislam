@@ -241,7 +241,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         setSession(session);
         if (session?.user) {
-          setUser(session.user);
+          // 🐛 02/12 (audit TAZ) : à chaque retour dans l'appli, Supabase renvoie un NOUVEL objet « utilisateur » identique ;
+          // le remplacer relançait des dizaines de chargements (listes qui se rechargent, roues qui tournent). On garde
+          // l'ancien objet tant que c'est la même personne et qu'il n'a pas changé (updated_at).
+          const u = session.user;
+          setUser((avant) => (avant && avant.id === u.id && avant.updated_at === u.updated_at && avant.email === u.email ? avant : u));
           applyApproval(session.user.id);
         } else {
           approvalRun.current++;
