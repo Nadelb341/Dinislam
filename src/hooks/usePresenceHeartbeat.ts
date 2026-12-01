@@ -9,15 +9,18 @@ import { estEnModeFantome } from '@/lib/modeFantome';
  */
 const usePresenceHeartbeat = () => {
   const { user } = useAuth();
+  // 01/12 (vérification « l'appli bug ») : l'objet `user` change à chaque rafraîchissement de session (retour sur l'onglet…)
+  // → la « connexion » était notée plusieurs fois par minute (jusqu'à 26 en 13 min pour un élève). On suit l'IDENTIFIANT.
+  const userId = user?.id ?? null;
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const updatePresence = useCallback(async () => {
-    if (!user) return;
+    if (!userId) return;
     await supabase
       .from('profiles')
       .update({ last_seen: new Date().toISOString() })
-      .eq('user_id', user.id);
-  }, [user]);
+      .eq('user_id', userId);
+  }, [userId]);
 
   const startHeartbeat = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
@@ -34,7 +37,7 @@ const usePresenceHeartbeat = () => {
 
   useEffect(() => {
     // 👻 Mode fantôme : ni « dernière connexion » ni journal de connexion au nom de l'élève
-    if (!user || estEnModeFantome()) return;
+    if (!userId || estEnModeFantome()) return;
 
     // Initial heartbeat
     startHeartbeat();
@@ -42,7 +45,7 @@ const usePresenceHeartbeat = () => {
     // Log connexion (once per session)
     supabase
       .from('connexion_logs')
-      .insert({ user_id: user.id, user_agent: navigator.userAgent.slice(0, 300) })
+      .insert({ user_id: userId, user_agent: navigator.userAgent.slice(0, 300) })
       .then(() => {});
 
     // Pause/resume on visibility change
@@ -57,7 +60,7 @@ const usePresenceHeartbeat = () => {
 
     // Handle page unload — use sendBeacon for reliability
     const handleUnload = () => {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/profiles?user_id=eq.${user.id}`;
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/profiles?user_id=eq.${userId}`;
       const headers = {
         'Content-Type': 'application/json',
         'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
@@ -84,7 +87,7 @@ const usePresenceHeartbeat = () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('beforeunload', handleUnload);
     };
-  }, [user, startHeartbeat, stopHeartbeat]);
+  }, [userId, startHeartbeat, stopHeartbeat]);
 };
 
 export default usePresenceHeartbeat;
