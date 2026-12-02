@@ -12,6 +12,7 @@ import { PARTIES_ENFANT, type FicheEnfant as Fiche, type PartieEnfant } from '@/
 import { dire, direAvecSaVoix } from '@/lib/voixFabriquees';
 import { cn } from '@/lib/utils';
 import { BadgeStatut } from './FicheAdulte';
+import { C99 } from '@/lib/couleurs99Noms';
 
 /**
  * 🧒 Fiche ENFANT d'un nom (proposition a-f validée par Nadia le 27/11) : a. le nom en grand + 🔊 ; b. « Ça veut dire… » ;
@@ -84,24 +85,24 @@ export function FicheEnfant({ fiche, nameId, isAdmin, petit = false, audioUrl }:
     <div className="space-y-3">
       {isAdmin && fiche.a_relire && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl p-3 text-sm font-semibold"
-          style={{ background: 'rgba(250,204,21,0.12)', border: '1px dashed rgba(250,204,21,0.6)', color: 'hsl(45 93% 72%)' }}>
+          style={{ background: 'rgba(250,204,21,0.16)', border: '1px dashed rgba(202,138,4,0.6)', color: C99.jauneTexte }}>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">📝 À relire : version enfant écrite d'après ta fiche adulte (visible de toi seule).</span>
           <Button size="sm" onClick={() => void marquerRelu()} className="bg-emerald-600 font-bold text-white hover:bg-emerald-700">✅ J'ai relu</Button>
         </div>
       )}
 
       {/* a. Le nom en grand, avec 🔊 */}
-      <section aria-label="Le nom" className="rounded-2xl p-4 text-center" style={{ background: 'rgba(217,119,6,0.08)', border: '1px solid rgba(217,119,6,0.35)' }}>
+      <section aria-label="Le nom" className="rounded-2xl p-4 text-center" style={{ background: C99.fondEmeraude, border: `1px solid ${C99.bordEmeraude}` }}>
         <div className="flex items-center justify-center gap-3">
-          <p dir="rtl" lang="ar" className={cn('font-arabic font-bold leading-tight text-white', petit ? 'text-6xl' : 'text-5xl')}
-            style={{ overflowWrap: 'normal', wordBreak: 'normal' }}>{fiche.nom_arabe}</p>
+          <p dir="rtl" lang="ar" className={cn('font-arabic font-bold leading-tight', petit ? 'text-6xl' : 'text-5xl')}
+            style={{ color: C99.emeraude, overflowWrap: 'normal', wordBreak: 'normal' }}>{fiche.nom_arabe}</p>
           <BoutonVoix onClick={ecouterNom} libelle={`Écouter le nom ${fiche.translit}`} grand={petit} />
         </div>
-        <p className="mt-2 text-2xl font-bold [overflow-wrap:anywhere]" style={{ color: 'hsl(38 92% 62%)' }}>{fiche.translit}</p>
+        <p className="mt-2 text-2xl font-bold [overflow-wrap:anywhere]" style={{ color: C99.emeraude }}>{fiche.translit}</p>
         {fiche.prudence && (
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <BadgeStatut statut={fiche.statut} petit />
-            <p className="text-sm font-semibold [overflow-wrap:anywhere]" style={{ color: 'hsl(25 95% 75%)' }}>{fiche.prudence}</p>
+            <p className="text-sm font-semibold [overflow-wrap:anywhere]" style={{ color: C99.orangeTexte }}>{fiche.prudence}</p>
           </div>
         )}
       </section>
@@ -110,7 +111,7 @@ export function FicheEnfant({ fiche, nameId, isAdmin, petit = false, audioUrl }:
       {parties.map((p) => (
         <section key={p.cle} aria-label={p.titre} className="rounded-2xl p-4" style={{ background: COULEURS[p.cle], border: `1px solid ${BORDS[p.cle]}` }}>
           <div className="mb-2 flex items-center gap-2">
-            <h3 className={cn('min-w-0 flex-1 font-extrabold leading-snug text-white [overflow-wrap:anywhere]', petit ? 'text-lg' : 'text-base')}>
+            <h3 className={cn('min-w-0 flex-1 font-extrabold leading-snug [overflow-wrap:anywhere]', petit ? 'text-lg' : 'text-base')} style={{ color: C99.texte }}>
               <span aria-hidden="true">{p.emoji}</span> {p.titre}
             </h3>
             <BoutonVoix onClick={() => ecouter(p.cle)} libelle={`Écouter : ${p.titre}`} grand={petit} />
@@ -122,24 +123,24 @@ export function FicheEnfant({ fiche, nameId, isAdmin, petit = false, audioUrl }:
             )}
           </div>
           {p.cle === 'dire' && fiche.dire_type === 'texte' && fiche.dire_arabe && (
-            <p dir="rtl" lang="ar" className="font-arabic text-2xl leading-loose text-right" style={{ color: 'hsl(45 93% 70%)', overflowWrap: 'normal', wordBreak: 'normal' }}>
+            <p dir="rtl" lang="ar" className="font-arabic text-2xl leading-loose text-right" style={{ color: C99.emeraude, overflowWrap: 'normal', wordBreak: 'normal' }}>
               {fiche.dire_arabe}
             </p>
           )}
-          <p className={cn('leading-relaxed text-white [overflow-wrap:anywhere]', petit ? 'text-lg' : 'text-base', p.cle === 'dire' && 'font-bold italic')}>
+          <p className={cn('leading-relaxed [overflow-wrap:anywhere]', petit ? 'text-lg' : 'text-base', p.cle === 'dire' && 'font-bold italic')} style={{ color: C99.texte }}>
             {p.cle === 'dire' && fiche.dire_type !== 'texte' ? `« ${fiche.dire} »` : fiche[p.cle]}
           </p>
           {p.cle === 'dire' && fiche.dire_type === 'texte' && (
             <div className="mt-2 space-y-1">
-              {fiche.dire_traduction && <p className="text-sm text-white/90 [overflow-wrap:anywhere]">{fiche.dire_traduction}</p>}
+              {fiche.dire_traduction && <p className="text-sm [overflow-wrap:anywhere]" style={{ color: C99.texte }}>{fiche.dire_traduction}</p>}
               <div className="flex flex-wrap items-center gap-2">
-                {fiche.dire_ref && <p className="text-xs font-semibold text-white/80 [overflow-wrap:anywhere]">📖 {fiche.dire_ref}</p>}
+                {fiche.dire_ref && <p className="text-xs font-semibold [overflow-wrap:anywhere]" style={{ color: C99.texteDoux }}>📖 {fiche.dire_ref}</p>}
                 <DegreAuthenticite degre={degreSection(fiche.dire_degre)} compact />
               </div>
             </div>
           )}
           {p.cle === 'dire' && fiche.dire_type !== 'texte' && (
-            <p className="mt-1 text-xs text-white/75 [overflow-wrap:anywhere]">✍️ Invocation personnelle : ce n'est pas une parole du Prophète ﷺ.</p>
+            <p className="mt-1 text-xs [overflow-wrap:anywhere]" style={{ color: C99.texteDoux }}>✍️ Invocation personnelle : ce n'est pas une parole du Prophète ﷺ.</p>
           )}
         </section>
       ))}

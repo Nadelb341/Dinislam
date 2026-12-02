@@ -9,7 +9,7 @@
 //    styles, polices, icônes) : la liste PRECACHE est écrite à chaque mise en ligne par vite.config.ts.
 // 2. Ouverture de l'appli : réseau limité à 3 s, sinon la page en mémoire.
 // 3. Fichiers de l'appli : mémoire d'abord (instantané, marche sans réseau).
-// 4. Données (Supabase /rest/) : réseau limité à 4 s, sinon la dernière copie connue de la personne.
+// 4. Données (Supabase /rest/) : réseau limité à 10 s en ligne (4 s hors ligne), sinon la dernière copie connue de la personne.
 // 5. Audios et fichiers du stockage : toujours le réseau (trop lourds pour être tous gardés).
 //    Vidéos (/videos/) et PDF (/pdf/, PDF publics du stockage) : gardés sur l'appareil dès la 1re ouverture.
 //    Les pages du Coran ont leur propre mémoire (« dinislam-coran-pages-v1 », CoranReader) : jamais effacée ici.
@@ -22,6 +22,12 @@ var API_CACHE_PREFIX = 'dinislam-api-v1-';
 var SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 var NAV_TIMEOUT_MS = 3000;
 var DATA_TIMEOUT_MS = 4000;
+// 02/12 (audit TAZ) : en ligne, une connexion lente (3G, wifi chargé) mettait souvent plus de 4 s à répondre et l'appli
+// abandonnait la vraie réponse pour une copie ancienne (ou « Hors connexion »). En ligne : 10 s ; hors ligne : on garde 4 s.
+var DATA_TIMEOUT_EN_LIGNE_MS = 10000;
+function dataTimeout() {
+  return (self.navigator && self.navigator.onLine === false) ? DATA_TIMEOUT_MS : DATA_TIMEOUT_EN_LIGNE_MS;
+}
 
 // Identifie la personne connectée à partir de son jeton (sans vérifier la signature, juste pour
 // séparer la mémoire par personne : un élève ne voit jamais hors ligne les données d'un autre
@@ -82,6 +88,18 @@ self.addEventListener('message', function(event) {
   if (d.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+// ⚡ 02/12 (audit TAZ) : à chaque mise en ligne, les ~45 images de public/ (fonds de saison…, ~3,7 Mo) étaient
+// retéléchargées alors qu'elles étaient déjà sur l'appareil. On réutilise aussi l'ancienne copie des images et polices
+// (jamais index.html, version.json ni sw.js, qui doivent toujours être neufs). Limite : une image de public/ modifiée
+// SANS changer de nom garderait l'ancienne copie → pour changer une image, lui donner un nouveau nom de fichier.
+var EXT_REUTILISABLES = /\.(png|jpe?g|webp|svg|gif|woff2?|ico)$/i;
+function peutReutiliser(u) {
+  if (u.indexOf('/assets/') === 0) return true;
+  var chemin = u.split('?')[0];
+  if (chemin === '/' || chemin === '/index.html' || chemin === '/version.json' || chemin === '/sw.js') return false;
+  return EXT_REUTILISABLES.test(chemin);
+}
+
 self.addEventListener('install', function(event) {
   self.skipWaiting();
   event.waitUntil(
@@ -91,9 +109,11 @@ self.addEventListener('install', function(event) {
       // ⚡ Les fichiers /assets/ ne changent jamais de contenu (leur nom change) : ceux déjà gardés par la version
       // précédente sont recopiés sans être retéléchargés (mise à jour légère sur les forfaits mobiles des élèves).
       return Promise.all(urls.map(function(u) {
-        var reuse = u.indexOf('/assets/') === 0 ? caches.match(u) : Promise.resolve(null);
+        var reuse = peutReutiliser(u) ? caches.match(u) : Promise.resolve(null);
         return reuse.then(function(old) {
-          if (old && !estFauxFichier(u, old)) return cache.put(u, old);
+          // 02/12 (audit TAZ) : une image réutilisée ne doit pas être une page HTML (adresse inconnue = page d'accueil)
+          var ancienneHtml = old && u.indexOf('/assets/') !== 0 && ((old.headers.get('content-type') || '').indexOf('text/html') !== -1);
+          if (old && !estFauxFichier(u, old) && !ancienneHtml) return cache.put(u, old);
           return fetch(new Request(u, { cache: 'reload' })).then(function(res) {
           if (!res || !res.ok || estFauxFichier(u, res)) return;
             return clean(res).then(function(r) { return cache.put(u, r); });
@@ -246,7 +266,7 @@ self.addEventListener('fetch', function(event) {
     return;
   }
 
-  // Données Supabase : réseau 4 s maximum, mise en mémoire par personne, sinon dernière copie.
+  // Données Supabase : réseau 10 s maximum en ligne (4 s hors ligne), mise en mémoire par personne, sinon dernière copie.
   if (isSupabaseDataRequest(url)) {
     var uid = getUserIdFromRequest(request);
     var net2 = fetch(request);
@@ -260,7 +280,7 @@ self.addEventListener('fetch', function(event) {
             caches.open(cacheName).then(function(cache) { cache.put(request, copy); });
           }
         }).catch(function() {});
-        return withTimeout(net2, DATA_TIMEOUT_MS).then(function(response) {
+        return withTimeout(net2, dataTimeout()).then(function(response) {
           // Jeton expiré hors ligne → refus du serveur : on préfère la dernière copie connue
           if (!uid && response && !response.ok) throw new Error('anon');
           // Jeton expiré refusé par le serveur (réveil de l'ordinateur, renouvellement pas encore fait) :

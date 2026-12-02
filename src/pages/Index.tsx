@@ -38,7 +38,7 @@ import {
 import ModuleVisibilityDialog from '@/components/admin/ModuleVisibilityDialog';
 import { SortableCardList, rectSortingStrategy, type DragItemProps } from '@/components/shared/SortableCardList';
 import { DraftDot } from '@/components/shared/DraftDot';
-import { editDraftKey } from '@/lib/pendingDrafts';
+import { ADMIN_SCREENS, adminScreenUrl, manageDraftKeys } from '@/lib/ecransAdminCartes';
 import { SilentBoundary } from '@/components/shared/SilentBoundary';
 import { BoutonSignalerAbsence } from '@/components/parents/SignalerAbsence';
 import { TitreAccueil } from '@/components/home/TitreAppli';
@@ -73,39 +73,7 @@ const DhikrDuMoment = lazy(() => import('@/components/dhikr/DhikrDuMoment'));
  * ⚙️ Gestion de chaque carte depuis son menu ⋮ de l'accueil (2026-10-27, demande de Nadia) : remplace les cartes du Tableau de bord.
  * `manage` / `progress` = écran du Tableau de bord (ouvert par /admin?section=…), ou une adresse complète (« / » au début).
  */
-const ADMIN_SCREENS: Record<string, { manage: string; progress?: string; extra?: { emoji: string; label: string; target: string }[] }> = {
-  // Suivi des quiz : écran qui n'était relié à rien (idée C de Nadia, 2026-10-27)
-  '/ramadan': { manage: 'ramadan-manage', progress: 'ramadan', extra: [{ emoji: '📝', label: 'Suivi des quiz', target: 'ramadan-quiz-tracking' }] },
-  '/nourania': { manage: 'nourania-manage', progress: 'nourania' },
-  // Alphabet : la nouvelle carte garde ses outils (📎 ressources dans la fiche de chaque lettre, déblocage, modèles audio)
-  '/alphabet': { manage: '/alphabet', progress: 'alphabet' },
-  '/invocations': { manage: 'invocations-manage', progress: 'invocations' },
-  '/sourates': { manage: 'sourates-manage', progress: 'sourates' },
-  '/priere': { manage: 'prayer-manage', progress: 'prayer' },
-  '/grammaire': { manage: 'grammaire-manage' },
-  '/allah-names': { manage: 'allah-names-manage' },
-  '/coran': { manage: 'coran-manage' },
-  '/module/vocabulaire': { manage: 'vocabulaire-manage' },
-  '/module/lecture-coran': { manage: 'lecture-coran-manage' },
-  '/module/darija': { manage: 'darija-manage' },
-  '/module/dictionnaire': { manage: 'dictionnaire-manage' },
-  // 📿 Dhikr (27/11) : la carte gère son contenu elle-même (✏️ partout + onglet ⚙️ Réglages)
-  '/module/dhikr': { manage: '/module/dhikr?onglet=reglages' },
-  '/module/hadiths': { manage: 'hadiths-manage' },
-};
-/** 📝 Brouillons pas terminés à l'intérieur de « Gérer le contenu » d'une carte (idée B, 2026-10-27) */
-const manageDraftKeys = (mod: { id: string; builtin_path: string | null }): string[] => {
-  const withEdits = (k: string) => [k, editDraftKey(k, '')];
-  switch (mod.builtin_path) {
-    case '/ramadan': return ['dinislam_ramadan_quiz_'];
-    case '/invocations': return withEdits('dinislam_invocation');
-    case '/allah-names': return withEdits('dinislam_allah_name');
-    case '/coran': return ['dinislam_sourate_story'];
-    case '/nourania': case '/sourates': case '/priere': case '/alphabet': return [];
-    default: return withEdits(`dinislam_module_card_${mod.id}`);
-  }
-};
-const adminScreenUrl = (target: string) => (target.startsWith('/') ? target : `/admin?section=${target}`);
+// ⚙️ Écrans de gestion des cartes : dans src/lib/ecransAdminCartes.ts (02/12 : partagés avec les ⋮ du menu du bas)
 
 // 🕊️ Hadith du jour : liste en base + liste de secours + règle de choix → src/lib/hadithsDuJour.ts (2026-11-21)
 
@@ -318,6 +286,32 @@ const handleModuleClick = (mod) => {
   const carteDhikrVisible = (isAdmin
     ? (modules || []).some((m) => m.builtin_path === '/module/dhikr' && accesDe(m, visibilityMap[m.id]).mode !== 'personne')
     : visibleModules.some((m) => m.builtin_path === '/module/dhikr'));
+  // 📈 Progrès (2026-11-02) : un anneau par carte QUE L'ÉLÈVE VOIT sur son accueil (mêmes règles que la grille).
+  // 02/12 (Nadia) : la ligne est remontée juste AU-DESSUS du cahier de texte.
+  const blocProgres = progress && modules ? (() => {
+            const PROGRESS_MAP: Record<string, { label: string; court: string; valeur: number; total: number | null }> = {
+              '/sourates': { label: 'Sourates', court: 'Sourates', valeur: progress.sourates.validated, total: progress.sourates.total },
+              '/nourania': { label: 'Nourania', court: 'Nourania', valeur: progress.nourania.validated, total: progress.nourania.total },
+              '/ramadan': { label: 'Ramadan', court: 'Ramadan', valeur: progress.ramadan.completed, total: progress.ramadan.total },
+              '/alphabet': { label: 'Alphabet', court: 'Alphabet', valeur: progress.alphabet.validated, total: progress.alphabet.total },
+              '/invocations': { label: 'Invocations', court: 'Invocations', valeur: progress.invocations.memorized, total: progress.invocations.total },
+              '/priere': { label: 'Prière', court: 'Prière', valeur: progress.prayer.validated, total: null },
+              '/coran': { label: "Coran (Juz' terminés)", court: 'Coran', valeur: progress.coran.validated, total: progress.coran.total },
+              '/grammaire': { label: 'Grammaire (leçons faites)', court: 'Grammaire', valeur: progress.grammaire.validated, total: progress.grammaire.total },
+              '/allah-names': { label: "99 Noms d'Allah", court: '99 Noms', valeur: progress.allahNames.validated, total: progress.allahNames.total },
+            };
+            const source = isAdmin ? modules.filter((m) => accesDe(m, visibilityMap[m.id]).mode !== 'personne') : visibleModules;
+            const elements = source
+              .filter((m) => m.is_builtin && m.builtin_path && PROGRESS_MAP[m.builtin_path] && PROGRESS_MAP[m.builtin_path].total !== 0)
+              .sort((a, b) => a.display_order - b.display_order)
+              .map((m) => {
+                const fb = MODULE_EMOJI_FALLBACK[getModuleSlug(m)];
+                // Même visuel que la carte de l'accueil (image, ou emoji + fond pastel)
+                return { path: m.builtin_path!, ...PROGRESS_MAP[m.builtin_path!], emoji: fb?.emoji ?? '📚', fond: fb?.bgColor ?? '#f3f4f6', image: m.image_url ?? undefined };
+              });
+            return <Encadre carte="progres"><ProgressionCompacte elements={elements} /></Encadre>;
+          })() : null;
+
   return (
     <>
 {/* 2026-11-26 (Nadia) : le menu du bas aussi sur l'accueil ; le décor du bas se pose au-dessus (--menu-bas) */}
@@ -479,6 +473,7 @@ const handleModuleClick = (mod) => {
           {!isAdmin && <SilentBoundary name="Convocation"><ConvocationEleve /></SilentBoundary>}
           {/* 📩 Absences signalées par les parents (aujourd'hui et à venir), juste au-dessus du Cahier de texte (2026-10-30) */}
           {isAdmin && <SilentBoundary name="Absences signalées"><AbsencesSignalees compacte /></SilentBoundary>}
+          {isAdmin && blocProgres}
           {isAdmin && <Encadre carte="cahier"><AdminTodoCard /></Encadre>}
 
           {/* 🕌 01/12 (Nadia) : la carte « Prochaine prière » est retirée de l'accueil (les horaires restent dans la page Prière,
@@ -497,6 +492,7 @@ const handleModuleClick = (mod) => {
           <Encadre carte="sourateJour"><SourateDuJour /></Encadre>
 
           {/* Homework Card - only for admin ; id « devoirs » : cible des notifications de devoirs (?open=devoirs) */}
+          {!isAdmin && blocProgres}
           <div id="devoirs" className="scroll-mt-20 space-y-4">
             {isAdmin && <HomeworkCard />}
             <BlocDevoirsEleve />
@@ -505,31 +501,6 @@ const handleModuleClick = (mod) => {
           {/* 👪 Devoirs de mes enfants (parents reliés et confirmés, 2026-11-18) : carte à part, jamais mélangée avec les siens */}
           {!isAdmin && <SilentBoundary name="Devoirs de mes enfants"><CarteDevoirsEnfants /></SilentBoundary>}
 
-          {/* 📈 Progrès (2026-11-02) : un anneau par carte QUE L'ÉLÈVE VOIT sur son accueil (mêmes règles que la grille :
-              cartes ouvertes à tous + cartes ouvertes à lui ou à son groupe), sous le cahier de texte. Admin : cartes actives ou ciblées. */}
-          {progress && modules && (() => {
-            const PROGRESS_MAP: Record<string, { label: string; court: string; valeur: number; total: number | null }> = {
-              '/sourates': { label: 'Sourates', court: 'Sourates', valeur: progress.sourates.validated, total: progress.sourates.total },
-              '/nourania': { label: 'Nourania', court: 'Nourania', valeur: progress.nourania.validated, total: progress.nourania.total },
-              '/ramadan': { label: 'Ramadan', court: 'Ramadan', valeur: progress.ramadan.completed, total: progress.ramadan.total },
-              '/alphabet': { label: 'Alphabet', court: 'Alphabet', valeur: progress.alphabet.validated, total: progress.alphabet.total },
-              '/invocations': { label: 'Invocations', court: 'Invocations', valeur: progress.invocations.memorized, total: progress.invocations.total },
-              '/priere': { label: 'Prière', court: 'Prière', valeur: progress.prayer.validated, total: null },
-              '/coran': { label: "Coran (Juz' terminés)", court: 'Coran', valeur: progress.coran.validated, total: progress.coran.total },
-              '/grammaire': { label: 'Grammaire (leçons faites)', court: 'Grammaire', valeur: progress.grammaire.validated, total: progress.grammaire.total },
-              '/allah-names': { label: "99 Noms d'Allah", court: '99 Noms', valeur: progress.allahNames.validated, total: progress.allahNames.total },
-            };
-            const source = isAdmin ? modules.filter((m) => accesDe(m, visibilityMap[m.id]).mode !== 'personne') : visibleModules;
-            const elements = source
-              .filter((m) => m.is_builtin && m.builtin_path && PROGRESS_MAP[m.builtin_path] && PROGRESS_MAP[m.builtin_path].total !== 0)
-              .sort((a, b) => a.display_order - b.display_order)
-              .map((m) => {
-                const fb = MODULE_EMOJI_FALLBACK[getModuleSlug(m)];
-                // Même visuel que la carte de l'accueil (image, ou emoji + fond pastel)
-                return { path: m.builtin_path!, ...PROGRESS_MAP[m.builtin_path!], emoji: fb?.emoji ?? '📚', fond: fb?.bgColor ?? '#f3f4f6', image: m.image_url ?? undefined };
-              });
-            return <Encadre carte="progres"><ProgressionCompacte elements={elements} /></Encadre>;
-          })()}
 
           {/* 🧸 Onglets de l'enseignante (22/11) : « 📚 Mes cartes » (par défaut) / « 🧸 Tout-petits » (gérer leur accueil) */}
           {isAdmin && (

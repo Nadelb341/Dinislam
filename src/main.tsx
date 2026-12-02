@@ -23,6 +23,16 @@ import "@fontsource/cinzel/latin-ext-700.css";
 import "./index.css";
 import { installMoodToasts } from "./lib/moodToasts";
 import { rechargerUneFois } from "./lib/miseAJour";
+import { installerEcouteErreurs } from "./lib/ecouteErreurs";
+import { installerEnvoiJournal } from "./lib/crashLog";
+import { installerRejeuAuto } from "./lib/fileHorsLigne";
+
+// 🩺 02/12 (audit TAZ) : erreurs hors de l'écran « chat qui pleure » notées dans le Monitoring (plafonnées),
+// notes faites sans réseau renvoyées au retour du réseau, et écritures hors ligne rejouées partout (pas seulement
+// quand la fenêtre Convocations est ouverte).
+installerEcouteErreurs();
+installerEnvoiJournal();
+installerRejeuAuto();
 
 // 🔄 Un morceau de l'appli introuvable après une mise en ligne : on recharge sur la nouvelle version (2026-10-30)
 // ⚠️ 22/11 : on n'« avale » l'erreur QUE si on recharge vraiment ; sinon elle remonte (l'écran « Nouvelle version » répare la

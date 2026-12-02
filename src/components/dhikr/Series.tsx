@@ -9,7 +9,7 @@ import { useConfetti } from '@/hooks/useConfetti';
 import type { DhikrGeste } from '@/data/dhikrContenu';
 import { Chapelet } from './Chapelet';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
-import { BoutonRecitation } from './BoutonRecitation';
+import { BoutonRecitation, RappelIstiadha, RECITATIONS } from './BoutonRecitation';
 import { BoutonRecitationDhikr } from './BoutonRecitationDhikr';
 import { dureeMinuterie } from '@/lib/gestesSeries';
 import { sonTour } from '@/lib/sonsChapelet';
@@ -85,7 +85,7 @@ function PerleMinuterie({ p }: { p: number }) {
   const x = 28 * Math.sin(a), y = -28 * Math.cos(a);
   const plein = p >= 1;
   return (
-    <svg viewBox="-34 -34 68 68" className="h-16 w-16 sm:h-20 sm:w-20" role="img" aria-label={plein ? 'Geste terminé' : `${Math.round(p * 100)} %`}>
+    <svg viewBox="-34 -34 68 68" className="h-24 w-24 sm:h-28 sm:w-28" role="img" aria-label={plein ? 'Geste terminé' : `${Math.round(p * 100)} %`}>
       <defs>
         <radialGradient id={`${uid}b`} cx="38%" cy="32%" r="75%"><stop offset="0" stopColor="#ffffff" /><stop offset=".6" stopColor="#f6f2ea" /><stop offset="1" stopColor="#d9d1c2" /></radialGradient>
         <radialGradient id={`${uid}o`} cx="38%" cy="32%" r="75%"><stop offset="0" stopColor="#fff6cf" /><stop offset=".55" stopColor="#f5c542" /><stop offset="1" stopColor="#b8860b" /></radialGradient>
@@ -97,6 +97,28 @@ function PerleMinuterie({ p }: { p: number }) {
       <ellipse cx="-9" cy="-11" rx="7" ry="4.5" fill="#fff" opacity=".7" />
       {plein && <text y="6" textAnchor="middle" fontSize="18" fontWeight="900" fill="#5a3d00">✓</text>}
     </svg>
+  );
+}
+
+/**
+ * 📜 Le texte à dire, bien en évidence (02/12, Nadia) : même encadré beige que sous le chapelet, partout dans les dhikr du
+ * matin et du soir — l'arabe doré, la phonétique en gras, le sens, puis le mérite et sa source.
+ */
+function BoiteTexte({ g, ambiance }: { g: DhikrGeste; ambiance: Couleurs }) {
+  const lignes = (t: string | null | undefined) => (t ?? '').split('\n').filter(Boolean);
+  if (!g.arabe && !g.phonetique && !g.sens) return null;
+  return (
+    <div className="rounded-2xl border border-[#e3cfa6] bg-[#f6ecd9] px-3 py-2.5 shadow-sm text-center space-y-1.5 text-[#2b1630]">
+      {lignes(g.arabe).map((l, i) => <p key={`a${i}`} dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl leading-[1.8] font-bold [overflow-wrap:anywhere]" style={{ color: '#8a5300' }}>{l}</p>)}
+      {lignes(g.phonetique).map((l, i) => <p key={`p${i}`} className="italic text-base sm:text-lg font-black leading-snug [overflow-wrap:anywhere]">{l}</p>)}
+      {g.sens && <p className="text-sm font-bold [overflow-wrap:anywhere]">{g.sens}</p>}
+      {g.merite && (
+        <p className="border-t border-[#e3cfa6] pt-1.5 text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>
+          ✨ {g.merite}{g.source && <span className="whitespace-nowrap"> — {g.source}</span>}
+          {g.source && <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" />}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -208,7 +230,8 @@ export function SerieGestes({ serie, gestes, userId, isAdmin, ambiance, onEditer
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg sm:text-xl font-black [overflow-wrap:anywhere]">{intro?.titre ?? (serie === 'matin' ? 'Dhikr du matin' : 'Dhikr du soir')}{sousTitre && <span className="font-semibold"> · {sousTitre}</span>}</h2>
+          {/* 02/12 : le titre de la série est déjà en haut de la page (avec « ‹ Retour ») : ici, seulement sa petite phrase */}
+          {sousTitre && <p className="text-base sm:text-lg font-black [overflow-wrap:anywhere]">{sousTitre}</p>}
           {g ? <p className="text-sm font-bold mt-1 [overflow-wrap:anywhere]" style={{ color: ambiance.or }}>Geste {courant + 1}/{liste.length} · {g.titre}</p>
             : <p className="text-sm font-bold mt-1" style={{ color: ambiance.or }}>{avancee.finie ? '✅ Série faite aujourd\'hui, ma shâ\' Allah' : 'Tous les gestes sont faits ✨'}</p>}
           {g?.source && <p className="text-xs mt-0.5" style={{ color: ambiance.doux }}>📚 {g.source} <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" /></p>}
@@ -225,38 +248,42 @@ export function SerieGestes({ serie, gestes, userId, isAdmin, ambiance, onEditer
             {isAdmin && <button type="button" onClick={() => onEditer(g)} aria-label="Modifier ce geste" className="h-8 w-8 grid place-items-center rounded-full bg-white text-slate-800 border shadow-sm"><Pencil className="h-4 w-4" /></button>}
           </div>
           {g.consigne && <p className="text-sm font-semibold [overflow-wrap:anywhere]">{g.consigne}</p>}
-          <BoutonRecitation cle={g.cle} />
           {g.compteur?.length ? (
             <>
+              {/* 02/12 (Nadia) : le bouton « Écouter (Al-'Afâsî) » est au-dessus de « À mon rythme », à côté du chapelet ;
+                  le rappel isti'âdha + basmala reste au-dessus, sur toute la largeur */}
+              {RECITATIONS[g.cle ?? ''] && <RappelIstiadha />}
               {g.arabe && <details className="rounded-2xl border border-amber-300/60 p-2"><summary className="cursor-pointer text-sm font-bold">📖 Le texte en entier</summary><TexteDhikr arabe={g.arabe} phonetique={g.phonetique} sens={g.sens} ambiance={ambiance} /></details>}
               {/* La clé du geste suit chaque étape : temps de l'automatique (3 sourates = 20 s) et « Prononciation » */}
               <Chapelet key={g.id} etapes={g.compteur.map((e) => ({ ...e, cle: g.cle }))} merite={g.merite} source={g.source} degre={g.degre} divergence={g.degre_divergence} ambiance={ambiance}
+                choixDhikr={RECITATIONS[g.cle ?? ''] ? <BoutonRecitation cle={g.cle} rappel={false} /> : undefined}
                 onTerminer={() => faire(g)} libelleTerminer={courant + 1 < liste.length ? 'Geste suivant ›' : 'Terminer la série ›'} />
             </>
           ) : dureeX1 > 0 ? (
             <>
-              {/* ⏱️ Le texte à dire, et à sa droite la perle blanche qui devient dorée pendant qu'on le dit */}
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-4">
-                <TexteDhikr arabe={g.arabe} phonetique={g.phonetique} sens={g.sens} ambiance={ambiance} grand />
+              {/* ⏱️ 02/12 (Nadia) : le minuteur EN HAUT et plus gros, avec « Prononciation » et « Pas encore fait » juste à côté ;
+                  dessous, le texte à dire bien en évidence (même encadré que sous le chapelet) */}
+              <div className="flex items-center justify-center gap-3 sm:gap-5">
                 <div className="flex flex-col items-center gap-0.5">
                   <PerleMinuterie p={fait && !enMarche && p === 0 ? 1 : p} />
-                  <span className="text-xs font-black tabular-nums" style={{ color: ambiance.or }}>
+                  <span className="text-sm font-black tabular-nums" style={{ color: ambiance.or }}>
                     {fait && !enMarche && p === 0 ? '✓' : p >= 1 ? '✓' : `${restant} s`}
                   </span>
                 </div>
+                <div className="flex min-w-0 flex-col items-start gap-2">
+                  <BoutonRecitationDhikr cle={g.cle} arabe={g.arabe ?? ''} />
+                  {fait && <button type="button" onClick={() => { defaire(g); setMinuterie({ id: '', p: 0, enMarche: false }); }} className="rounded-full border-2 border-slate-200 bg-white/90 text-slate-700 px-3 py-1.5 text-sm font-bold">↩️ Pas encore fait</button>}
+                  {!fait && !enMarche && p === 0 && <p className="text-xs font-bold leading-snug max-w-[11rem]" style={{ color: ambiance.doux }}>▶ Touche le bouton au milieu du petit chapelet pour commencer.</p>}
+                </div>
               </div>
-              {g.merite && <p className="text-sm text-center [overflow-wrap:anywhere]" style={{ color: ambiance.doux }}>✨ {g.merite}{g.source && <b className="whitespace-nowrap"> — {g.source}</b>}{g.source && <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" />}</p>}
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <BoutonRecitationDhikr cle={g.cle} arabe={g.arabe ?? ''} />
-                {g.lien && <button type="button" onClick={() => navigate(g.lien!)} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 text-sm font-bold">📖 Ouvrir dans l'appli</button>}
-                {fait && <button type="button" onClick={() => { defaire(g); setMinuterie({ id: '', p: 0, enMarche: false }); }} className="rounded-full border bg-white/80 text-slate-700 px-4 py-2 text-sm font-bold">↩️ Pas encore fait</button>}
-              </div>
-              {!fait && !enMarche && p === 0 && <p className="text-center text-xs font-bold" style={{ color: ambiance.doux }}>▶ Touche le bouton au milieu du petit chapelet pour commencer.</p>}
+              {RECITATIONS[g.cle ?? ''] && <BoutonRecitation cle={g.cle} />}
+              <BoiteTexte g={g} ambiance={ambiance} />
+              {g.lien && <div className="flex justify-center"><button type="button" onClick={() => navigate(g.lien!)} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 text-sm font-bold">📖 Ouvrir dans l'appli</button></div>}
             </>
           ) : (
             <>
-              <TexteDhikr arabe={g.arabe} phonetique={g.phonetique} sens={g.sens} ambiance={ambiance} grand />
-              {g.merite && <p className="text-sm text-center [overflow-wrap:anywhere]" style={{ color: ambiance.doux }}>✨ {g.merite}{g.source && <b className="whitespace-nowrap"> — {g.source}</b>}{g.source && <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" />}</p>}
+              <BoutonRecitation cle={g.cle} />
+              <BoiteTexte g={g} ambiance={ambiance} />
               <div className="flex flex-wrap justify-center gap-2">
                 <BoutonRecitationDhikr cle={g.cle} arabe={g.arabe ?? ''} />
                 {g.lien && <button type="button" onClick={() => navigate(g.lien!)} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 text-sm font-bold">📖 Ouvrir dans l'appli</button>}

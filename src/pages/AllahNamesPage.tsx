@@ -1,8 +1,10 @@
+// 🎨 02/12 (Nadia) : palette Crème et émeraude (apparence seulement)
 import { LecteurVideo } from '@/components/video/LecteurVideo';
 import { ZonesContenu } from '@/components/shared/ZonesContenu';
 import { useTitreCarte } from '@/hooks/useTitreCarte';
 import { ImageCadree } from '@/components/shared/ImageCadree';
 import { BoutonBesoinAllah } from '@/components/besoinAllah/BesoinAllah';
+import { C99, THEME_CLAIR_99 } from '@/lib/couleurs99Noms';
 import { useState, useEffect, useMemo } from 'react';
 import { RechercheNoms } from '@/components/allahNames/RechercheNoms';
 import { FicheNom } from '@/components/allahNames/FicheNom';
@@ -209,13 +211,13 @@ const AllahNamesPage = () => {
     <AppLayout title={titrePage}>
       <div
         className="min-h-screen relative"
-        style={{ background: 'linear-gradient(180deg, hsl(222 60% 8%) 0%, hsl(222 75% 5%) 100%)' }}
+        style={{ ...THEME_CLAIR_99, background: C99.fond, color: C99.texte }}
       >
         {/* Arabesque texture overlay */}
         <div
           className="absolute inset-0 opacity-[0.045] pointer-events-none"
           style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d97706' fill-opacity='1'%3E%3Cpath d='M40 0l10 17.3H30L40 0zm0 80L30 62.7h20L40 80zM0 40l17.3-10V50L0 40zm80 0L62.7 50V30L80 40zM40 28a12 12 0 1 1 0 24 12 12 0 0 1 0-24z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+            backgroundImage: `url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%230f7a55' fill-opacity='1'%3E%3Cpath d='M40 0l10 17.3H30L40 0zm0 80L30 62.7h20L40 80zM0 40l17.3-10V50L0 40zm80 0L62.7 50V30L80 40zM40 28a12 12 0 1 1 0 24 12 12 0 0 1 0-24z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
             backgroundSize: '80px 80px',
           }}
         />
@@ -223,23 +225,23 @@ const AllahNamesPage = () => {
         <div className="relative z-10 p-4 pb-24 space-y-6">
           {/* Header */}
           <div className="text-center py-4">
-            <p className="font-arabic text-4xl mb-3 leading-relaxed" style={{ color: 'hsl(38 92% 65%)' }}>
+            <p className="font-arabic text-4xl mb-3 leading-relaxed" style={{ color: C99.emeraude }}>
               أسماء الله الحسنى
             </p>
-            <h1 className="font-bold text-xl mb-1 text-white">Les 99 Noms d'Allah</h1>
-            <p className="text-sm" style={{ color: 'hsl(222 20% 55%)' }}>
+            <h1 className="font-bold text-xl mb-1" style={{ color: C99.emeraude }}>Les 99 Noms d'Allah</h1>
+            <p className="text-sm" style={{ color: C99.texteDoux }}>
               {validatedCount} / {totalCount} noms mémorisés
             </p>
 
             {/* Progress bar */}
             {!isAdmin && totalCount > 0 && (
               <div className="mt-3 mx-auto max-w-xs">
-                <div className="w-full h-2 rounded-full" style={{ background: 'rgba(217,119,6,0.15)' }}>
+                <div className="w-full h-2 rounded-full" style={{ background: C99.piste }}>
                   <div
                     className="h-2 rounded-full transition-all duration-500"
                     style={{
                       width: `${(validatedCount / totalCount) * 100}%`,
-                      background: 'linear-gradient(90deg, hsl(38 92% 50%), hsl(32 98% 44%))',
+                      background: C99.emeraudeVif,
                     }}
                   />
                 </div>
@@ -247,9 +249,9 @@ const AllahNamesPage = () => {
             )}
 
             <div className="flex items-center justify-center gap-3 mt-4">
-              <div className="h-px w-16" style={{ background: 'linear-gradient(90deg, transparent, hsl(38 92% 50%))' }} />
-              <span style={{ color: 'hsl(38 92% 55%)' }}>✦</span>
-              <div className="h-px w-16" style={{ background: 'linear-gradient(90deg, hsl(38 92% 50%), transparent)' }} />
+              <div className="h-px w-16" style={{ background: `linear-gradient(90deg, transparent, ${C99.or})` }} />
+              <span style={{ color: C99.or }}>✦</span>
+              <div className="h-px w-16" style={{ background: `linear-gradient(90deg, ${C99.or}, transparent)` }} />
             </div>
           </div>
 
@@ -278,7 +280,7 @@ const AllahNamesPage = () => {
           {isLoading ? (
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
               {[...Array(6)].map((_, i) => (
-                <div key={i} className="h-40 rounded-2xl animate-pulse" style={{ background: 'hsl(222 50% 12%)' }} />
+                <div key={i} className="h-40 rounded-2xl animate-pulse" style={{ background: C99.piste }} />
               ))}
             </div>
           ) : (
@@ -298,8 +300,10 @@ const AllahNamesPage = () => {
           <DialogContent
             className="max-w-md md:max-w-xl max-h-[90vh] overflow-y-auto p-0 border-0"
             style={{
-              background: 'linear-gradient(180deg, hsl(222 65% 9%) 0%, hsl(222 75% 6%) 100%)',
-              border: '1px solid rgba(217,119,6,0.25)',
+              ...THEME_CLAIR_99,
+              background: C99.fond,
+              border: `1px solid ${C99.bordure}`,
+              color: C99.texte,
             }}
           >
             <button
@@ -314,7 +318,7 @@ const AllahNamesPage = () => {
               <div className="text-center pt-2">
                 <span
                   className="inline-block text-xs font-bold px-3 py-1 rounded-full mb-4"
-                  style={{ background: 'rgba(217,119,6,0.15)', color: 'hsl(38 92% 58%)' }}
+                  style={{ background: C99.fondEmeraude, color: C99.emeraude }}
                 >
                   Nom #{selected.display_order}
                 </span>
@@ -334,8 +338,8 @@ const AllahNamesPage = () => {
                     <button key={v} type="button" onClick={() => setVueAdmin(v)} aria-pressed={vueAdmin === v}
                       className="rounded-full border-2 px-4 py-1.5 text-sm font-extrabold shadow-sm"
                       style={vueAdmin === v
-                        ? { background: 'hsl(38 92% 55%)', borderColor: 'white', color: 'hsl(222 65% 9%)' }
-                        : { background: 'rgba(255,255,255,0.08)', borderColor: 'rgba(217,119,6,0.5)', color: 'white' }}>
+                        ? { background: C99.bouton, borderColor: C99.emeraude, color: '#ffffff' }
+                        : { background: C99.tuile, borderColor: C99.bordure, color: C99.texte }}>
                       {l}
                     </button>
                   ))}
@@ -350,7 +354,7 @@ const AllahNamesPage = () => {
               {/* 🎙️ Enregistrement en HAUT, juste sous le nom : même place que dans les sourates (Nadia, 2026-11-19) */}
               {/* Enseignante : à cet endroit, l'élève voit le bouton pour lui envoyer son audio (2026-10-23) */}
               {isAdmin && (
-                <div className="rounded-xl p-3 text-sm" style={{ background: 'rgba(217,119,6,0.07)', border: '1px dashed rgba(217,119,6,0.35)', color: 'hsl(222 15% 78%)' }}>
+                <div className="rounded-xl p-3 text-sm" style={{ background: 'rgba(255,255,255,0.7)', border: `1px dashed ${C99.bordure}`, color: C99.texte }}>
                   🎙️ Ici, l'élève voit le bouton pour t'envoyer son audio de ce nom. Ta validation (bouclier › « 99 noms d'Allah à valider ») ouvre le nom suivant.
                 </div>
               )}
@@ -361,18 +365,18 @@ const AllahNamesPage = () => {
                 <div className="pt-1">
                   {isSelectedValidated ? (
                     <div className="flex items-center justify-center gap-2 py-3 rounded-xl"
-                      style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.45)' }}>
-                      <CheckCircle2 className="h-5 w-5" style={{ color: 'hsl(45 93% 55%)' }} />
-                      <span className="text-sm font-semibold" style={{ color: 'hsl(45 93% 62%)' }}>Nom mémorisé ✅</span>
+                      style={{ background: C99.fondOr, border: `1px solid ${C99.bordOr}` }}>
+                      <CheckCircle2 className="h-5 w-5" style={{ color: C99.or }} />
+                      <span className="text-sm font-semibold" style={{ color: C99.orTexte }}>Nom mémorisé ✅</span>
                     </div>
                   ) : needsAudio ? (
-                    <SourateRecitationPanel allahNameId={selected.id} sourateName={selected.transliteration || selected.name_french} theme="night" />
+                    <SourateRecitationPanel allahNameId={selected.id} sourateName={selected.transliteration || selected.name_french} theme="rose" />
                   ) : (
                     <Button
                       className="w-full gap-2 font-semibold"
                       onClick={() => validateMutation.mutate(selected.id)}
                       disabled={validateMutation.isPending}
-                      style={{ background: 'linear-gradient(135deg, hsl(38 92% 50%), hsl(32 98% 44%))', color: 'white' }}
+                      style={{ background: C99.bouton, color: 'white' }}
                     >
                       <Star className="h-4 w-4" />
                       {validateMutation.isPending ? 'Enregistrement…' : 'J\'ai mémorisé ce nom'}
@@ -383,14 +387,14 @@ const AllahNamesPage = () => {
 
               {/* 20 ans et plus : ils valident seuls (le nom suivant s'ouvre), l'audio est facultatif (2026-10-23) */}
               {!isAdmin && !needsAudio && (
-                <SourateRecitationPanel allahNameId={selected.id} sourateName={selected.transliteration || selected.name_french} theme="night" optional />
+                <SourateRecitationPanel allahNameId={selected.id} sourateName={selected.transliteration || selected.name_french} theme="rose" optional />
               )}
 
 
               {/* Prononciation : écouter, puis répéter */}
               {getMedia('audio') && (
-                <div className="rounded-xl p-3 space-y-2" style={{ background: 'rgba(217,119,6,0.12)', border: '1px solid rgba(217,119,6,0.3)' }}>
-                  <p className="text-sm font-bold" style={{ color: 'hsl(38 92% 62%)' }}>🔊 Écoute bien, puis répète</p>
+                <div className="rounded-xl p-3 space-y-2" style={{ background: C99.fondEmeraude, border: `1px solid ${C99.bordEmeraude}` }}>
+                  <p className="text-sm font-bold" style={{ color: C99.emeraude }}>🔊 Écoute bien, puis répète</p>
                   <audio key={getMedia('audio')!.file_url} controls preload="none" className="w-full">
                     <source src={getMedia('audio')!.file_url} />
                   </audio>
@@ -403,8 +407,8 @@ const AllahNamesPage = () => {
                   <FicheAdulte fiche={ficheAdulte} numero={selected.display_order} nameId={selected.id} isAdmin={isAdmin} partie="corps" />
                   {/* L'ancienne fiche (27/11) reste en base : l'enseignante peut la relire, les élèves ne la voient plus */}
                   {isAdmin && (
-                    <details className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px dashed rgba(217,119,6,0.35)' }}>
-                      <summary className="cursor-pointer text-sm font-bold" style={{ color: 'hsl(38 92% 62%)' }}>📜 Ancienne fiche (27/11) — visible seulement de l'enseignante</summary>
+                    <details className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.6)', border: `1px dashed ${C99.bordure}` }}>
+                      <summary className="cursor-pointer text-sm font-bold" style={{ color: C99.emeraude }}>📜 Ancienne fiche (27/11) — visible seulement de l'enseignante</summary>
                       <div className="mt-3"><FicheNom fiche={ficheSelection ?? selected} isAdmin={isAdmin} debut={1} fin={9} /></div>
                     </details>
                   )}
@@ -417,17 +421,17 @@ const AllahNamesPage = () => {
               {/* Media */}
               {(getMedia('video') || getMedia('pdf')) && (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold" style={{ color: 'hsl(38 92% 58%)' }}>Ressources</p>
+                  <p className="text-xs font-bold" style={{ color: C99.emeraude }}>Ressources</p>
                   <div className="flex flex-wrap gap-2">
                     {getMedia('video') && (
                       <Button size="sm" onClick={() => setMediaOpen('video')} className="gap-2 text-xs border" variant="outline"
-                        style={{ background: 'rgba(217,119,6,0.15)', color: 'hsl(38 92% 58%)', borderColor: 'rgba(217,119,6,0.3)' }}>
+                        style={{ background: C99.fondEmeraude, color: C99.emeraude, borderColor: C99.bordEmeraude }}>
                         <Play className="h-3.5 w-3.5" /> Vidéo
                       </Button>
                     )}
                     {getMedia('pdf') && (
                       <Button size="sm" onClick={() => setMediaOpen('pdf')} className="gap-2 text-xs border" variant="outline"
-                        style={{ background: 'rgba(217,119,6,0.15)', color: 'hsl(38 92% 58%)', borderColor: 'rgba(217,119,6,0.3)' }}>
+                        style={{ background: C99.fondEmeraude, color: C99.emeraude, borderColor: C99.bordEmeraude }}>
                         <FileText className="h-3.5 w-3.5" /> PDF
                       </Button>
                     )}
@@ -439,7 +443,7 @@ const AllahNamesPage = () => {
                     <button
                       onClick={() => window.open(getMedia('pdf')!.file_url, '_blank', 'noopener,noreferrer')}
                       className="block w-full mt-2 text-center py-3 rounded-xl text-sm font-bold"
-                      style={{ background: 'rgba(217,119,6,0.15)', color: 'hsl(38 92% 58%)' }}
+                      style={{ background: C99.fondEmeraude, color: C99.emeraude }}
                     >
                       📄 Ouvrir le PDF
                     </button>

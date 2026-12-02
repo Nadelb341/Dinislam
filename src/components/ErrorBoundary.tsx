@@ -1,5 +1,5 @@
 import React from 'react';
-import { logCrash } from '@/lib/crashLog';
+import { logCrash, logEcranMiseAJour } from '@/lib/crashLog';
 import { estErreurMiseAJour, peutReparer, rechargerUneFois, reparerEtRecharger } from '@/lib/miseAJour';
 
 interface Props {
@@ -25,10 +25,17 @@ class ErrorBoundary extends React.Component<Props, State> {
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('ErrorBoundary caught:', error, errorInfo);
-    // Nouvelle version en ligne : on recharge sur la nouvelle version au lieu d'afficher le chat qui pleure
-    if (estErreurMiseAJour(error) && rechargerUneFois()) return;
-    // Le rechargement n'a pas suffi : la mémoire de l'appareil garde un morceau cassé → on la répare (une fois / 5 min)
-    if (estErreurMiseAJour(error) && peutReparer()) { void reparerEtRecharger(); return; }
+    if (estErreurMiseAJour(error)) {
+      // 02/12 (audit TAZ) : on NOTE d'abord, PUIS on recharge / répare (avant : la réparation passait avant et rien
+      // n'était noté). La note est gardée sur l'appareil tout de suite, donc le rechargement ne la perd pas ; elle part
+      // au niveau « info » (ni pastille ni alarme « chat qui pleure »).
+      void logEcranMiseAJour(error, peutReparer() ? 'nouvelle version (rechargement ou réparation)' : 'écran « Nouvelle version » montré');
+      // Nouvelle version en ligne : on recharge sur la nouvelle version au lieu d'afficher le chat qui pleure
+      if (rechargerUneFois()) return;
+      // Le rechargement n'a pas suffi : la mémoire de l'appareil garde un morceau cassé → on la répare (une fois / 5 min)
+      if (peutReparer()) { void reparerEtRecharger(); return; }
+      // Ni rechargement ni réparation possibles : l'élève reste bloqué sur l'écran → alarme comme avant (inchangé)
+    }
     void logCrash(error, errorInfo?.componentStack);
   }
 

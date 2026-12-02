@@ -79,7 +79,7 @@ export function EtoilesDuJour({ horaires, cochees, onToggle, texte, nuit = false
         <div className="mt-2 flex items-center gap-2 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 to-sky-50 px-3 py-2 text-slate-900 animate-fade-in">
           <span className="text-2xl" aria-hidden>📿</span>
           <p className="flex-1 min-w-0 text-sm font-bold [overflow-wrap:anywhere]">{apres} : le tasbih d'après la prière ?</p>
-          <button type="button" onClick={() => navigate('/module/dhikr?onglet=apres')} className="shrink-0 rounded-full bg-amber-400 text-amber-950 px-3 py-1.5 text-sm font-extrabold shadow">Faire ›</button>
+          <button type="button" onClick={() => navigate('/priere?apres=1')} className="shrink-0 rounded-full bg-amber-400 text-amber-950 px-3 py-1.5 text-sm font-extrabold shadow">Faire ›</button>
           <button type="button" onClick={() => setApres(null)} aria-label="Fermer" className="shrink-0 text-destructive font-black px-1">✕</button>
         </div>
       )}

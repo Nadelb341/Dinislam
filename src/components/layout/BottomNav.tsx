@@ -8,6 +8,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { LucideIcon } from 'lucide-react';
 import { FitText } from '@/components/shared/FitText';
 import { MODULE_EMOJI_FALLBACK } from '@/lib/emojiCartes';
+import { MoreVertical } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ModifierCarteDialog, type CarteAModifier } from '@/components/admin/ModifierCarteDialog';
+import { ADMIN_SCREENS, adminScreenUrl } from '@/lib/ecransAdminCartes';
 
 const ICON_MAP: Record<string, LucideIcon> = {
   Moon, BookOpen, Hand, BookMarked, Sparkles, MessageSquare, Star, Music, Video, FileText, Image,
@@ -18,6 +23,9 @@ const PAR_LIGNE = 5;
 const BottomNav = React.forwardRef<HTMLElement>((_, ref) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isAdmin } = useAuth();
+  // ✏️ 02/12 (Nadia) : « Modifier la carte » directement depuis le menu du bas (sans descendre jusqu'aux cartes)
+  const [aModifier, setAModifier] = React.useState<CarteAModifier | null>(null);
 
   const { data: modules, refetch } = useQuery({
     queryKey: ['learning-modules-nav'],
@@ -53,6 +61,7 @@ const BottomNav = React.forwardRef<HTMLElement>((_, ref) => {
       path: mod.is_builtin && mod.builtin_path ? mod.builtin_path : `/module/${mod.id}`,
       imageUrl: mod.image_url,
       slug: slugCarte(mod),
+      mod,
     }));
   }, [modules, visibles]);
 
@@ -83,17 +92,49 @@ const BottomNav = React.forwardRef<HTMLElement>((_, ref) => {
     <nav ref={brancher} aria-label="Menu des cartes" className="fixed bottom-0 left-0 right-0 z-50 bottom-nav safe-bottom">
       <ul className={cn('mx-auto grid max-w-3xl grid-cols-5 gap-x-1 gap-y-1 px-2 pt-1.5 pb-1.5 paysage:flex paysage:max-w-none paysage:justify-around paysage:py-0.5', lignes > 2 && 'gap-y-0')}>
         {navItems.map((item) => (
-          <li key={item.path} className={cn('nav-case min-w-0 paysage:flex-1', location.pathname.startsWith(item.path) && 'actif')}>
+          <li key={item.path} className={cn('nav-case relative min-w-0 paysage:flex-1', location.pathname.startsWith(item.path) && 'actif')}>
             <NavButton item={item} location={location} navigate={navigate} serre={lignes > 2} />
+            {isAdmin && <MenuAdmin mod={item.mod} navigate={navigate} onModifier={() => setAModifier(item.mod)} />}
           </li>
         ))}
       </ul>
+      {isAdmin && <ModifierCarteDialog carte={aModifier} onClose={() => setAModifier(null)} />}
     </nav>
   );
 });
 
+type Module = { id: string; title: string; title_arabic: string | null; description: string | null; image_url: string | null; image_cadrage?: unknown; is_builtin: boolean | null; builtin_path: string | null };
+
+/**
+ * ⋮ 02/12 (Nadia : « pour éviter d'avoir à descendre en bas sur les cartes ») : petit menu de l'enseignante sur chaque carte
+ * du menu du bas, avec les mêmes écrans que le ⋮ des cartes de l'accueil (modifier, gérer le contenu, progression, qui voit quoi).
+ */
+function MenuAdmin({ mod, navigate, onModifier }: { mod: Module; navigate: ReturnType<typeof useNavigate>; onModifier: () => void }) {
+  const ecrans = mod.builtin_path ? ADMIN_SCREENS[mod.builtin_path] : undefined;
+  const gerer = ecrans ? adminScreenUrl(ecrans.manage) : !mod.is_builtin ? `/admin?section=generic-module-manage&module=${mod.id}` : null;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button type="button" aria-label={`Menu de la carte ${mod.title}`}
+          className="absolute right-0 top-0 z-10 grid h-5 w-5 place-items-center rounded-full border border-[#d9c3a0] bg-white/90 text-[#5b3a1e] shadow-sm paysage:h-4 paysage:w-4">
+          <MoreVertical className="h-3 w-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" side="top" className="w-52">
+        <DropdownMenuItem onSelect={onModifier}><span className="mr-2">✏️</span><span className="font-semibold">Modifier la carte</span></DropdownMenuItem>
+        {gerer && <DropdownMenuItem onSelect={() => navigate(gerer)}><span className="mr-2">⚙️</span><span className="font-semibold">Gérer le contenu</span></DropdownMenuItem>}
+        {ecrans?.progress && <DropdownMenuItem onSelect={() => navigate(adminScreenUrl(ecrans.progress!))}><span className="mr-2">📖</span><span className="font-semibold">Voir la progression</span></DropdownMenuItem>}
+        {ecrans?.extra?.map((x) => (
+          <DropdownMenuItem key={x.target} onSelect={() => navigate(adminScreenUrl(x.target))}><span className="mr-2">{x.emoji}</span><span className="font-semibold">{x.label}</span></DropdownMenuItem>
+        ))}
+        <DropdownMenuItem onSelect={() => navigate('/admin?section=cartes-acces')}><span className="mr-2">🗂️</span><span className="font-semibold">Qui voit quelles cartes</span></DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 interface NavButtonProps {
-  item: { icon: LucideIcon; label: string; path: string; imageUrl?: string | null; slug: string };
+  item: { icon: LucideIcon; label: string; path: string; imageUrl?: string | null; slug: string; mod: Module };
   location: ReturnType<typeof useLocation>;
   navigate: ReturnType<typeof useNavigate>;
   serre?: boolean;

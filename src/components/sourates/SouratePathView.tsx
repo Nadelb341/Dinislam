@@ -237,7 +237,8 @@ const SouratePathView = ({
           const { isValidated, accessible } = getNodeState(node.sourate.number);
           const isCurrent = i === currentIndex;
           const isGift = GIFT_SOURATE_NUMBERS.has(node.sourate.number);
-          const isAyatKursi = node.sourate.number === 1000;
+          // 02/12 (Nadia) : l'étoile 2-255 n'est dorée que lorsque l'élève y est arrivé ; avant, blanche comme les autres
+          const isAyatKursi = node.sourate.number === 1000 && accessible;
           // ✦ Bulle « Tu es ici » au-dessus de la sourate en cours (Nadia, 2026-11-18)
           const bulle = isCurrent && accessible && !isValidated;
 

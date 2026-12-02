@@ -8,14 +8,16 @@ import {
   degreValide, explicationDe, paragraphes, partiesAffichees, partieRemplie, type FicheNom as Fiche, type PartieFiche,
 } from '@/lib/ficheNomAllah';
 import { ModifierPartieFiche } from './ModifierPartieFiche';
+import { C99 } from '@/lib/couleurs99Noms';
 
-const OR = 'hsl(38 92% 62%)';
-const TEXTE = 'hsl(222 15% 80%)';
+// 🎨 02/12 : palette Crème et émeraude (OR = accent émeraude, nom gardé pour ne rien changer d'autre)
+const OR = C99.emeraude;
+const TEXTE = C99.texte;
 
-/** Couleur propre à chaque partie (règle « couleurs par carte »), lisible sur le fond nuit de la carte */
+/** Couleur propre à chaque partie (règle « couleurs par carte »), foncée pour rester lisible sur le fond crème */
 const TEINTE: Record<string, string> = {
-  arabe: '38 92% 50%', translit: '45 93% 50%', signification: '199 89% 55%', explication: '160 70% 45%', preuve: '262 83% 68%',
-  moment: '24 95% 58%', invocation: '330 81% 65%', reference: '187 85% 50%', divergences: '0 84% 65%',
+  arabe: '35 85% 30%', translit: '40 85% 28%', signification: '199 89% 30%', explication: '160 70% 26%', preuve: '262 55% 45%',
+  moment: '24 90% 35%', invocation: '330 70% 40%', reference: '187 85% 25%', divergences: '0 70% 42%',
 };
 
 function TitrePartie({ p, isAdmin, onModifier }: { p: PartieFiche; isAdmin: boolean; onModifier: () => void }) {
@@ -36,8 +38,8 @@ function TitrePartie({ p, isAdmin, onModifier }: { p: PartieFiche; isAdmin: bool
 
 function Arabe({ texte, grand }: { texte: string; grand?: boolean }) {
   return (
-    <p dir="rtl" lang="ar" className={`font-arabic leading-loose text-white ${grand ? 'text-5xl text-center font-bold leading-tight' : 'text-2xl text-right'}`}
-      style={{ overflowWrap: 'normal', wordBreak: 'normal' }}>
+    <p dir="rtl" lang="ar" className={`font-arabic leading-loose ${grand ? 'text-5xl text-center font-bold leading-tight' : 'text-2xl text-right'}`}
+      style={{ color: grand ? C99.emeraude : C99.texte, overflowWrap: 'normal', wordBreak: 'normal' }}>
       {texte}
     </p>
   );
@@ -60,7 +62,7 @@ function Reference({ titre, reference, degre, note }: { titre: string; reference
       <p className="text-xs font-bold" style={{ color: OR }}>{titre}</p>
       {reference && <p className="text-sm leading-relaxed [overflow-wrap:anywhere]" style={{ color: TEXTE }}>{reference}</p>}
       <DegreAuthenticite degre={degreValide(degre)} divergence={note} />
-      {note && <p className="text-xs leading-relaxed [overflow-wrap:anywhere]" style={{ color: 'hsl(222 15% 70%)' }}>⚖️ {note}</p>}
+      {note && <p className="text-xs leading-relaxed [overflow-wrap:anywhere]" style={{ color: C99.texteDoux }}>⚖️ {note}</p>}
     </div>
   );
 }
@@ -71,7 +73,7 @@ function ContenuPartie({ p, f }: { p: PartieFiche; f: Fiche }) {
     case 'translit': return <p className="text-center text-2xl font-bold [overflow-wrap:anywhere]" style={{ color: OR }}>{f.transliteration}</p>;
     case 'signification': return (
       <div className="space-y-1">
-        <p className="text-base font-bold text-white [overflow-wrap:anywhere]">{f.name_french}</p>
+        <p className="text-base font-bold [overflow-wrap:anywhere]" style={{ color: TEXTE }}>{f.name_french}</p>
         <Texte t={f.fiche_signification} />
       </div>
     );
@@ -90,7 +92,7 @@ function ContenuPartie({ p, f }: { p: PartieFiche; f: Fiche }) {
       <div className="space-y-2">
         {f.fiche_invocation_personnelle && (
           <p className="inline-block rounded-full px-3 py-1 text-xs font-bold ring-1"
-            style={{ background: 'rgba(236,72,153,0.15)', color: 'hsl(330 81% 78%)', borderColor: 'rgba(236,72,153,0.45)' }}>
+            style={{ background: 'rgba(236,72,153,0.10)', color: C99.roseTexte, borderColor: 'rgba(219,39,119,0.40)' }}>
             ✍️ Invocation personnelle (pas un texte de la Sunna)
           </p>
         )}
@@ -142,8 +144,8 @@ export function FicheNom({ fiche, isAdmin, debut = 1, fin = 9 }: { fiche: Fiche;
   return (
     <div className="space-y-3">
       {isAdmin && debut === 1 && fiche.fiche_a_relire && (
-        <div className="space-y-2 rounded-xl p-3" style={{ background: 'rgba(234,179,8,0.12)', border: '1px solid rgba(234,179,8,0.5)' }}>
-          <p className="text-sm font-bold" style={{ color: 'hsl(45 93% 65%)' }}>📝 À relire par Nadia (visible seulement de l'enseignante)</p>
+        <div className="space-y-2 rounded-xl p-3" style={{ background: 'rgba(234,179,8,0.14)', border: '1px solid rgba(202,138,4,0.5)' }}>
+          <p className="text-sm font-bold" style={{ color: C99.jauneTexte }}>📝 À relire par Nadia (visible seulement de l'enseignante)</p>
           {fiche.fiche_note_relecture && (
             <p className="text-xs leading-relaxed [overflow-wrap:anywhere]" style={{ color: TEXTE }}>❓ {fiche.fiche_note_relecture}</p>
           )}
@@ -159,7 +161,7 @@ export function FicheNom({ fiche, isAdmin, debut = 1, fin = 9 }: { fiche: Fiche;
           <TitrePartie p={p} isAdmin={isAdmin} onModifier={() => setEdition(p)} />
           {partieRemplie(p, fiche)
             ? <ContenuPartie p={p} f={fiche} />
-            : <p className="text-sm italic" style={{ color: 'hsl(222 15% 62%)' }}>À compléter (seule l'enseignante voit cette partie vide).</p>}
+            : <p className="text-sm italic" style={{ color: C99.texteDoux }}>À compléter (seule l'enseignante voit cette partie vide).</p>}
         </section>
       ))}
       {edition && <ModifierPartieFiche fiche={fiche} partie={edition} onClose={() => setEdition(null)} />}

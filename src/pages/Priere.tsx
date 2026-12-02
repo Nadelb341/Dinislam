@@ -17,6 +17,9 @@ import { AMBIANCES, momentDe } from '@/lib/momentPriere';
 import QiblaCompass from '@/components/prayer/QiblaCompass';
 import { SemaineAnneaux } from '@/components/prayer/SemaineAnneaux';
 import PrayerModuleCards from '@/components/prayer/PrayerModuleCards';
+import { useSearchParams } from 'react-router';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { ApresLaPriere } from '@/components/dhikr/ApresLaPriere';
 import { useConfirmValidation } from '@/hooks/useConfirmValidation';
 
 function getTodayKey(): string {
@@ -25,6 +28,8 @@ function getTodayKey(): string {
 }
 
 const Priere = () => {
+  const [params, setParams] = useSearchParams();
+  const [apresOuvert, setApresOuvert] = useState(() => params.get('apres') === '1');
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [showQibla, setShowQibla] = useState(false);
@@ -234,6 +239,23 @@ const Priere = () => {
         </div>
 
         <PrayerModuleCards />
+        {/* 📿 02/12 (Nadia) : « Après la prière » (tasbih 33 · 33 · 33 + Lâ ilâha illa-llâh) vient de la carte Dhikr ; s'ouvre ici
+            (aussi par le lien /priere?apres=1 : petite carte de l'accueil, étoiles du jour, notifications) */}
+        <button type="button" onClick={() => setApresOuvert(true)}
+          className="w-full rounded-2xl border-2 border-[#e3b341] bg-gradient-to-b from-[#fff8e6] to-[#fbe7b8] px-4 py-3 text-left shadow-sm active:scale-[0.99] flex items-center gap-3">
+          <span className="text-3xl" aria-hidden>📿</span>
+          <span className="min-w-0">
+            <span className="block text-base font-black text-[#4a2c1a]">Après la prière</span>
+            <span className="block text-xs font-bold text-[#8a5300]">33 Soubhâna-llâh · 33 Al-hamdou lillâh · 33 Allâhou akbar + Lâ ilâha illa-llâh</span>
+          </span>
+        </button>
+        <Dialog open={apresOuvert} onOpenChange={(o) => { setApresOuvert(o); if (!o && params.get('apres')) { params.delete('apres'); setParams(params, { replace: true }); } }}>
+          <DialogContent className="max-w-3xl max-h-[92dvh] overflow-y-auto bg-[#fffaf1]">
+            <DialogTitle className="sr-only">Après la prière</DialogTitle>
+            <DialogDescription className="sr-only">Le tasbih d'après la prière, avec le chapelet.</DialogDescription>
+            <ApresLaPriere />
+          </DialogContent>
+        </Dialog>
       </div>
       </div>
 

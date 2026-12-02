@@ -17,7 +17,6 @@ import { ConsigneAudioGrande } from "./AudioProf";
 import { PiecesJointesVue } from "@/components/shared/PiecesJointesVue";
 import { asPJ, fondMatiere, matiereDe, type PieceJointe } from "@/lib/devoirFichiers";
 import { marquerVue } from "@/lib/devoirVues";
-import { PretPourLeCours } from "./CahierDuJour";
 import { CahierRotation, type DevoirRange } from "./CahierRotation";
 import { useHolidays } from "@/hooks/useGroupCourse";
 import { coursApres, coursPasses, donneLe, heureDeRendu, horairePour, rangement, renduEnRetard } from "@/lib/rotationDevoirs";
@@ -91,7 +90,7 @@ function CarteDevoir({ devoir, onEtape, onSent }: { devoir: Devoir; onEtape: (id
         {/* 🎨 Idée 7 : la matière en grand pictogramme de couleur, reconnaissable sans lire */}
         <span aria-label={matiereDe(devoir).label} className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-3xl", fondMatiere(devoir.type))}>{matiereDe(devoir).emoji}</span>
         <div className="min-w-0">
-          <p className="text-[11px] font-extrabold uppercase tracking-wide text-muted-foreground">{matiereDe(devoir).label}</p>
+          <p className="w-fit rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-red-700 ring-1 ring-red-300 dark:bg-red-950/60 dark:text-red-200 dark:ring-red-800">{matiereDe(devoir).label}</p>
           <p className="font-bold text-foreground text-sm [overflow-wrap:anywhere]">{devoir.titre}</p>
           {devoir.description && devoir.type !== 'libre' && <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">{devoir.description}</p>}
           {devoir.date_limite && (
@@ -409,8 +408,7 @@ export default function BlocDevoirsEleve({ eleveId }: { eleveId?: string } = {})
 
       {ouvert && (
         <div className="p-3 bg-background">
-          {/* 🎒 Prêt pour le cours (veille 18 h → début du cours + 1 h) ; l'« objectif du jour » a été retiré le 2026-11-04 */}
-          <PretPourLeCours />
+          {/* 🎒 « Prêt pour le cours » retiré de l'accueil des élèves le 02/12 (Nadia : « ça surcharge pour rien ») */}
           {program && <WeeklyPath program={program} />}
           {devoirs.length === 0 && devoirsTermines.length === 0 && !program && (
             <p className="text-muted-foreground text-sm text-center py-2">

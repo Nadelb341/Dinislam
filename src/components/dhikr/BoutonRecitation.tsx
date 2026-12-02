@@ -26,7 +26,18 @@ export const RECITATIONS: Record<string, string[]> = {
 const url = (v: string) => `/sons/voix/recitations/afasy/${v}.m4a`;
 const mmss = (t: number) => { const s = Math.max(0, Math.floor(t)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-export function BoutonRecitation({ cle }: { cle: string | null | undefined }) {
+/** 📖 « Commence par l'isti'âdha et la basmala » (au-dessus du texte, sur toute la largeur) */
+export function RappelIstiadha() {
+  return (
+    <p className="text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]">
+      📖 Commence par l'isti'âdha et la basmala : <i>A'oûdhou billâhi mina-ch-chaytâni-r-rajîm, Bismi-llâhi-r-rahmâni-r-rahîm</i>
+      <span dir="rtl" lang="ar" className="block font-arabic text-base sm:text-lg font-bold">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ · بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
+    </p>
+  );
+}
+
+/** `rappel` = false : le bouton seul (le rappel est affiché ailleurs, ex. au-dessus du chapelet) */
+export function BoutonRecitation({ cle, rappel = true }: { cle: string | null | undefined; rappel?: boolean }) {
   const liste = cle ? RECITATIONS[cle] : undefined;
   const [etat, setEtat] = useState<'arret' | 'lecture' | 'pause'>('arret');
   const [idx, setIdx] = useState(0);
@@ -96,10 +107,7 @@ export function BoutonRecitation({ cle }: { cle: string | null | undefined }) {
 
   return (
     <div className="space-y-1.5">
-      <p className="text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]">
-        📖 Commence par l'isti'âdha et la basmala : <i>A'oûdhou billâhi mina-ch-chaytâni-r-rajîm, Bismi-llâhi-r-rahmâni-r-rahîm</i>
-        <span dir="rtl" lang="ar" className="block font-arabic text-base sm:text-lg font-bold">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ · بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
-      </p>
+      {rappel && <RappelIstiadha />}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={basculer} aria-pressed={etat === 'lecture'}
           className="inline-flex items-center gap-2 rounded-full border-2 border-red-500 bg-red-50 px-4 py-2 text-sm sm:text-base font-black text-red-800 shadow-[0_0_0_3px_rgba(239,68,68,.25)] active:scale-95">

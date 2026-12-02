@@ -114,7 +114,8 @@ export function CahierRotation({ devoirs, renderDetail, prochainCours, pageKey, 
     const m = matiereDe(d);
     const fait = estFaitRange(d);
     const chip = etat(d, passe);
-    const sous = d.etapes.length > 0 && !fait ? `💎 ${d.etapesFaites.length}/${d.etapes.length} étape${d.etapes.length > 1 ? 's' : ''}` : m.label;
+    // 02/12 (Nadia) : le nom de la matière bien en évidence AU-DESSUS du devoir, surligné en rouge (il était discret dessous)
+    const sous = d.etapes.length > 0 && !fait ? `💎 ${d.etapesFaites.length}/${d.etapes.length} étape${d.etapes.length > 1 ? 's' : ''}` : '';
     const ouvert = ouvertId === d.id;
     return (
       <div key={d.id} id={`devoir-${d.id}`} className="scroll-mt-24">
@@ -124,8 +125,11 @@ export function CahierRotation({ devoirs, renderDetail, prochainCours, pageKey, 
           {/* 🎨 Idée 7 (2026-11-04) : pictogramme de couleur par matière, pour les enfants qui ne lisent pas encore */}
           <span className={cn('grid h-10 w-10 shrink-0 place-items-center rounded-xl text-2xl', fondMatiere(d.type))}>{m.emoji}</span>
           <span className="flex-1 min-w-0">
+            <span className="mb-0.5 inline-block rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-red-700 ring-1 ring-red-300 dark:bg-red-950/60 dark:text-red-200 dark:ring-red-800">{m.label}</span>
             <span className={cn('block cahier-main text-lg leading-6 [overflow-wrap:anywhere]', fait && passe && 'text-muted-foreground')}>{d.titre}</span>
-            <span className="block text-[11px] text-muted-foreground">{sous}{d.consigne_audio_url ? ' · 🎧 consigne à écouter' : ''}{d.pieces_jointes?.length ? ` · 📎 ${d.pieces_jointes.length}` : ''}</span>
+            {(sous || d.consigne_audio_url || d.pieces_jointes?.length) ? (
+              <span className="block text-[11px] text-muted-foreground">{[sous, d.consigne_audio_url ? '🎧 consigne à écouter' : '', d.pieces_jointes?.length ? `📎 ${d.pieces_jointes.length}` : ''].filter(Boolean).join(' · ')}</span>
+            ) : null}
           </span>
           <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold', chip.c)}>{chip.t}</span>
         </button>

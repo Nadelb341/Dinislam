@@ -127,6 +127,26 @@ const PdfDocument = ({ fileUrl, contentId, lessonId, lessonTitle, lignes, lignes
     }
     void queryClient.invalidateQueries({ queryKey: ['nourania-lignes-faites'] });
   };
+  // 👻 02/12 (Nadia) : en mode fantôme, retoucher une ligne validée la DÉ-VALIDE (sans confirmation : « dévalider jamais »)
+  const devaliderEnFantome = async (n: number) => {
+    if (!user || !lessonId) return;
+    const deja = faites.find((f) => f.ligne === n);
+    if (!deja) {
+      toast(`Ligne ${n} : c'est la leçon entière qui est validée. Pour la retirer, passe par les validations Nourania.`);
+      return;
+    }
+    try {
+      queryClient.setQueryData(cleFaites, faites.filter((f) => f.ligne !== n));
+      await avecSessionEnseignante(async (c) => {
+        const { error } = await c.from('nourania_lignes_faites').delete().eq('id', deja.id);
+        if (error) throw error;
+      });
+      toast.success(`↩️ Ligne ${n} dé-validée`);
+    } catch (e) {
+      toast.error(/fetch|network/i.test(errorMessage(e)) ? '📡 Nécessite Internet' : errorMessage(e));
+    }
+    void queryClient.invalidateQueries({ queryKey: ['nourania-lignes-faites'] });
+  };
   const basculerLigne = async (n: number) => {
     if (!user || !lessonId) return;
     const deja = faites.find((f) => f.ligne === n);
@@ -376,9 +396,11 @@ const PdfDocument = ({ fileUrl, contentId, lessonId, lessonTitle, lignes, lignes
                           <div key={idx} className="contents">
                           {cocher && n != null && (
                             <button type="button" aria-pressed={coche}
-                              aria-label={validee ? `Ligne ${n} validée par ton professeur` : revision ? `Ligne ${n} validée en révision, à revoir avec ton professeur` : attente ? `Ligne ${n} cochée, en attente de validation : toucher pour décocher` : `Cocher la ligne ${n}`}
+                              aria-label={validee ? (fantome ? `Ligne ${n} validée : toucher pour la dé-valider` : `Ligne ${n} validée par ton professeur`) : revision ? `Ligne ${n} validée en révision, à revoir avec ton professeur` : attente ? `Ligne ${n} cochée, en attente de validation : toucher pour décocher` : `Cocher la ligne ${n}`}
                               title={validee ? 'Validée par ton professeur' : revision ? 'À revoir avec ton professeur' : attente ? 'En attente de validation' : undefined}
-                              onClick={() => (fantome && !validee
+                              onClick={() => (fantome && validee
+                                ? void devaliderEnFantome(n)
+                                : fantome && !validee
                                 ? askValidation(`Valider définitivement la ligne ${n} ?`, `Tu es en mode fantôme : la ligne ${n} sera validée par toi, comme une vraie validation (elle s'éclaircit).`, () => void validerEnFantome(n))
                                 : coche ? void basculerLigne(n) : askValidation(`Ligne ${n} travaillée ?`, `La ligne ${n} sera cochée ✅ et envoyée à ton professeur pour validation.`, () => void basculerLigne(n)))}
                               className={cn('pointer-events-auto absolute grid place-items-center rounded-md border-2 font-extrabold text-white shadow-sm transition-colors',

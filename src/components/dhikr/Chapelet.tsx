@@ -348,7 +348,8 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
           {/* Sous le chapelet : 🔊 Prononciation (28/11, ex-« Récitation ») et ✋ la main pour compter (29/11) */}
           <div className="flex w-full flex-wrap items-center justify-center gap-2 lg:w-auto lg:flex-col lg:shrink-0 lg:pb-4">
             <BoutonRecitationDhikr cle={etape.cle} arabe={etape.arabe} />
-            <BoutonMainDhikr />
+            {/* 02/12 (Nadia) : la main seulement pour les dhikr de 33 fois ou plus (pas pour un texte dit 1 fois ni les sourates) */}
+            {etapes.some((e) => e.nombre >= 33) && <BoutonMainDhikr />}
           </div>
         </div>
       </div>
