@@ -9,6 +9,7 @@ interface ScrollButtonsProps {
   position?: 'absolute' | 'fixed';
 }
 
+/** ⬆️⬇️ Flèches de défilement. 03/12 (Nadia) : chaque appui avance d'un écran (« par paliers », voir hooks/useScrollToTop.ts). */
 export function ScrollButtons({
   showTop,
   showBottom,
@@ -31,12 +32,12 @@ export function ScrollButtons({
   return (
     <div className={containerClass}>
       {showTop && (
-        <button onClick={onScrollTop} className={btnClass} aria-label="Retour en haut">
+        <button type="button" onClick={onScrollTop} className={btnClass} aria-label="Remonter d'un écran" title="Remonter d'un écran">
           <ArrowUp className="h-5 w-5" />
         </button>
       )}
       {showBottom && (
-        <button onClick={onScrollBottom} className={btnClass} aria-label="Aller en bas">
+        <button type="button" onClick={onScrollBottom} className={btnClass} aria-label="Descendre d'un écran" title="Descendre d'un écran">
           <ArrowDown className="h-5 w-5" />
         </button>
       )}

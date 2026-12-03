@@ -9,7 +9,7 @@ import { AudioPrive } from '@/components/shared/FichiersPrives';
  * ou correction (`devoirs_rendus.correction_audio_url`). Le lien peut être complet (https://…)
  * ou un chemin dans l'espace `devoirs-audios`. 🔒 Joué avec un lien signé (espace bientôt privé, 2026-11-07).
  */
-function audioProfUrl(url: string): string {
+export function audioProfUrl(url: string): string {
   if (/^(https?:|blob:|data:)/.test(url)) return url;
   return supabase.storage.from('devoirs-audios').getPublicUrl(url.replace(/^\/+/, '')).data.publicUrl;
 }

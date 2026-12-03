@@ -79,6 +79,10 @@ const Classement = () => {
   const [classement, setClassement] = useState<ClassementEntry[]>([]);
   const [groupMembers, setGroupMembers] = useState<GroupMemberEntry[]>([]);
   const [myGroupId, setMyGroupId] = useState<string | null>(null);
+  // 👨‍👩‍👧 03/12 (Nadia) : un parent relié ET confirmé voit le prénom de SES enfants (rang + points), jamais celui des autres.
+  // Les noms viennent UNIQUEMENT de la fonction serveur `parent_children` (liens `parent_links.confirme` du compte connecté) :
+  // le nom d'un autre élève ne quitte jamais la base.
+  const [mesEnfants, setMesEnfants] = useState<Map<string, string>>(new Map());
   const [vue, setVue] = useState<'global' | 'groupes'>('global');
   const [loading, setLoading] = useState(true);
 
@@ -98,6 +102,14 @@ const Classement = () => {
     const rankingMap = new Map<string, number>(
       (rankingData || []).map((r) => [r.user_id, r.total_points ?? 0])
     );
+
+    // 👨‍👩‍👧 Enfants reliés et confirmés (rien pour l'enseignante, qui voit déjà tous les noms)
+    let enfants = new Map<string, string>();
+    if (!isAdmin && user?.id) {
+      const { data: liens } = await supabase.rpc('parent_children');
+      enfants = new Map((liens || []).filter((l) => l.child_id !== user.id).map((l) => [l.child_id, (l.full_name || '').trim() || 'Mon enfant']));
+    }
+    setMesEnfants(enfants);
 
     // 2. Source de vérité : TOUS les élèves approuvés
     let profilesList: { user_id: string; full_name: string | null }[] = [];
@@ -125,16 +137,22 @@ const Classement = () => {
       profilesList = data || [];
       for (const r of (rankingData || [])) {
         if (!profilesList.find(p => p.user_id === r.user_id)) {
-          profilesList.push({ user_id: r.user_id, full_name: null });
+          profilesList.push({ user_id: r.user_id, full_name: enfants.get(r.user_id) ?? null });
         }
       }
+      // Un enfant encore à 0 point (pas encore dans student_ranking) apparaît quand même, à 0
+      for (const [id, nom] of enfants) {
+        if (!profilesList.find(p => p.user_id === id)) profilesList.push({ user_id: id, full_name: nom });
+      }
     }
+    const nomVisible = (id: string, nom: string | null | undefined) =>
+      isAdmin ? (nom || null) : id === user?.id ? (nom || null) : (enfants.get(id) ?? null);
 
     // 3. Construire le classement complet — 0 pts pour ceux absents de student_ranking
     const enrichis: ClassementEntry[] = profilesList
       .map(p => ({
         user_id: p.user_id,
-        full_name: isAdmin ? p.full_name : (p.user_id === user?.id ? p.full_name : null),
+        full_name: nomVisible(p.user_id, p.full_name),
         total: rankingMap.get(p.user_id) ?? 0,
       }))
       .sort((a, b) => b.total - a.total);
@@ -156,7 +174,7 @@ const Classement = () => {
           const profile = profilesList.find(p => p.user_id === uid);
           memberEntries.push({
             user_id: uid,
-            full_name: isAdmin ? (profile?.full_name || null) : (uid === user?.id ? profile?.full_name || null : null),
+            full_name: nomVisible(uid, profile?.full_name),
             total: rankingMap.get(uid) ?? 0,
             group_id: groupe.id,
             group_name: groupe.name,
@@ -210,10 +228,18 @@ const Classement = () => {
     chargerBareme();
   };
 
-  // For students: only members of their group, sorted by points
-  const myGroupMembers = groupMembers
-    .filter(m => m.group_id === myGroupId)
-    .sort((a, b) => b.total - a.total);
+  // 👨‍👩‍👧 Parent : il voit aussi le groupe de chacun de ses enfants (les autres élèves restent « Élève »)
+  const groupesVisiblesEleve = [...new Set([
+    ...(myGroupId ? [myGroupId] : []),
+    ...groupMembers.filter(m => mesEnfants.has(m.user_id)).map(m => m.group_id),
+  ])].map(gid => {
+    const members = groupMembers.filter(m => m.group_id === gid).sort((a, b) => b.total - a.total);
+    return { group_id: gid, group_name: members[0]?.group_name || '', group_color: members[0]?.group_color || null, members };
+  }).filter(g => g.members.length > 0);
+  // Rang de chaque enfant au classement général (même calcul que pour soi)
+  const enfantsDansClassement = classement
+    .map((e, i) => ({ e, i }))
+    .filter(({ e }) => mesEnfants.has(e.user_id));
 
   // For admin: all groups with their sorted members
   const groupIds = [...new Set(groupMembers.map(m => m.group_id))];
@@ -227,7 +253,10 @@ const Classement = () => {
     };
   });
 
-  const myRankInGroup = myGroupMembers.findIndex(m => m.user_id === user?.id);
+  // Barème affiché : l'élève ne voit que les lignes des cartes que le professeur lui a ouvertes (2026-11-04) ;
+  // l'enseignante voit toutes les lignes actives
+  const lignesBareme = bareme.filter(b => b.is_active !== false && (isAdmin || !cartesVisibles || !(CARTES_DU_BAREME[b.action_key]?.length) || CARTES_DU_BAREME[b.action_key].some(c => cartesVisibles.has(c))));
+
   const myGlobalIndex = classement.findIndex(e => e.user_id === user?.id);
   const globalRanks = getDenseRanks(classement);
   const myGlobalDenseRank = myGlobalIndex >= 0 ? globalRanks[myGlobalIndex] : -1;
@@ -235,8 +264,8 @@ const Classement = () => {
   return (
     <AppLayout>
       <div className="px-4 py-6 pb-24 max-w-lg mx-auto space-y-5">
-        {/* Header */}
-        <div className="text-center space-y-1">
+        {/* Header — 03/12 (Nadia) : posé sur une carte pour rester lisible sur tous les fonds (jour, nuit, saisons) */}
+        <div className="text-center space-y-1 rounded-2xl bg-card border border-border px-4 py-3 shadow-sm">
           <div className="flex items-center justify-center gap-2">
             <Crown className="h-7 w-7 text-secondary" />
             <h1 className="text-2xl font-bold text-foreground">Classement</h1>
@@ -259,6 +288,27 @@ const Classement = () => {
               className="mt-1 rounded-full bg-amber-500 text-white px-4 py-1.5 text-sm font-extrabold active:scale-95 transition-transform">
               ⭐ Ma prochaine étape pour gagner des points
             </button>
+          </div>
+        )}
+        {/* 👨‍👩‍👧 03/12 (Nadia) : parent relié — le rang et les points de SES enfants */}
+        {!isAdmin && enfantsDansClassement.length > 0 && (
+          <div className="rounded-2xl p-4 space-y-2 bg-card border-2"
+            style={{ borderColor: 'hsl(199 89% 48%)' }}>
+            <p className="font-bold text-foreground text-center">👨‍👩‍👧 Mes enfants</p>
+            {enfantsDansClassement.map(({ e, i }) => {
+              const rang = globalRanks[i];
+              return (
+                <div key={e.user_id} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2"
+                  style={{ backgroundColor: 'hsl(199 95% 94%)' }}>
+                  <span className="min-w-0 font-semibold text-sm [overflow-wrap:anywhere]" style={{ color: 'hsl(201 80% 24%)' }}>
+                    {e.full_name}
+                  </span>
+                  <span className="shrink-0 text-sm font-bold text-right" style={{ color: 'hsl(201 80% 24%)' }}>
+                    {rang === 1 ? '1er' : `${rang}ème`} · {e.total} pts
+                  </span>
+                </div>
+              );
+            })}
           </div>
         )}
         {etapesOuvertes && user && <ProchaineEtapeDialog userId={user.id} onClose={() => setEtapesOuvertes(false)} />}
@@ -293,7 +343,7 @@ const Classement = () => {
         ) : vue === 'global' ? (
           /* CLASSEMENT GLOBAL — admin seulement */
           classement.length === 0 ? (
-            <div className="text-center py-8">
+            <div className="text-center py-8 rounded-2xl bg-card border border-border">
               <p className="text-4xl mb-2">⭐</p>
               <p className="text-muted-foreground font-semibold">Aucun classement pour le moment</p>
               <p className="text-muted-foreground text-sm">Les points seront attribués à chaque validation !</p>
@@ -304,6 +354,7 @@ const Classement = () => {
                 const rank = globalRanks[index];
                 const m = getMedaille(rank);
                 const isMe = eleve.user_id === user?.id;
+                const estMonEnfant = !isAdmin && mesEnfants.has(eleve.user_id);
                 return (
                   <div
                     key={eleve.user_id}
@@ -311,19 +362,20 @@ const Classement = () => {
                     className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all ${ligneTouchable(eleve.user_id) ? 'cursor-pointer active:scale-[0.99]' : ''}`}
                     style={{
                       backgroundColor: m.bg,
-                      borderColor: isMe ? 'hsl(38 92% 50%)' : m.border,
+                      borderColor: isMe ? 'hsl(38 92% 50%)' : estMonEnfant ? 'hsl(199 89% 48%)' : m.border,
                     }}>
                     <span className="text-xl w-8 text-center font-bold">
                       {m.emoji || `${rank}.`}
                     </span>
-                    <div className="flex-1">
-                      <p className="font-semibold text-sm" style={{ color: m.textColor }}>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm [overflow-wrap:anywhere]" style={{ color: m.textColor }}>
                         {eleve.full_name || 'Élève'}
                         {(isAdmin || isMe) && annivIds.has(eleve.user_id) && <span aria-label=" (un an de plus aujourd'hui)"> 🎊</span>}
                         {isMe && <span className="ml-1 text-xs opacity-70">(Moi)</span>}
+                        {estMonEnfant && <span className="ml-1 text-xs opacity-70">(mon enfant)</span>}
                       </p>
                     </div>
-                    <span className="font-bold text-lg" style={{ color: m.textColor }}>
+                    <span className="shrink-0 font-bold text-lg" style={{ color: m.textColor }}>
                       {eleve.total} pts
                     </span>
                   </div>
@@ -336,7 +388,7 @@ const Classement = () => {
           isAdmin ? (
             /* Admin : tous les groupes avec noms réels */
             groupesAvecMembres.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">Aucun groupe créé</p>
+              <p className="text-center text-muted-foreground py-8 rounded-2xl bg-card border border-border">Aucun groupe créé</p>
             ) : (
               <div className="space-y-4">
                 {groupesAvecMembres.map(groupe => (
@@ -370,67 +422,78 @@ const Classement = () => {
               </div>
             )
           ) : (
-            /* Élève : seulement son groupe, anonymisé */
-            myGroupId === null ? (
-              <div className="text-center py-8">
-                <p className="text-4xl mb-2">👥</p>
-                <p className="text-muted-foreground font-semibold">Tu n'es pas encore dans un groupe</p>
-                <p className="text-muted-foreground text-sm">Demande à ton enseignant de t'assigner à un groupe.</p>
-              </div>
-            ) : myGroupMembers.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">Aucun membre dans ton groupe</p>
+            /* Élève : seulement son groupe, anonymisé — parent : aussi le groupe de ses enfants (03/12) */
+            groupesVisiblesEleve.length === 0 ? (
+              myGroupId === null ? (
+                <div className="text-center py-8 rounded-2xl bg-card border border-border">
+                  <p className="text-4xl mb-2">👥</p>
+                  <p className="text-muted-foreground font-semibold">Tu n'es pas encore dans un groupe</p>
+                  <p className="text-muted-foreground text-sm">Demande à ton enseignant de t'assigner à un groupe.</p>
+                </div>
+              ) : (
+                <p className="text-center text-muted-foreground py-8 rounded-2xl bg-card border border-border">Aucun membre dans ton groupe</p>
+              )
             ) : (
-              <div className="rounded-2xl border border-border overflow-hidden">
-                <div className={`px-4 py-2 font-bold text-sm text-white ${myGroupMembers[0]?.group_color ? groupColorProps(myGroupMembers[0].group_color).className : 'bg-primary'}`}
-                  style={myGroupMembers[0]?.group_color ? groupColorProps(myGroupMembers[0].group_color).style : undefined}>
-                  👥 {myGroupMembers[0]?.group_name} — {myGroupMembers.length} membre{myGroupMembers.length > 1 ? 's' : ''}
-                </div>
-                <div className="divide-y divide-border">
-                  {(() => { const groupRanks = getDenseRanks(myGroupMembers); return myGroupMembers.map((membre, index) => {
-                    const rank = groupRanks[index];
-                    const med = getMedaille(rank);
-                    const isMe = membre.user_id === user?.id;
-                    return (
-                      <div key={membre.user_id} {...propsLigne(membre.user_id, 'Moi')} className={`flex items-center gap-3 px-4 py-2 ${isMe ? 'cursor-pointer' : ''}`}
-                        style={{ backgroundColor: isMe ? 'hsl(48 96% 89%)' : med.bg }}>
-                        <span className="text-lg w-6 text-center font-bold">
-                          {med.emoji || `${rank}.`}
-                        </span>
-                        <span className="flex-1 text-sm font-medium" style={{ color: isMe ? 'hsl(26 90% 37%)' : med.textColor }}>
-                          {isMe ? 'Moi' : 'Élève'}
-                        </span>
-                        <span className="font-bold text-sm" style={{ color: isMe ? 'hsl(26 90% 37%)' : med.textColor }}>
-                          {membre.total} pts
-                        </span>
-                      </div>
-                    );
-                  }); })()}
-                </div>
+              <div className="space-y-4">
+                {groupesVisiblesEleve.map(groupe => (
+                  <div key={groupe.group_id} className="rounded-2xl border border-border overflow-hidden">
+                    <div className={`px-4 py-2 font-bold text-sm text-white ${groupe.group_color ? groupColorProps(groupe.group_color).className : 'bg-primary'}`}
+                      style={groupe.group_color ? groupColorProps(groupe.group_color).style : undefined}>
+                      👥 {groupe.group_name} — {groupe.members.length} membre{groupe.members.length > 1 ? 's' : ''}
+                    </div>
+                    <div className="divide-y divide-border">
+                      {(() => { const groupRanks = getDenseRanks(groupe.members); return groupe.members.map((membre, index) => {
+                        const rank = groupRanks[index];
+                        const med = getMedaille(rank);
+                        const isMe = membre.user_id === user?.id;
+                        const nomEnfant = mesEnfants.get(membre.user_id);
+                        const couleur = isMe ? 'hsl(26 90% 37%)' : nomEnfant ? 'hsl(201 80% 24%)' : med.textColor;
+                        return (
+                          <div key={membre.user_id} {...propsLigne(membre.user_id, 'Moi')} className={`flex items-center gap-3 px-4 py-2 ${isMe ? 'cursor-pointer' : ''}`}
+                            style={{ backgroundColor: isMe ? 'hsl(48 96% 89%)' : nomEnfant ? 'hsl(199 95% 94%)' : med.bg }}>
+                            <span className="text-lg w-6 text-center font-bold">
+                              {med.emoji || `${rank}.`}
+                            </span>
+                            <span className="flex-1 min-w-0 text-sm font-medium [overflow-wrap:anywhere]" style={{ color: couleur }}>
+                              {isMe ? 'Moi' : nomEnfant ? <>{nomEnfant} <span className="text-xs opacity-70">(mon enfant)</span></> : 'Élève'}
+                            </span>
+                            <span className="shrink-0 font-bold text-sm" style={{ color: couleur }}>
+                              {membre.total} pts
+                            </span>
+                          </div>
+                        );
+                      }); })()}
+                    </div>
+                  </div>
+                ))}
               </div>
             )
           )
         )}
 
         {/* Barème footer */}
-        <div className="border border-border rounded-2xl p-4 flex items-center justify-between bg-card">
-          <p className="font-semibold text-foreground">Barème des points :</p>
-          {isAdmin && (
-            <button
-              onClick={() => setEditBareme(true)}
-              className="flex items-center gap-2 text-muted-foreground font-semibold text-sm">
-              ⚙️ Modifier
-            </button>
+        {/* 03/12 (Nadia) : les lignes du barème sont DANS la carte blanche (avant : posées sur le fond d'écran, illisibles) */}
+        <div className="border border-border rounded-2xl p-4 bg-card space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-semibold text-foreground">Barème des points :</p>
+            {isAdmin && (
+              <button
+                onClick={() => setEditBareme(true)}
+                className="shrink-0 flex items-center gap-2 text-muted-foreground font-semibold text-sm">
+                ⚙️ Modifier
+              </button>
+            )}
+          </div>
+          {lignesBareme.length > 0 && (
+            <ul className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-x-3 gap-y-1.5 text-xs text-foreground">
+              {lignesBareme.map(b => (
+                <li key={b.id} className="min-w-0 [overflow-wrap:anywhere]">
+                  {b.label} : <span className="font-bold text-amber-700 dark:text-amber-300">{b.points} pts</span>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
-
-        {!isAdmin && bareme.length > 0 && (
-          <div className="grid grid-cols-2 gap-1 text-[10px] text-muted-foreground px-1">
-            {/* Seulement les lignes des cartes que le professeur a ouvertes à CET élève (2026-11-04) */}
-            {bareme.filter(b => b.is_active !== false && (!cartesVisibles || !(CARTES_DU_BAREME[b.action_key]?.length) || CARTES_DU_BAREME[b.action_key].some(c => cartesVisibles.has(c)))).map(b => (
-              <span key={b.id}>{b.label} : {b.points} pts</span>
-            ))}
-          </div>
-        )}
 
         {/* Barème edit dialog (admin) */}
         {editBareme && (

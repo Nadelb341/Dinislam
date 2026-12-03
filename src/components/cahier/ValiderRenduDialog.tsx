@@ -4,20 +4,17 @@ import { asPJ } from '@/lib/devoirFichiers';
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { EnregistreurAudio } from '@/components/cahier/EnregistreurAudio';
-import { deposerAudioProf } from '@/lib/audioProf';
 import { AudioPrive } from '@/components/shared/FichiersPrives';
-import { envoyerMessageCorrection } from '@/lib/messageCorrection';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { sendPushNotification } from '@/lib/pushHelper';
 import { useConfirmValidation } from '@/hooks/useConfirmValidation';
 import { matiereOf } from '@/lib/devoirMatieres';
 import { etiquetteLibre } from '@/lib/devoirsLibres';
 import { RenduLibreVue } from './RenduLibreVue';
+import { renduARefaire, validerRendu } from '@/lib/correctionRendu';
 import { errorMessage } from '@/lib/utils';
 import { dateCourte, prenomOf, type CahierDevoir, type CahierEleve, type CahierRendu } from './useCahierClasse';
 
@@ -57,12 +54,7 @@ export default function ValiderRenduDialog({ open, onClose, eleve, devoir, rendu
     if (!rendu || !eleve) return;
     setBusy(true);
     try {
-      const { error } = await supabase.from('devoirs_rendus').update({ statut: 'corrige' }).eq('id', rendu.id);
-      if (error) throw error;
-      sendPushNotification({
-        title: '✅ {prenom}, ton devoir est validé !', category: 'hw_res', userId: eleve.user_id,
-        body: `« ${titre} » : ton diamant brille ✨`, data: { url: '/?open=devoirs' },
-      });
+      await validerRendu({ renduId: rendu.id, eleveUserId: eleve.user_id, titre });
       toast.success(`✅ Devoir de ${prenom} validé, ${prenom} est prévenu${eleve.gender === 'fille' ? 'e' : ''} !`);
       rafraichir();
       fermer();
@@ -73,18 +65,10 @@ export default function ValiderRenduDialog({ open, onClose, eleve, devoir, rendu
     if (!rendu || !eleve) return;
     setBusy(true);
     try {
-      const texte = commentaire.trim();
-      const correctionUrl = correctionAudio && user ? await deposerAudioProf(user.id, correctionAudio, 'corrections') : null;
-      const { error } = await supabase.from('devoirs_rendus')
-        .update({ statut: 'a_refaire', commentaire_admin: texte || null, correction_audio_url: correctionUrl }).eq('id', rendu.id);
-      if (error) throw error;
-      // 📝 Aussi dans la messagerie de l'élève, avec l'audio et le lien vers son cahier
-      void envoyerMessageCorrection({ studentId: eleve.user_id, notifier: false, sorte: 'retravailler', audioUrl: correctionUrl, commentaire: texte, quoi: `ton devoir « ${titre} »`, lien: '/?open=devoirs', devoirId: devoir?.id ?? rendu.devoir_id });
+      // Même écriture, même message et même notification que bouclier › Corrections › Devoirs libres (lib/correctionRendu.ts)
+      await renduARefaire({ renduId: rendu.id, eleveUserId: eleve.user_id, titre, devoirId: devoir?.id ?? rendu.devoir_id,
+        commentaire, audio: correctionAudio, profId: user?.id });
       setCorrectionAudio(null);
-      sendPushNotification({
-        title: '🔄 {prenom}, devoir à refaire', category: 'hw_res', userId: eleve.user_id,
-        body: `« ${titre} » est à refaire${texte ? ` : ${texte}` : ''}`, data: { url: '/?open=devoirs' },
-      });
       toast.success(`🔄 ${prenom} est prévenu${eleve.gender === 'fille' ? 'e' : ''} : devoir à refaire`);
       rafraichir();
       fermer();

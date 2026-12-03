@@ -15,6 +15,7 @@ import AdminNotifications from '@/components/admin/AdminNotifications';
 import AdminStudentDetails from '@/components/admin/AdminStudentDetails';
 import AdminAttendance from '@/components/admin/AdminAttendance';
 import AdminRecitationReview from '@/components/admin/AdminRecitationReview';
+import AdminDevoirsLibresCorrections from '@/components/admin/AdminDevoirsLibresCorrections';
 import AdminMyDrafts from '@/components/admin/AdminMyDrafts';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePendingDrafts } from '@/hooks/useDrafts';
@@ -37,6 +38,8 @@ interface AdminCommandModalProps {
   /** ☑️ Lignes Nourania cochées à valider (2026-11-15) */
   pendingNouraniaLignes?: number;
   pendingHomework: number;
+  /** 📝 Rendus des devoirs libres à corriger (tuile « Devoirs libres », 2026-12-03) */
+  pendingDevoirsLibres?: number;
   pendingRecitations: number;
   pendingAllahNames?: number;
   /** Exercices et demandes de validation d'Alphabet en attente */
@@ -74,6 +77,7 @@ const AdminCommandModal = ({
   pendingInvocations,
   pendingNouraniaLignes = 0,
   pendingHomework,
+  pendingDevoirsLibres = 0,
   pendingRecitations,
   pendingAllahNames = 0,
   pendingAlphabet = 0,
@@ -109,7 +113,7 @@ const AdminCommandModal = ({
   }, [open, panelScrollRef, handlePanelScroll]);
 
   const comptesCorrections = {
-    homework: pendingHomework, alphabet: pendingAlphabet, nourania: pendingNourania, nouraniaLignes: pendingNouraniaLignes,
+    homework: pendingHomework, devoirsLibres: pendingDevoirsLibres, alphabet: pendingAlphabet, nourania: pendingNourania, nouraniaLignes: pendingNouraniaLignes,
     recitations: pendingRecitations, sourates: pendingSourates, invocations: pendingInvocations, allahNames: pendingAllahNames,
   };
   const tuiles = useTuilesCorrections(comptesCorrections);
@@ -368,6 +372,9 @@ function AdminSectionRenderer({
     case 'cahier-texte-module':
       // Le cahier de texte est maintenant dans la carte « Cahier de texte » de l'accueil (2026-10-26) : simple raccourci
       return <CahierRedirect onGo={() => onNavigate('/?open=todo&cahier=1')} />;
+    case 'devoirs-libres':
+      // 📝 2026-12-03 : les rendus des devoirs libres, à corriger directement ici
+      return <AdminDevoirsLibresCorrections />;
     case 'recitations-audio':
       return <AdminRecitationReview onBack={onClose} kind="sourates" />;
     case 'allah-names-audio':

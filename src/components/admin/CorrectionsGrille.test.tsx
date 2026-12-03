@@ -19,7 +19,7 @@ describe('✅ Corrections (bouclier)', () => {
     const noms = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
     expect(noms).toEqual(['C', 'A', 'B', 'Nouvelle']);
   });
-  it('le total compte aussi les invocations et les lignes Nourania', () => {
-    expect(totalCorrections({ homework: 1, alphabet: 0, nourania: 1, nouraniaLignes: 3, recitations: 0, sourates: 0, invocations: 2, allahNames: 0 })).toBe(7);
+  it('le total compte aussi les devoirs libres, les invocations et les lignes Nourania', () => {
+    expect(totalCorrections({ homework: 1, devoirsLibres: 2, alphabet: 0, nourania: 1, nouraniaLignes: 3, recitations: 0, sourates: 0, invocations: 2, allahNames: 0 })).toBe(9);
   });
 });

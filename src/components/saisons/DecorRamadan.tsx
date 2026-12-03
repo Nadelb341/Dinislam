@@ -7,6 +7,7 @@ import { EVT_VALIDATION, preparerSon, sonTintement } from '@/lib/sonSaison';
 import { habitSvg, PAUSE_MS, toucherCompagnon, useHabitDuJour, useTailleCompagnon } from './compagnonEvenement';
 import { jourHijriDe } from '@/lib/phaseLune';
 import { usePaysage } from '@/hooks/usePaysage';
+import { useSansJeux } from '@/hooks/useSansJeux';
 import { CACTUS_VB, COMPAGNONS, KAABA_VB, LANTERNE_VB, MESA_VB, MOSQUEE_VB, MOUTON_VB, NB_LANTERNES, PALMIER_VB, TOUFFE, cactusSvg, compagnonSvg, etoilePendue, kaabaSvg, lanterneSvg, mesaSvg, mosqueeSvg, moutonSvg, palmierSvg, rocherSvg } from './dessinsRamadan';
 
 /**
@@ -34,6 +35,10 @@ let compteur = 0;
 export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; soir: boolean; fete: PeriodeRamadan; userId: string | null }) {
   const c = r.ramadan;
   const mode = fete?.mode ?? 'ramadan';
+  // 🎓 03/12 (Nadia) : 16 ans et plus = plus aucun jeu. Étoiles et croissants qui tombent gardés mais on ne peut plus les
+  // attraper (3 sur 4 derrière les cartes, 1 sur 4 devant) ; plus de désert en bas (dromadaire, colombe, cadeaux, moutons),
+  // plus d'étoile filante à attraper. Guirlande, Kaaba, mosquée, ballons et feux d'artifice de l'Aïd : gardés (décor).
+  const sansJeux = useSansJeux();
   const reduit = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const calme = reduit && !r.animerToujours;
   const perso = 'dromadaire' as const;
@@ -95,10 +100,10 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
   // ✨ 10 dernières nuits : une étoile filante rare à attraper
   const [filante, setFilante] = useState(false);
   useEffect(() => {
-    if (!dernieresNuits || !soir || calme) return;
+    if (!dernieresNuits || !soir || calme || sansJeux) return;
     const t = setInterval(() => { if (Math.random() < 0.35) { setFilante(true); setTimeout(() => setFilante(false), 2600); } }, 20000);
     return () => clearInterval(t);
-  }, [dernieresNuits, soir, calme]);
+  }, [dernieresNuits, soir, calme, sansJeux]);
 
   // Compagnon : il se promène sur les dunes, on le touche → il s'arrête et parle (comme les autres saisons)
   const persoRef = useRef<HTMLButtonElement>(null);
@@ -117,6 +122,17 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
   const persoSvg = useMemo(() => compagnonSvg(perso, 'perso'), []);
   const desert = useMemo(desertSvgs, []);
   const colombe = useMemo(() => compagnonSvg('colombe', 'vol'), []);
+  // 16 ans et plus : une étoile qui tombe = simple dessin (rien à toucher) ; 1 sur 4 devant les cartes, les autres derrière
+  const chuteDessin = (s: Chute, derriere: boolean) => (
+    <span key={s.id} aria-hidden className={`ramadan-chute pointer-events-none fixed top-0 grid h-7 w-7 place-items-center ${derriere ? '-z-10' : 'z-[41]'}`}
+      style={{ left: `${s.x}%`, animationDuration: `${s.v}s`, animationDelay: `${s.d}s`, ['--balance' as string]: `${s.t}px` }}>
+      <svg viewBox="0 0 24 24" className="h-5 w-5 overflow-visible">
+        {s.k === 'etoile'
+          ? <path d="M12 2l2.6 6.2 6.8.6-5.2 4.4 1.6 6.6L12 16.3l-5.8 3.5 1.6-6.6L2.6 8.8l6.8-.6z" fill="#ffd54a" stroke="#c99a1a" strokeWidth=".8" />
+          : <path d="M14 3a9 9 0 1 0 7 13A7 7 0 1 1 14 3z" fill="#f5c542" stroke="#c99a1a" strokeWidth=".8" />}
+      </svg>
+    </span>
+  );
 
   return (
     <>
@@ -140,6 +156,7 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
           <svg data-cachette="La Kaaba" data-cachette-bord="0.3" data-cachette-place="0.5" viewBox={`0 0 ${KAABA_VB.w} ${KAABA_VB.h}`} className="ramadan-kaaba pointer-events-none absolute -z-[5] overflow-visible"
             style={{ top: c.guirlande ? 58 : 10, left: -4, width: [0, 78, 94, 112][r.tailleArbre] ?? 94 }} dangerouslySetInnerHTML={{ __html: kaaba }} />
         )}
+        {sansJeux && c.etoiles && !calme && chutes.filter((s) => s.id % 4 !== 0).map((s) => chuteDessin(s, true))}
       </div>
 
       {createPortal(
@@ -157,7 +174,8 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
           )}
 
           {/* ⭐ Étoiles et croissants qui tombent */}
-          {c.etoiles && !calme && chutes.map((s) => !attrapees.has(s.id) && (
+          {sansJeux && c.etoiles && !calme && chutes.filter((s) => s.id % 4 === 0).map((s) => chuteDessin(s, false))}
+          {!sansJeux && c.etoiles && !calme && chutes.map((s) => !attrapees.has(s.id) && (
             <button key={s.id} type="button" aria-label="Attrape l'étoile" onClick={(e) => attraper(s.id, e)}
               className="ramadan-chute pointer-events-auto fixed top-0 z-[41] grid h-7 w-7 place-items-center"
               style={{ left: `${s.x}%`, animationDuration: `${s.v}s`, animationDelay: `${s.d}s`, ['--balance' as string]: `${s.t}px` }}>
@@ -184,7 +202,7 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
           ))}
 
           {/* 🏜️ Le désert en bas : rochers au loin, dune, palmiers, cactus, rochers, touffes, dune devant */}
-          {c.dunes && (
+          {c.dunes && !sansJeux && (
             <div aria-hidden className="ramadan-desert pointer-events-none fixed inset-x-0 bottom-0 z-[27] h-[96px] overflow-hidden paysage:right-auto paysage:w-[200%] paysage:origin-bottom-left paysage:scale-50 au-dessus-menu" style={{ marginBottom: 'var(--menu-bas, env(safe-area-inset-bottom, 0px))' }}>
               {desert.map((o, i) => o.fond
                 ? <svg key={i} viewBox="0 0 340 60" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 w-full" style={{ height: o.h }} dangerouslySetInnerHTML={{ __html: o.svg }} />
@@ -193,7 +211,7 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
           )}
 
           {/* 🕊️ La colombe vole de temps en temps au-dessus du désert (Nadia, 2026-11-17), en battant des ailes */}
-          {c.dunes && !calme && (
+          {c.dunes && !calme && !sansJeux && (
             <svg aria-hidden viewBox={`0 0 ${COMPAGNONS.colombe.vb[0]} ${COMPAGNONS.colombe.vb[1]}`} className="ramadan-colombe-vol pointer-events-none fixed left-0 z-[28] h-[26px] w-[34px] overflow-visible"
               style={{ bottom: `calc(var(--menu-bas, env(safe-area-inset-bottom, 0px)) + ${paysage ? 37 : 74}px)` }} dangerouslySetInnerHTML={{ __html: colombe }} />
           )}
@@ -211,9 +229,9 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
                   {Array.from({ length: 12 }, (_, j) => <i key={j} style={{ transform: `rotate(${j * 30}deg)` }} />)}
                 </span>
               ))}
-              <span className="absolute bottom-[30px] left-[30%] text-xl">🎁</span>
-              <span className="absolute bottom-[26px] left-[58%] text-lg">🎁</span>
-              {mode === 'adha' && (
+              {!sansJeux && <span className="absolute bottom-[30px] left-[30%] text-xl">🎁</span>}
+              {!sansJeux && <span className="absolute bottom-[26px] left-[58%] text-lg">🎁</span>}
+              {mode === 'adha' && !sansJeux && (
                 <>
                   <svg viewBox={`0 0 ${MOUTON_VB.w} ${MOUTON_VB.h}`} className="ramadan-mouton absolute bottom-[16px] h-[32px] w-[44px]" style={{ left: '12%' }} dangerouslySetInnerHTML={{ __html: moutonSvg('m1') }} />
                   <svg viewBox={`0 0 ${MOUTON_VB.w} ${MOUTON_VB.h}`} className="ramadan-mouton absolute bottom-[12px] h-[28px] w-[38px]" style={{ left: '46%', animationDelay: '-3s', transform: 'scaleX(-1)' }} dangerouslySetInnerHTML={{ __html: moutonSvg('m2') }} />
@@ -223,7 +241,7 @@ export function DecorRamadan({ r, soir, fete, userId }: { r: ReglagesSaisons; so
           )}
 
           {/* 🐪 Le dromadaire marche dans le désert */}
-          {c.compagnon && (
+          {c.compagnon && !sansJeux && (
             <button ref={persoRef} type="button" onClick={toucherPerso} aria-label={`${p.nom} : touche-le pour qu'il te parle`} data-cachette="Le dromadaire" data-cachette-bord="0.12" data-cachette-place="0.45"
               className={`ramadan-perso pointer-events-auto fixed left-0 z-[29] outline-none [-webkit-tap-highlight-color:transparent] ${pause || calme ? 'pause' : ''}`}
               style={{ bottom: 'calc(var(--menu-bas, env(safe-area-inset-bottom, 0px)) + 6px)', height: hauteurPerso, width: Math.round(hauteurPerso * p.vb[0] / p.vb[1]) }}>

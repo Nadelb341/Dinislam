@@ -189,7 +189,9 @@ export default function BlocDevoirsEleve({ eleveId }: { eleveId?: string } = {})
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
   // Ouvert par défaut à l'ouverture de l'appli ; la flèche le referme et le rouvre (demande de Nadia, 2026-10-26)
-  const [ouvert, setOuvert] = useState(true);
+  // 03/12 (Nadia) : PLIÉ par défaut (l'élève le déplie pour voir ses devoirs) ; ouvert d'office quand on arrive par une
+  // notification de devoir (?open=devoirs ou #devoir-…)
+  const [ouvert, setOuvert] = useState(() => { try { return /open=devoirs|#devoir-/.test(window.location.href); } catch { return false; } });
   // 🖼️ Cahier de texte encadré : les marges passent sur le cadre (sinon la carte garde ses marges d'avant)
   const { data: encadrements } = useReglagesEncadrements();
   const cadreCahier = (encadrements?.cartes.cahier.cadre ?? 'aucun') !== 'aucun';
@@ -376,8 +378,9 @@ export default function BlocDevoirsEleve({ eleveId }: { eleveId?: string } = {})
           "font-extrabold text-xl tracking-wide text-center w-full",
           toutAJour ? "text-green-800 dark:text-green-300" : "text-red-800 dark:text-red-300"
         )}>
-          📚 Cahier de texte 📚
+          📚 Devoirs du jour 📚
         </p>
+        {!ouvert && <p className={cn("text-xs font-bold text-center w-full", toutAJour ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>(ouvrir)</p>}
         <p className={cn(
           "text-sm font-semibold text-center w-full",
           toutAJour ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"

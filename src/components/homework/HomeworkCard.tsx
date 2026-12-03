@@ -6,6 +6,10 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { CheckCircle2, Clock, BookOpen, Sparkles, Hand, BookMarked, Moon, ExternalLink, FileText, Video, Music, Upload, Loader2, Image as ImageIcon, FolderOpen, Play, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn, errorMessage } from '@/lib/utils';
@@ -44,6 +48,8 @@ const HomeworkCard = () => {
   const [pendingAudioUrl, setPendingAudioUrl] = useState<string | null>(null);
   const [pendingAudioAssignmentId, setPendingAudioAssignmentId] = useState<string | null>(null);
   const [isSendingAudio, setIsSendingAudio] = useState(false);
+  // 🗑️ 03/12 (Nadia) : « Supprimer cet enregistrement » demande une confirmation
+  const [confirmerEffacerAudio, setConfirmerEffacerAudio] = useState(false);
 
   const { data: profile } = useQuery({
     queryKey: ['profile', user?.id],
@@ -450,7 +456,7 @@ const HomeworkCard = () => {
                 envoi={isSendingAudio}
                 libelleEnvoyer="Envoyer"
               >
-                <button type="button" onClick={clearPendingAudio} disabled={isSendingAudio}
+                <button type="button" onClick={() => setConfirmerEffacerAudio(true)} disabled={isSendingAudio}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-destructive">
                   <Trash2 className="h-3.5 w-3.5" /> Supprimer cet enregistrement
                 </button>
@@ -513,6 +519,19 @@ const HomeworkCard = () => {
           </div>
         </DialogContent>
       </Dialog>
+      <AlertDialog open={confirmerEffacerAudio} onOpenChange={setConfirmerEffacerAudio}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer cet enregistrement ?</AlertDialogTitle>
+            <AlertDialogDescription>Il n'a pas encore été envoyé : tu pourras en refaire un autre.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { setConfirmerEffacerAudio(false); clearPendingAudio(); }}>Supprimer</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };

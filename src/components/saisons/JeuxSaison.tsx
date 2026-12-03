@@ -10,6 +10,7 @@ import { MaisonEcureuil } from './Ecureuil';
 import { messagesCompagnon, questionDuJour, type Question } from './jeuxSaisonLogique';
 import { depuisJour } from '@/lib/depuisJour';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
+import { useSansJeux } from '@/hooks/useSansJeux';
 
 /**
  * 🎠 Petits jeux des décors de saison (Nadia, 2026-11-11 : idées 2, 4, 6, 7, 9, 10). RIEN À GAGNER : juste des animations.
@@ -36,8 +37,13 @@ export function JeuxSaison({ saison, r, userId, prenom, isAdmin, largeurHautGauc
     queryFn: async () => ((await supabase.from('student_group_members').select('group_id').eq('user_id', userId!)).data || []).map((g) => g.group_id),
   });
   const cheminee = (saison === 'automne' && r.automne.cheminee) || (saison === 'hiver' && r.hiver.cheminee);
+  // 🎓 03/12 (Nadia) : 16 ans et plus = plus aucun jeu ; on garde seulement la cheminée et son bruit
+  const sansJeux = useSansJeux();
   const concerne = isAdmin || !j.groupes.length || mesGroupes.some((g) => j.groupes.includes(g));
   if (!userId || !concerne) return null;
+  const feu = cheminee && (j.feuSemaine || j.feuDevoirs || j.feuDecor || j.feuEtincelles);
+  // Le bruit du feu se lance en touchant le foyer (FeuSemaine) : c'est tout ce qui reste pour les 16 ans et plus
+  if (sansJeux) return feu ? <FeuSemaine userId={userId} regle={j.feuSemaine} buches={j.feuDevoirs} decor={j.feuDecor} etincelles={j.feuEtincelles} /> : null;
   return (
     <>
       {(j.compagnon || j.parle) && <Compagnon userId={userId} prenom={prenom} grandit={j.compagnon} parle={j.parle} />}

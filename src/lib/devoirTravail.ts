@@ -73,7 +73,9 @@ export async function envoyerDevoir(opts: { devoirId: string; userId: string; us
   if (adminIds.length) {
     sendPushNotification({
       userIds: adminIds, title: audio ? '🎙️ Devoir à valider (avec audio)' : photos.length ? '📷 Devoir à valider (avec photo)' : opts.reponse_texte?.trim() || opts.reponses?.length ? '✏️ Devoir à valider (texte écrit)' : '📚 Devoir à valider', category: 'adm_hw',
-      body: `${userName || 'Un élève'} a validé : ${titre}`, data: { url: '/?open=todo&cahier=1' },
+      body: `${userName || 'Un élève'} a validé : ${titre}`,
+      // 📝 2026-12-03 : un devoir libre (réponse écrite / réponses envoyées) ouvre directement bouclier › Corrections › Devoirs libres
+      data: { url: opts.reponse_texte !== undefined || opts.reponses !== undefined ? '/?admin=devoirs-libres' : '/?open=todo&cahier=1' },
     });
   }
 }

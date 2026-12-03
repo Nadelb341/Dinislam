@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { LucideIcon } from 'lucide-react';
-import { FitText } from '@/components/shared/FitText';
 import { MODULE_EMOJI_FALLBACK } from '@/lib/emojiCartes';
 import { MoreVertical } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -90,7 +89,8 @@ const BottomNav = React.forwardRef<HTMLElement>((_, ref) => {
   return (
     // 2026-11-26 (Nadia : téléphone tourné) : en paysage peu haut, une seule ligne d'icônes (nom en bulle et pour les lecteurs d'écran)
     <nav ref={brancher} aria-label="Menu des cartes" className="fixed bottom-0 left-0 right-0 z-50 bottom-nav safe-bottom">
-      <ul className={cn('mx-auto grid max-w-3xl grid-cols-5 gap-x-1 gap-y-1 px-2 pt-1.5 pb-1.5 paysage:flex paysage:max-w-none paysage:justify-around paysage:py-0.5', lignes > 2 && 'gap-y-0')}>
+      {/* 03/12 (Nadia) : chaque case a un contour ambre ; 5 cases par ligne sur téléphone, un peu d'air entre elles */}
+      <ul className="mx-auto grid max-w-3xl grid-cols-5 gap-x-1 gap-y-1 px-1.5 pt-1.5 pb-1.5 paysage:flex paysage:max-w-none paysage:justify-around paysage:gap-x-1 paysage:py-0.5">
         {navItems.map((item) => (
           <li key={item.path} className={cn('nav-case relative min-w-0 paysage:flex-1', location.pathname.startsWith(item.path) && 'actif')}>
             <NavButton item={item} location={location} navigate={navigate} serre={lignes > 2} />
@@ -116,8 +116,8 @@ function MenuAdmin({ mod, navigate, onModifier }: { mod: Module; navigate: Retur
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label={`Menu de la carte ${mod.title}`}
-          className="absolute right-0 top-0 z-10 grid h-5 w-5 place-items-center rounded-full border border-[#d9c3a0] bg-white/90 text-[#5b3a1e] shadow-sm paysage:h-4 paysage:w-4">
-          <MoreVertical className="h-3 w-3" />
+          className="absolute right-[3px] top-[3px] z-10 grid h-4 w-4 place-items-center rounded-full border border-[#d9a441] bg-white text-[#5b3a1e] shadow-sm paysage:right-px paysage:top-px">
+          <MoreVertical className="h-2.5 w-2.5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="w-52">
@@ -153,14 +153,14 @@ const NavButton = ({ item, location, navigate, serre }: NavButtonProps) => {
       aria-current={isActive ? 'page' : undefined}
       title={item.label}
       className={cn(
-        'group flex w-full flex-col items-center justify-center gap-0.5 overflow-hidden rounded-[22px] transition-transform duration-200 active:scale-90 [-webkit-tap-highlight-color:transparent]',
+        'nav-bouton group flex w-full flex-col items-center justify-center gap-px overflow-hidden rounded-2xl px-0.5 transition-transform duration-200 active:scale-90 [-webkit-tap-highlight-color:transparent]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b5651d] dark:focus-visible:ring-[#ffd8a3]',
-        serre ? 'h-[50px]' : 'h-[58px]',
+        serre ? 'h-[56px]' : 'h-[64px]',
         'paysage:h-11',
         isActive && 'nav-pilule',
       )}
     >
-      <span className={cn('grid place-items-center transition-transform duration-200 group-hover:scale-110', serre ? 'h-6' : 'h-7', 'paysage:h-7')}>
+      <span className={cn('grid shrink-0 place-items-center transition-transform duration-200 group-hover:scale-110', serre ? 'h-6' : 'h-7', 'paysage:h-7')}>
         {item.imageUrl ? (
           <img src={item.imageUrl} alt="" className="h-6 w-6 rounded-lg object-cover" />
         ) : emoji ? (
@@ -169,24 +169,52 @@ const NavButton = ({ item, location, navigate, serre }: NavButtonProps) => {
           <Icon className="h-5 w-5" />
         )}
       </span>
-      {/* Nom long en plusieurs mots (« Grammaire & Conjugaison ») : sur 2 lignes, mots entiers ; sinon une ligne qui rétrécit */}
-      {item.label.length > 13 && item.label.includes(' ') ? (
-        <span className={cn('block max-w-full px-0.5 text-center text-[9.5px] leading-[1.05] [hyphens:none] paysage:hidden', isActive ? 'font-extrabold' : 'font-bold')}>
-          {item.label}
-        </span>
-      ) : (
-        <FitText
-          className={cn(
-            'max-w-full px-0.5 text-[10px] leading-tight paysage:hidden',
-            isActive ? 'font-extrabold' : 'font-bold',
-          )}
-        >
-          {item.label}
-        </FitText>
-      )}
+      {/* 03/12 (Nadia) : titres le plus gros possible ; jamais coupés au milieu d'un mot ni tronqués ;
+          les noms longs (« Grammaire & Conjugaison ») sur 2 lignes, mots entiers */}
+      <TitreCase texte={item.label} actif={isActive} base={serre ? 11.5 : 12.5} />
     </button>
   );
 };
+
+/**
+ * 🔤 Titre d'une case du menu du bas (03/12, Nadia : « agrandir les titres au maximum pour qu'on les lise bien »).
+ * Part d'une grande taille et la réduit par petits pas tant que : un mot dépasse de la case (jamais de mot coupé),
+ * ou le titre prend plus de 2 lignes. Les retours à la ligne se font seulement aux espaces.
+ */
+const LIGNES_MAX = 2;
+const HAUTEUR_LIGNE = 1.08;
+function TitreCase({ texte, actif, base }: { texte: string; actif: boolean; base: number }) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ajuster = () => {
+      if (!el.clientWidth) return; // caché (téléphone couché) : rien à mesurer
+      let taille = base;
+      el.style.fontSize = `${taille}px`;
+      let garde = 0;
+      while (garde < 40 && taille > 7 && (el.scrollWidth > el.clientWidth + 0.5 || el.scrollHeight > taille * HAUTEUR_LIGNE * LIGNES_MAX + 1.5)) {
+        taille -= 0.25;
+        el.style.fontSize = `${taille}px`;
+        garde++;
+      }
+    };
+    ajuster();
+    let largeur = el.clientWidth;
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== largeur) { largeur = el.clientWidth; ajuster(); } });
+    ro.observe(el);
+    // Les polices arrivent parfois après le 1er affichage : on remesure une fois prêtes
+    document.fonts?.ready.then(ajuster).catch(() => {});
+    return () => ro.disconnect();
+  }, [texte, base]);
+  return (
+    <span ref={ref}
+      className={cn('nav-titre block w-full overflow-hidden text-center [hyphens:none] [overflow-wrap:normal] [word-break:normal] paysage:hidden', actif ? 'font-extrabold' : 'font-bold')}
+      style={{ fontSize: base, lineHeight: HAUTEUR_LIGNE }}>
+      {texte}
+    </span>
+  );
+}
 
 BottomNav.displayName = 'BottomNav';
 

@@ -46,6 +46,8 @@ export function MaJournee() {
     { n: c.invocations, texte: `🤲 ${c.invocations} invocation${c.invocations > 1 ? 's' : ''} à valider`, aller: () => navigate('/admin?section=invocations-validations') },
     { n: c.alphabet, texte: `🔤 ${c.alphabet} lettre${c.alphabet > 1 ? 's' : ''} de l'Alphabet à valider`, aller: () => navigate('/alphabet') },
     { n: c.homework, texte: `📚 ${c.homework} devoir${c.homework > 1 ? 's' : ''} rendu${c.homework > 1 ? 's' : ''} à corriger`, aller: () => navigate('/?open=todo&cahier=1') },
+    // 📝 2026-12-03 : les devoirs libres rendus ont leur propre écran (bouclier › Corrections › Devoirs libres)
+    { n: c.devoirsLibres, texte: `📝 ${c.devoirsLibres} devoir${c.devoirsLibres > 1 ? 's' : ''} libre${c.devoirsLibres > 1 ? 's' : ''} rendu${c.devoirsLibres > 1 ? 's' : ''} à corriger`, aller: () => navigate('/?admin=devoirs-libres') },
     { n: extra?.sansDevoirs ?? 0, texte: `📭 ${extra?.sansDevoirs ?? 0} élève${(extra?.sansDevoirs ?? 0) > 1 ? 's' : ''} sans devoirs cette semaine`, aller: () => navigate('/?open=todo&cahier=1') },
     { n: unreadCount, texte: `✉️ ${unreadCount} message${unreadCount > 1 ? 's' : ''} pas encore lu${unreadCount > 1 ? 's' : ''}`, aller: () => navigate('/?open=messages') },
     { n: extra?.absences ?? 0, texte: `🙋 ${extra?.absences ?? 0} absence${(extra?.absences ?? 0) > 1 ? 's' : ''} signalée${(extra?.absences ?? 0) > 1 ? 's' : ''} aujourd'hui`, aller: () => document.getElementById('absences-signalees')?.scrollIntoView({ behavior: 'smooth', block: 'center' }) },

@@ -6,6 +6,7 @@ import { sonHarpeEtoiles } from '@/lib/sonSaison';
 import { COMPAGNONS, compagnonSvg } from './dessinsRamadan';
 import { OBJETS_SAISON, objetSvg, type ObjetSaison } from './dessinsPromeneurs';
 import { FeuArtificeDore, type ThemeFeu } from './FeuArtificeDore';
+import { useSansJeux } from '@/hooks/useSansJeux';
 
 /**
  * 🧞 Le tapis volant se promène dans TOUTE l'appli pendant la saison Ramadan.
@@ -67,8 +68,10 @@ export function TapisPromeneur() {
     const d = OBJETS_SAISON[o.objet];
     return { cle: o.objet, svg: objetSvg(o.objet, `pr${o.objet}`), vb: d.vb, larg: d.larg, haut: d.haut, mode: o.mode, son: o.son, theme: saison, label: o.label, classe: `objet-promeneur objet-${o.objet}` };
   }, [saison]);
+  // 🎓 03/12 (Nadia) : 16 ans et plus = plus aucun jeu → pas d'objet qui se promène (tapis, bonhomme, feuille, soleil, oiseau)
+  const sansJeux = useSansJeux();
   // Seulement sur l'accueil (2026-11-26) : sa place reste gardée (`etats`) et il revient en entrant par un côté
-  if (!saison || !config || !bouge || pathname !== '/') return null;
+  if (!saison || !config || !bouge || pathname !== '/' || sansJeux) return null;
   const reglage = saison === 'ramadan' ? r.ramadan.tapisPromeneur : r[saison].promeneur;
   if (reglage === false) return null;
   const son = saison === 'ramadan' ? r.ramadan.son : r[saison].son;

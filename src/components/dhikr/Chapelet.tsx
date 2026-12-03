@@ -70,14 +70,17 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
         {/* Le disque crème du compteur, au centre */}
         <circle cx="150" cy="150" r={c.parTour > 1 ? R - r - 12 : 70} fill={`url(#${uid}-centre)`} stroke="#e8c98a" strokeWidth="1.5" />
         {perles.map((p) => {
-          const aCompter = !c.fini && p.i === c.position;
+          // 03/12 (Nadia) : un dhikr à dire UNE seule fois = une perle BLANCHE qui devient dorée une fois dit
+          const unique = c.parTour === 1;
+          const aCompter = !unique && !c.fini && p.i === c.position;
           const passee = c.fini || p.i < c.position;
           const inutile = p.i >= c.utiles;
           return (
             <g key={p.i} transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`} opacity={inutile ? 0.28 : 1}>
               {aCompter && <circle r={r + 12} fill={`url(#${uid}-halo)`} className={anime ? 'dhk-halo' : undefined} />}
               <g filter={`url(#${uid}-ombre)`} className={aCompter && anime ? 'dhk-perle-active' : undefined}>
-                {aCompter ? <Perle uid={`${uid}or`} style="dore" r={r + 2} n={p.i} />
+                {unique ? (c.fini ? <Perle uid={`${uid}or`} style="dore" r={r + 2} n={p.i} /> : <Perle uid={uid} style="nacre" r={r} n={p.i} />)
+                  : aCompter ? <Perle uid={`${uid}or`} style="dore" r={r + 2} n={p.i} />
                   : estPerleRepere(p.i, c.parTour) ? <Perle uid={`${uid}or`} style="dore" r={r + 1} n={p.i} />
                   : <Perle uid={uid} style={style} r={r} n={p.i} />}
               </g>

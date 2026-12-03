@@ -97,8 +97,10 @@ const AppLayout = ({
           <SilentBoundary name="Numéro de téléphone"><NumeroPremiereConnexion /></SilentBoundary>
           <ComebackCelebration />
         </div>
-        {/* ⬅️ « ← Retour » en haut à gauche de chaque page (sauf l'accueil), règle commune du 2026-11-05 */}
-        <div className="px-4"><BoutonRetour /></div>
+        {/* ⬅️ « ← Retour » en haut à gauche de chaque page (sauf l'accueil), règle commune du 2026-11-05.
+            03/12 (Nadia) : FIXE quand on défile (collé sous l'en-tête) → il doit rester un enfant DIRECT de <main> pour suivre toute la page.
+            Pastille « Cours en direct » affichée : le bouton se colle sous elle (44 px de plus) pour ne jamais être caché. */}
+        <BoutonRetour decalage={placeZoom ? 44 : 0} />
         {/* Filet par page : si une page plante, l'en-tête et le menu du bas restent utilisables */}
         <ErrorBoundary scope="page">{children}</ErrorBoundary>
       </main>

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import type { ReglagesSaisons } from '@/lib/saisons';
 import { lundiDeLaSemaine } from '@/lib/saisons';
 import { usePaysage } from '@/hooks/usePaysage';
+import { useSansJeux } from '@/hooks/useSansJeux';
 import { PAPILLON_VB, grandPapillonSvg } from './dessinsCachettes';
 import { EVT_VALIDATION, preparerSon, sonPlop, sonTintement } from '@/lib/sonSaison';
 import {
@@ -165,6 +166,13 @@ function dessinerGoutte(ctx: CanvasRenderingContext2D, g: Goutte) {
 export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; r: ReglagesSaisons; soir: boolean; matin: boolean; userId: string | null }) {
   const c = r[saison];
   const ete = saison === 'ete';
+  // 🎓 03/12 (Nadia) : 16 ans et plus = plus aucun jeu. On garde ce qui vole et tombe (qu'on ne peut plus attraper,
+  // 3/4 derrière les cartes, 1/4 devant) et le grand décor de droite ; plus de bande du bas (animal, tas, château, tortue),
+  // plus d'oiseau ni de mot du jour, plus de grand papillon du cache-cache, plus de fleurs/reflets qui poussent après 1 min.
+  const sansJeux = useSansJeux();
+  const bas = c.bas && !sansJeux;
+  const motDuJour = c.motDuJour && !sansJeux;
+  const reposCoins = c.repos && !sansJeux;
   const reduit = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const calme = reduit && !r.animerToujours;
   const soleil = useMemo(() => (ete ? soleilEte() : soleilPrintemps()), [ete]);
@@ -210,14 +218,14 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
   // Idée 2 (2026-11-04) : 1 minute sans toucher → petites fleurs qui poussent dans les coins (printemps) / reflets de soleil (été) ; un toucher les efface
   const [aurepos, setAuRepos] = useState(false);
   useEffect(() => {
-    if (!c.repos || calme) return;
+    if (!reposCoins || calme) return;
     let t = 0;
     const reveil = () => { setAuRepos(false); clearTimeout(t); t = window.setTimeout(() => setAuRepos(true), 60_000); };
     const evts = ['pointerdown', 'scroll', 'keydown'] as const;
     evts.forEach((e) => window.addEventListener(e, reveil, { passive: true }));
     reveil();
     return () => { clearTimeout(t); evts.forEach((e) => window.removeEventListener(e, reveil)); };
-  }, [c.repos, calme]);
+  }, [reposCoins, calme]);
 
   // Idée 4 : une coccinelle se promène sur le bord du haut d'une carte, de temps en temps (printemps)
   useEffect(() => {
@@ -256,7 +264,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
   // Mot du jour (oiseau au printemps, tortue en été) : une fois par jour, puis en le touchant
   const montrerMot = () => { const jour = Math.floor(Date.now() / 86_400_000); setMot(MOTS[saison][jour % MOTS[saison].length]); };
   useEffect(() => {
-    if (!c.motDuJour) return;
+    if (!motDuJour) return;
     const cle = `dinislam_${saison}_mot_${userId ?? 'invite'}`, auj = new Date().toDateString();
     let deja: string | null = null;
     try { deja = localStorage.getItem(cle); } catch { /* */ }
@@ -264,7 +272,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
     const liste = MOTS[saison], jour = Math.floor(Date.now() / 86_400_000);
     const t = window.setTimeout(() => { setMot(liste[jour % liste.length]); try { localStorage.setItem(cle, auj); } catch { /* */ } }, 6000);
     return () => clearTimeout(t);
-  }, [c.motDuJour, saison, userId]);
+  }, [motDuJour, saison, userId]);
   useEffect(() => { if (!mot) return; const t = window.setTimeout(() => setMot(null), 10_000); return () => clearTimeout(t); }, [mot]);
 
   // Canevas : papillons, abeilles, feuilles, pétales / bulles, mouettes ; lucioles le soir ; pluie de validation ; éclats
@@ -283,7 +291,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
     taille(); window.addEventListener('resize', taille);
     const vitesse = [0, 0.55, 0.75, 1, 1.3, 1.6][r.vitesse] ?? 1;
     const nouveau = (k: Kind, depart: boolean): Volant => {
-      const devant = c.devantDerriere && k !== 'mouette' && Math.random() < (k === 'bulle' ? 0.5 : 0.45);
+      const devant = c.devantDerriere && k !== 'mouette' && Math.random() < (sansJeux ? 0.25 : k === 'bulle' ? 0.5 : 0.45);
       const z = devant ? 0.8 + Math.random() * 0.4 : 0.35 + Math.random() * 0.35;
       const [c1, c2] = k === 'feuille' ? [VERTS[Math.floor(Math.random() * VERTS.length)], ''] : k === 'petale' ? [PETALES[Math.floor(Math.random() * PETALES.length)], ''] : AILES[Math.floor(Math.random() * AILES.length)];
       const y = k === 'bulle' ? (depart ? Math.random() * LH : LH + 20 + Math.random() * 40)
@@ -291,7 +299,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
           : k === 'mouette' ? 30 + Math.random() * LH * 0.25 : Math.random() * LH * 0.8;
       return {
         k, devant, z, x: Math.random() * LW, y, ang: Math.random() * Math.PI * 2, ph: Math.random() * 6.3, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 1.6, c1, c2,
-        rare: devant && c.rare && (k === 'papillon' || k === 'bulle') && Math.random() < 0.04, fuite: 0, xAff: 0, yAff: 0, r: 0,
+        rare: devant && c.rare && !sansJeux && (k === 'papillon' || k === 'bulle') && Math.random() < 0.04, fuite: 0, xAff: 0, yAff: 0, r: 0,
       };
     };
     const base = Math.max(6, Math.min(40, r.quantite));
@@ -390,7 +398,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
     // Toucher : papillon / abeille qui s'envole en paillettes, feuille qui éclate, bulle qui fait plop (la carte dessous ne s'ouvre pas)
     let bloquerClic = false;
     const toucher = (ev: PointerEvent) => {
-      if (!c.attraper) return;
+      if (!c.attraper || sansJeux) return;
       let cible = -1, meil = 1e9;
       volants.forEach((v, i) => { if (!v.devant || v.fuite > 0 || v.k === 'mouette') return; const d = Math.hypot(v.xAff - ev.clientX, v.yAff - ev.clientY); if (d < v.r + 14 && d < meil) { meil = d; cible = i; } });
       if (cible < 0) return;
@@ -417,12 +425,12 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
       window.removeEventListener('pointerdown', toucher, { capture: true });
       window.removeEventListener('click', clic, { capture: true });
     };
-  }, [c, calme, ete, r.quantite, r.vitesse, soir]);
+  }, [c, calme, ete, r.quantite, r.vitesse, soir, sansJeux]);
 
   // L'animal : lapin / escargot / biche / crabe marchent et plongent dans le tas ; le dauphin saute hors de l'eau
   useEffect(() => {
     const el = animalRef.current;
-    if (!c.bas || !c.animal || calme || !el) return;
+    if (!bas || !c.animal || calme || !el) return;
     const jaillir = (x: number, y: number, k: number, couleurs: string[], haut = 1) => {
       for (let i = 0; i < Math.round(30 * k); i++) {
         const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = (60 + Math.random() * 110) * haut;
@@ -486,7 +494,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
     document.addEventListener('visibilitychange', demarrer);
     demarrer();
     return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', demarrer); };
-  }, [c.bas, c.animal, c.plongeon, calme, animal, ete, HB, kb]);
+  }, [bas, c.animal, c.plongeon, calme, animal, ete, HB, kb]);
 
   // Lundi = 1 … dimanche = 7 : une étape de plus chaque jour
   const etapeChateau = ((new Date().getDay() + 6) % 7) + 1;
@@ -531,7 +539,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
             </div>
           )}
           {soir && <div aria-hidden className="fixed inset-0 z-[26] pe-voile-soir" />}
-          {c.bas && (
+          {bas && (
             <>
               <svg aria-hidden width={W} height={HB * kb} viewBox={`0 0 ${WV} ${HB}`} className="fixed bottom-0 left-0 z-[27] au-dessus-menu" style={{ marginBottom: 'var(--menu-bas, env(safe-area-inset-bottom, 0px))' }}
                 dangerouslySetInnerHTML={{ __html: bande.fond }} />
@@ -550,7 +558,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
               )}
               <svg ref={tasRef} aria-hidden width={W} height={HB * kb} viewBox={`0 0 ${WV} ${HB}`} className="fixed bottom-0 left-0 z-[30] overflow-visible au-dessus-menu"
                 style={{ marginBottom: 'var(--menu-bas, env(safe-area-inset-bottom, 0px))', transformOrigin: `${tasX * kb}px ${HB * kb}px` }} dangerouslySetInnerHTML={{ __html: bande.tas }} />
-              {ete && c.motDuJour && (
+              {ete && motDuJour && (
                 <button type="button" aria-label="La tortue : touche-la pour voir le mot de l'été" onClick={montrerMot} className="pe-tortue pointer-events-auto fixed bottom-1 left-1.5 z-[31] w-12 au-dessus-menu">
                   <svg viewBox="0 0 40 34" aria-hidden dangerouslySetInnerHTML={{ __html: TORTUE_SVG }} />
                 </button>
@@ -561,18 +569,18 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
             <div className="fixed bottom-0 z-[32] transition-opacity duration-500 au-dessus-menu" style={{ right: 'max(-8px, env(safe-area-inset-right, 0px))', width: ete ? (kb < 1 ? 'min(21vw, 83px)' : 'min(42vw, 165px)') : (kb < 1 ? 'min(18vw, 70px)' : 'min(36vw, 140px)'), marginBottom: 'var(--menu-bas, env(safe-area-inset-bottom, 0px))', opacity: defile ? 0.3 : 1 }}>
               <svg aria-hidden data-cachette={ete ? 'Les palmiers' : 'Le grand arbre'} data-cachette-bord="0.12" data-cachette-place="0.3" viewBox={ete ? '0 0 200 220' : '0 0 200 240'} className="block w-full" dangerouslySetInnerHTML={{ __html: decor }} />
               {/* 🦋 2026-11-26 : grand papillon posé sur l'arbre en fleurs = une cachette du cache-cache (printemps, si le jeu est allumé) */}
-              {!ete && r.jeux.cacheCache && (
+              {!ete && r.jeux.cacheCache && !sansJeux && (
                 <svg aria-hidden data-cachette="Le grand papillon" data-cachette-bord="0.08" data-cachette-place="0.5" viewBox={PAPILLON_VB}
                   className="grand-papillon pointer-events-none absolute overflow-visible" style={{ left: '56%', top: '6%', width: '36%' }} dangerouslySetInnerHTML={{ __html: papillon }} />
               )}
-              {!ete && c.motDuJour && (
+              {!ete && motDuJour && (
                 <button type="button" aria-label="L'oiseau : touche-le pour voir le mot du printemps" onClick={montrerMot} className="pe-oiseau pointer-events-auto absolute" style={{ left: '22%', top: '40%', width: '24%' }}>
                   <svg viewBox="0 0 40 34" aria-hidden dangerouslySetInnerHTML={{ __html: OISEAU_SVG }} />
                 </button>
               )}
             </div>
           )}
-          {bulle && (
+          {bulle && bas && (
             <div className="pointer-events-auto fixed bottom-16 left-2 z-[60] w-56 rounded-2xl border-2 border-[#b9dc8a] bg-white p-2.5 text-xs text-[#2f5a1a] shadow-[0_10px_24px_-10px_rgba(40,90,30,.45)] au-dessus-menu">
               <b className="block text-sm">{emojiAnimal[animal]} Je me repose ?</b>
               Je reste tranquille jusqu'à ta prochaine connexion.
@@ -582,7 +590,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
               </div>
             </div>
           )}
-          {mot && (
+          {mot && motDuJour && (
             <div role="status" className="hiver-bulle-in pointer-events-auto fixed bottom-24 z-[60] min-w-[160px] rounded-2xl border-2 border-[#b9dc8a] bg-white py-2 pl-2.5 pr-8 text-[#2f5a1a] shadow-[0_10px_24px_-10px_rgba(40,90,30,.45)] au-dessus-menu"
               style={ete ? { left: 6 } : { right: 12 }}>
               <small className="block text-[10px] font-bold text-[#5d7a48]">{ete ? '☀️ Mot de l’été du jour' : '🌸 Mot du printemps du jour'}</small>
@@ -592,7 +600,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
                 className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-xs font-extrabold text-white">✕</button>
             </div>
           )}
-          {c.repos && !calme && (
+          {reposCoins && !calme && (
             <div aria-hidden className={`fixed inset-0 z-[45] ${ete ? 'pe-reflets' : 'pe-coins'} ${aurepos ? 'pousse' : ''}`}>
               {ete
                 ? [[8, 14], [78, 9], [60, 28], [18, 52]].map(([l, t], i) => <span key={i} className="pe-reflet" style={{ left: `${l}%`, top: `${t}%`, animationDelay: `${-i * 0.7}s` }} />)
@@ -603,7 +611,7 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
         </div>,
         document.body,
       )}
-      {c.volants && c.attraper && c.messageSemaine && !calme && <MessageSemaine saison={saison} userId={userId} />}
+      {c.volants && c.attraper && c.messageSemaine && !calme && !sansJeux && <MessageSemaine saison={saison} userId={userId} />}
     </>
   );
 }

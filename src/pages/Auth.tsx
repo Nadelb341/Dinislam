@@ -13,6 +13,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Loader2, Mail, Lock, User, Star, Moon, CalendarIcon, Eye, EyeOff, ChevronDown, X } from 'lucide-react';
 
 const STORAGE_KEY = 'dinislam_saved_accounts';
@@ -66,6 +70,8 @@ const Auth = () => {
   const [savedAccounts, setSavedAccounts] = useState<SavedAccount[]>([]);
   const [rememberMe, setRememberMe] = useState(false);
   const [showAccountDropdown, setShowAccountDropdown] = useState(false);
+  // 🗑️ 03/12 (Nadia) : « Oublier ce compte » (✕) demande une confirmation avant de retirer le compte de la liste
+  const [compteAOublier, setCompteAOublier] = useState<string | null>(null);
 
   // Form states
   const [loginEmail, setLoginEmail] = useState('');
@@ -257,6 +263,10 @@ const Auth = () => {
 
   const handleRemoveSavedAccount = (email: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    setCompteAOublier(email);
+  };
+
+  const oublierCompte = (email: string) => {
     removeAccount(email);
     const updated = getSavedAccounts();
     setSavedAccounts(updated);
@@ -643,6 +653,26 @@ const Auth = () => {
           </CardContent>
         </Card>
       )}
+
+      <AlertDialog open={!!compteAOublier} onOpenChange={(o) => { if (!o) setCompteAOublier(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Oublier ce compte sur cet appareil ?</AlertDialogTitle>
+            <AlertDialogDescription className="[overflow-wrap:anywhere]">
+              {compteAOublier} ne sera plus proposé ici. Le compte lui-même n'est pas supprimé : on pourra toujours s'y connecter avec son e-mail et son mot de passe.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { const email = compteAOublier; setCompteAOublier(null); if (email) oublierCompte(email); }}
+            >
+              Oublier
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Footer decoration */}
       <p className="mt-8 text-primary-foreground/50 text-sm font-arabic text-xl">

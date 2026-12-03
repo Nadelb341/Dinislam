@@ -42,6 +42,21 @@ serve(async (req) => {
       .single();
     const isAdmin = !!roleData;
 
+    // 👨‍👩‍👧 03/12 (Nadia) : un parent relié ET confirmé (parent_links.confirme) voit le prénom de SES enfants ;
+    // les autres élèves restent anonymes (« Élève »)
+    const { data: liens } = await supabaseAdmin
+      .from('parent_links')
+      .select('child_id')
+      .eq('parent_id', caller.id)
+      .eq('confirme', true);
+    const enfantsIds = new Set<string>((liens || []).map((l: { child_id: string }) => l.child_id));
+    const nomVisible = (uid: string, nom: string | null | undefined) => {
+      if (isAdmin) return nom || 'Élève';
+      if (uid === caller.id) return 'Moi';
+      if (enfantsIds.has(uid)) return nom || 'Mon enfant';
+      return 'Élève';
+    };
+
     // Classement global depuis profiles (bypass RLS grâce à service_role)
     const { data: profilesData, error: profilesError } = await supabaseAdmin
       .from('profiles')
@@ -55,12 +70,11 @@ serve(async (req) => {
 
     // Anonymisation côté serveur : les vrais noms ne sortent jamais pour les élèves
     const classement = profiles.map((p) => ({
-      user_id: p.user_id === caller.id ? caller.id : null,
-      display_name: isAdmin
-        ? (p.full_name || 'Élève')
-        : (p.user_id === caller.id ? 'Moi' : 'Élève'),
+      user_id: p.user_id === caller.id || enfantsIds.has(p.user_id) ? p.user_id : null,
+      display_name: nomVisible(p.user_id, p.full_name),
       total: p.points ?? 0,
       is_me: p.user_id === caller.id,
+      is_my_child: enfantsIds.has(p.user_id),
     }));
 
     // Groupes
@@ -74,7 +88,7 @@ serve(async (req) => {
     const myMembership = (membres || []).find((m: { user_id: string }) => m.user_id === caller.id);
     const myGroupId = myMembership?.group_id || null;
 
-    const groupMembers: { user_id: string | null; display_name: string; total: number; is_me: boolean }[] = [];
+    const groupMembers: { user_id: string | null; display_name: string; total: number; is_me: boolean; is_my_child: boolean; group_id: string; group_name: string; group_color: string | null }[] = [];
     for (const groupe of (groupes || [])) {
       const membreIds = (membres || [])
         .filter((m: { group_id: string }) => m.group_id === groupe.id)
@@ -82,12 +96,11 @@ serve(async (req) => {
       for (const uid of membreIds) {
         const profile = profiles.find((p) => p.user_id === uid);
         groupMembers.push({
-          user_id: uid === caller.id ? caller.id : null,
-          display_name: isAdmin
-            ? (profile?.full_name || 'Élève')
-            : (uid === caller.id ? 'Moi' : 'Élève'),
+          user_id: uid === caller.id || enfantsIds.has(uid) ? uid : null,
+          display_name: nomVisible(uid, profile?.full_name),
           total: profile?.points ?? 0,
           is_me: uid === caller.id,
+          is_my_child: enfantsIds.has(uid),
           group_id: groupe.id,
           group_name: groupe.name,
           group_color: groupe.color,

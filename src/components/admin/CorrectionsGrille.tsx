@@ -11,7 +11,10 @@ import { MODULE_EMOJI_FALLBACK } from '@/lib/emojiCartes';
  * Cartes où les élèves n'envoient encore rien à valider (Ramadan, Prière…) : tuile présente, l'écran le dit.
  */
 export type CompteursCorrections = {
-  homework: number; alphabet: number; nourania: number; nouraniaLignes: number; recitations: number;
+  homework: number;
+  /** 📝 Rendus des devoirs libres à corriger (2026-12-03) — comptés à part, jamais dans `homework` */
+  devoirsLibres: number;
+  alphabet: number; nourania: number; nouraniaLignes: number; recitations: number;
   sourates: number; invocations: number; allahNames: number;
 };
 export type TuileCorrection = { id: string; label: string; emoji: string; section: string; compte: number; chemin?: string };
@@ -33,7 +36,7 @@ const CARTES_SECOURS = [
 const CLE_ORDRE = 'dinislam_corrections_ordre';
 
 export const totalCorrections = (c: CompteursCorrections) =>
-  c.homework + c.alphabet + c.nourania + c.nouraniaLignes + c.recitations + c.sourates + c.invocations + c.allahNames;
+  c.homework + c.devoirsLibres + c.alphabet + c.nourania + c.nouraniaLignes + c.recitations + c.sourates + c.invocations + c.allahNames;
 
 export function useTuilesCorrections(c: CompteursCorrections): TuileCorrection[] {
   const { data: cartes } = useQuery({
@@ -44,6 +47,8 @@ export function useTuilesCorrections(c: CompteursCorrections): TuileCorrection[]
   const liste = (cartes?.length ? cartes : CARTES_SECOURS) as { id?: string; title: string; builtin_path: string | null }[];
   return [
     { id: 'devoirs', label: 'Devoirs', emoji: '📚', section: 'cahier-texte', compte: c.homework },
+    // 📝 2026-12-03 (Nadia : « Mustapha a envoyé ses devoirs libres, je ne les vois nulle part ») : écran de correction à part
+    { id: 'devoirs-libres', label: 'Devoirs libres', emoji: '📝', section: 'devoirs-libres', compte: c.devoirsLibres },
     ...liste.map((m) => {
       const slug = (m.builtin_path || '').replace(/^\//, '') || m.id || m.title;
       const ecran = m.builtin_path ? ECRANS[m.builtin_path] : undefined;

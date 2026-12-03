@@ -16,25 +16,24 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { useParentLock } from '@/hooks/useParentLock';
 import { BoutonEntete } from '@/components/layout/IconeEntete';
 import ParentGateDialog from '@/components/settings/ParentGateDialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { supabase } from '@/integrations/supabase/client';
+import { moveToTrash } from '@/lib/trash';
+import { type CompteEnregistre, lireComptesEnregistres, ecrireComptesEnregistres } from '@/lib/comptesEnregistres';
 
-const STORAGE_KEY = 'dini_saved_accounts';
-
-interface SavedAccount {
-  email: string;
-}
-
-const getSavedAccounts = (): SavedAccount[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-};
-
-const setSavedAccounts = (accounts: SavedAccount[]) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
-};
+// 03/12 (Nadia) : la liste des comptes vit dans src/lib/comptesEnregistres.ts (aussi lue par la corbeille)
+type SavedAccount = CompteEnregistre;
+const getSavedAccounts = lireComptesEnregistres;
+const setSavedAccounts = ecrireComptesEnregistres;
 
 const AccountSwitcher = () => {
   const { user, signIn, signOut } = useAuth();
@@ -49,20 +48,35 @@ const AccountSwitcher = () => {
   const [switchEmail, setSwitchEmail] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  // 🗑️ 03/12 (Nadia) : retirer un compte de la liste demande TOUJOURS une confirmation, puis il va dans la corbeille
+  const [aRetirer, setARetirer] = useState<SavedAccount | null>(null);
+  const [retraitEnCours, setRetraitEnCours] = useState(false);
+  // 👤 03/12 (Nadia) : nom de l'élève (prénom + nom du profil) affiché au-dessus de l'e-mail.
+  // On ne peut lire que SON propre profil : le nom de chaque compte est retenu sur l'appareil quand il est connecté.
+  const [monNom, setMonNom] = useState<string | null>(null);
+  const userId = user?.id;
+  const nomMeta = typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : null;
+  useEffect(() => {
+    if (!userId) { setMonNom(null); return; }
+    let annule = false;
+    setMonNom(nomMeta);
+    supabase.from('profiles').select('full_name').eq('user_id', userId).maybeSingle()
+      .then(({ data }) => { if (!annule && data?.full_name?.trim()) setMonNom(data.full_name.trim()); }, () => {});
+    return () => { annule = true; };
+  }, [userId, nomMeta]);
 
   useEffect(() => {
-    if (open) {
-      const saved = getSavedAccounts();
-      // Auto-add current user if not already saved
-      if (user?.email && !saved.find((a) => a.email === user.email)) {
-        const updated = [...saved, { email: user.email }];
-        setSavedAccounts(updated);
-        setAccounts(updated);
-      } else {
-        setAccounts(saved);
-      }
-    }
-  }, [open, user?.email]);
+    // Le compte connecté est toujours dans la liste, avec son nom à jour (même si la fenêtre est fermée)
+    if (!user?.email) { if (open) setAccounts(getSavedAccounts()); return; }
+    const email = user.email.toLowerCase();
+    const saved = getSavedAccounts();
+    const present = saved.find((a) => a.email.toLowerCase() === email);
+    let updated = saved;
+    if (!present) updated = [...saved, { email: user.email, ...(monNom ? { nom: monNom } : {}) }];
+    else if (monNom && present.nom !== monNom) updated = saved.map((a) => (a === present ? { ...a, nom: monNom } : a));
+    if (updated !== saved) setSavedAccounts(updated);
+    if (open) setAccounts(updated);
+  }, [open, user?.email, monNom]);
 
   const handleAddAccount = () => {
     const email = newEmail.trim().toLowerCase();
@@ -78,11 +92,22 @@ const AccountSwitcher = () => {
     toast({ title: 'Compte ajouté à la liste' });
   };
 
-  const handleRemoveAccount = (email: string) => {
-    const updated = accounts.filter((a) => a.email !== email);
+  const handleRemoveAccount = async (compte: SavedAccount) => {
+    if (!user?.id) return;
+    setRetraitEnCours(true);
+    // Rien ne disparaît sans passer par la corbeille de Paramètres : copie d'abord, retrait ensuite
+    const ok = await moveToTrash(user.id, 'compte_enregistre', compte.email, compte.nom ? `${compte.nom} (${compte.email})` : compte.email, compte);
+    setRetraitEnCours(false);
+    setARetirer(null);
+    if (!ok) {
+      toast({ title: '📡 Nécessite Internet', description: 'Le compte n\'a pas été retiré de la liste. Réessaie quand Internet revient.', variant: 'destructive' });
+      return;
+    }
+    const updated = getSavedAccounts().filter((a) => a.email !== compte.email);
     setSavedAccounts(updated);
     setAccounts(updated);
     setSwitchEmail(null);
+    toast({ title: 'Compte retiré de la liste', description: 'Tu peux le remettre depuis la corbeille de Paramètres.' });
   };
 
   const handleSwitch = async () => {
@@ -152,9 +177,15 @@ const AccountSwitcher = () => {
             >
               <div className="flex items-center gap-2 min-w-0">
                 <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold text-primary shrink-0">
-                  {account.email.charAt(0).toUpperCase()}
+                  {(account.nom || account.email).charAt(0).toUpperCase()}
                 </div>
-                <span className="text-sm truncate">{account.email}</span>
+                {/* 👤 03/12 (Nadia) : le nom de l'élève, et juste en dessous son adresse e-mail */}
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
+                    {account.nom || <span className="font-normal italic text-muted-foreground">Nom connu après une 1ʳᵉ connexion</span>}
+                  </p>
+                  <p className="text-xs text-muted-foreground truncate">{account.email}</p>
+                </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {account.email === currentEmail && (
@@ -165,7 +196,8 @@ const AccountSwitcher = () => {
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7"
-                    onClick={(e) => { e.stopPropagation(); handleRemoveAccount(account.email); }}
+                    aria-label={`Retirer ${account.nom || account.email} de la liste`}
+                    onClick={(e) => { e.stopPropagation(); setARetirer(account); }}
                   >
                     <Trash2 className="h-3.5 w-3.5 text-destructive" />
                   </Button>
@@ -226,6 +258,27 @@ const AccountSwitcher = () => {
         )}
       </DialogContent>
     </Dialog>
+    <AlertDialog open={!!aRetirer} onOpenChange={(v) => { if (!v && !retraitEnCours) setARetirer(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Retirer ce compte de la liste ?</AlertDialogTitle>
+          <AlertDialogDescription className="[overflow-wrap:anywhere]">
+            {aRetirer?.nom ? `${aRetirer.nom} (${aRetirer.email})` : aRetirer?.email} ne sera plus proposé sur cet appareil.
+            Le compte lui-même n'est pas supprimé. Tu pourras le remettre depuis la corbeille de Paramètres.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={retraitEnCours}>Annuler</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={retraitEnCours}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            onClick={(e) => { e.preventDefault(); if (aRetirer) void handleRemoveAccount(aRetirer); }}
+          >
+            {retraitEnCours ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Retirer'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     </>
   );
 };

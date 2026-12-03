@@ -99,7 +99,7 @@ const Attendance = () => {
     const absent = myRecords.filter(r => r.status === 'absent').length;
     const late = myRecords.filter(r => r.status === 'late').length;
     const justified = myRecords.filter(r => r.status === 'justified').length;
-    return { present, absent, late, justified, total: myRecords.length };
+    return { present, absent, late, justified };
   }, [myRecords]);
 
   // Séances enregistrées (une date peut exister sans présence notée)
@@ -217,15 +217,7 @@ const Attendance = () => {
           </Card>
         </div>
 
-        {myStats.total > 0 && (
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-foreground font-medium">
-                🎉 Tu as été présent <span className="text-green-600 font-bold">{myStats.present}</span> fois sur <span className="font-bold">{myStats.total}</span> séances !
-              </p>
-            </CardContent>
-          </Card>
-        )}
+        {/* 03/12 (Nadia) : la phrase « 🎉 Tu as été présent X fois sur Y séances ! » est retirée (doublon des compteurs juste au-dessus) */}
 
         {/* Personal History */}
         {myRecords.length > 0 && (

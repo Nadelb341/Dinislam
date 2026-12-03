@@ -3,6 +3,7 @@ import { brouillonDe, enregistrerBrouillon, lireBrouillons } from "@/lib/devoirs
 import { loadDraft, saveDraft } from "@/hooks/useDraftRecovery";
 import { untypedDb } from "@/lib/untypedDb";
 import type { Json } from '@/integrations/supabase/types';
+import { remettreCompteEnregistre } from "@/lib/comptesEnregistres";
 
 export type TrashItemType =
   | "learning_module" | "module_content" | "prayer_card_content" | "sourate_content" | "alphabet_content"
@@ -15,7 +16,8 @@ export type TrashItemType =
   | "alphabet_particularite" | "alphabet_particularite_bloc" | "alphabet_petits_video" | "carte_image" | "zone_contenu" | "hadith_du_jour" | "prayer_card" | "alphabet_mot" | "alphabet_quiz_question" | "alphabet_commentaire" | "petits_fiche" | "petits_quiz" | "histoire_video" | "quiz_video"
   | "coran_vocabulaire" | "coran_vocabulaire_pdf" | "devoir_libre_piece"
   | "besoin_allah" | "besoin_allah_nom" | "allah_name_partie"
-  | "dhikr_item" | "dhikr_geste" | "dhikr_question";
+  | "dhikr_item" | "dhikr_geste" | "dhikr_question"
+  | "compte_enregistre" | "sourate_audio_complet";
 
 export interface TrashItem {
   id: string;
@@ -27,7 +29,7 @@ export interface TrashItem {
   deleted_at: string;
 }
 
-const TABLE_BY_TYPE: Record<Exclude<TrashItemType, "draft" | "alphabet_letter_audio" | "alphabet_line_model" | "admin_task_attachment" | "coran_note" | "devoir_piece_jointe" | "devoir_ligne" | "cahier_carte" | "nourania_lignes" | "invocation_texte" | "carte_image" | "coran_vocabulaire_pdf" | "devoir_libre_piece" | "allah_name_partie">, string> = {
+const TABLE_BY_TYPE: Record<Exclude<TrashItemType, "draft" | "alphabet_letter_audio" | "alphabet_line_model" | "admin_task_attachment" | "coran_note" | "devoir_piece_jointe" | "devoir_ligne" | "cahier_carte" | "nourania_lignes" | "invocation_texte" | "carte_image" | "coran_vocabulaire_pdf" | "devoir_libre_piece" | "allah_name_partie" | "compte_enregistre" | "sourate_audio_complet">, string> = {
   convocation_modele: "convocation_modeles",
   convocation_programmation: "convocation_programmations",
   carnet_message: "carnet_messages",
@@ -157,6 +159,30 @@ export async function restoreTrashItem(item: TrashItem): Promise<boolean> {
     const d = item.item_data as { key?: string; data?: unknown } | null;
     if (!d?.key) return false;
     saveDraft(d.key, d.data);
+    await supabase.from("trash_items").delete().eq("id", item.id);
+    return true;
+  }
+  // 👥 03/12 (Nadia) : compte retiré de « Changer de compte » → on le remet dans la liste de CET appareil
+  if (item.item_type === "compte_enregistre") {
+    const d = item.item_data as { email?: unknown; nom?: unknown } | null;
+    if (!d || typeof d.email !== "string" || !d.email) return false;
+    remettreCompteEnregistre({ email: d.email, ...(typeof d.nom === "string" && d.nom ? { nom: d.nom } : {}) });
+    await supabase.from("trash_items").delete().eq("id", item.id);
+    return true;
+  }
+  // 🎵 03/12 (Nadia) : audio complet d'une sourate retiré → on le remet ; celui en place (s'il y en a un autre) part à son tour dans la corbeille
+  if (item.item_type === "sourate_audio_complet") {
+    const d = item.item_data as { sourate_id?: string; audio_complet_url?: string; audio_complet_path?: string | null } | null;
+    if (!d?.sourate_id || !d.audio_complet_url) return false;
+    const { data: sourate } = await supabase.from("sourates").select("id, name_french, audio_complet_url, audio_complet_path").eq("id", d.sourate_id).maybeSingle();
+    if (!sourate) return false;
+    if (sourate.audio_complet_url && sourate.audio_complet_url !== d.audio_complet_url) {
+      const ok = await moveToTrash(item.user_id, "sourate_audio_complet", sourate.id, `Audio complet · ${sourate.name_french || "Sourate"}`,
+        { sourate_id: sourate.id, audio_complet_url: sourate.audio_complet_url, audio_complet_path: sourate.audio_complet_path });
+      if (!ok) return false;
+    }
+    const { error } = await supabase.from("sourates").update({ audio_complet_url: d.audio_complet_url, audio_complet_path: d.audio_complet_path ?? null }).eq("id", d.sourate_id);
+    if (error) return false;
     await supabase.from("trash_items").delete().eq("id", item.id);
     return true;
   }

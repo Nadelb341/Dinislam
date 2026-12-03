@@ -12,6 +12,10 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Plus, MoreVertical, Pencil, Trash2, Users, Search } from 'lucide-react';
@@ -248,6 +252,8 @@ const AdminStudentGroups = () => {
     onError: (error) => toast.error(`Erreur: ${errorMessage(error)}`),
   });
 
+  // 🗑️ 03/12 (Nadia) : supprimer un groupe demande TOUJOURS une confirmation (avant : suppression directe depuis le menu ⋮)
+  const [groupeASupprimer, setGroupeASupprimer] = useState<string | null>(null);
   const handleDeleteGroup = async (groupId: string) => {
     const group = groups.find(g => g.id === groupId);
     queryClient.setQueryData(['student-groups'], (old: StudentGroup[] | undefined) =>
@@ -357,7 +363,7 @@ const AdminStudentGroups = () => {
                 key={group.id}
                 group={group}
                 onEdit={openEdit}
-                onDelete={handleDeleteGroup}
+                onDelete={(id) => setGroupeASupprimer(id)}
                 dragProps={dragProps}
               />
             )}
@@ -518,6 +524,28 @@ const AdminStudentGroups = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!groupeASupprimer} onOpenChange={(o) => { if (!o) setGroupeASupprimer(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="[overflow-wrap:anywhere]">
+              Supprimer le groupe « {groups.find((g) => g.id === groupeASupprimer)?.name || 'Groupe'} » ?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Le groupe part dans la corbeille de Paramètres avec la liste de ses membres. Tu pourras le restaurer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => { const id = groupeASupprimer; setGroupeASupprimer(null); if (id) void handleDeleteGroup(id); }}
+            >
+              Supprimer
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import type { ReglagesSaisons } from '@/lib/saisons';
 import { lundiDeLaSemaine } from '@/lib/saisons';
 import { usePaysage } from '@/hooks/usePaysage';
+import { useSansJeux } from '@/hooks/useSansJeux';
 import { BONHOMME_VB, GRAND_BONHOMME_SVG } from './dessinsCachettes';
 import { EVT_VALIDATION, preparerSon, sonCristal } from '@/lib/sonSaison';
 import {
@@ -61,6 +62,12 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
   const h = r.hiver;
   // 2026-11-26 (Nadia : téléphone tourné) : en paysage peu haut, la bande du bas (neige, ours, cheminée…) est réduite de moitié
   const paysage = usePaysage();
+  // 🎓 03/12 (Nadia) : 16 ans et plus = plus aucun jeu. On garde la cheminée et les flocons (qu'on ne peut plus attraper,
+  // 3/4 derrière les cartes, 1/4 devant) ; plus de bande de neige en bas (ours, pingouin, bonhomme, lanternes, traces, tas),
+  // plus de vitre givrée à essuyer, plus de message « Attrape les flocons ! ».
+  const sansJeux = useSansJeux();
+  const neigeBas = h.neigeBas && !sansJeux;
+  const vitre = h.vitre && !sansJeux;
   const reduit = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const calme = reduit && !r.animerToujours;
   const chalet = useMemo(() => dessinerChalet(), []);
@@ -122,14 +129,14 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
 
   // 16 · Vitre givrée : 1 minute sans toucher l'écran → le givre envahit les bords ; un toucher l'essuie
   useEffect(() => {
-    if (!h.vitre || calme) return;
+    if (!vitre || calme) return;
     let t = 0;
     const reveil = () => { setGivree(false); clearTimeout(t); t = window.setTimeout(() => setGivree(true), ATTENTE_VITRE); };
     const evts = ['pointerdown', 'scroll', 'keydown'] as const;
     evts.forEach((e) => window.addEventListener(e, reveil, { passive: true }));
     reveil();
     return () => { clearTimeout(t); evts.forEach((e) => window.removeEventListener(e, reveil)); };
-  }, [h.vitre, calme]);
+  }, [vitre, calme]);
 
   // 18 · L'ours se réveille une fois par jour et montre un mot de l'hiver
   const montrerMot = () => {
@@ -137,14 +144,14 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
     setMot(MOTS_HIVER[jour % MOTS_HIVER.length]); setOursEveil(true);
   };
   useEffect(() => {
-    if (!h.ours || !h.motOurs) return;
+    if (!neigeBas || !h.ours || !h.motOurs) return;
     const cle = `dinislam_ours_mot_${userId ?? 'invite'}`, auj = new Date().toDateString();
     let deja: string | null = null;
     try { deja = localStorage.getItem(cle); } catch { /* */ }
     if (deja === auj) return;
     const t = window.setTimeout(() => { montrerMot(); try { localStorage.setItem(cle, auj); } catch { /* */ } }, 6000);
     return () => clearTimeout(t);
-  }, [h.ours, h.motOurs, userId]);
+  }, [neigeBas, h.ours, h.motOurs, userId]);
   useEffect(() => {
     if (!mot) return;
     const t = window.setTimeout(() => { setMot(null); setOursEveil(false); }, 10_000);
@@ -168,11 +175,15 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
     const vitesse = [0, 0.55, 0.75, 1, 1.3, 1.6][r.vitesse] ?? 1;
     const nouveau = (depart: boolean): Flocon => {
       const k = Math.random(); let devant: boolean, z: number;
-      if (k < 0.5) { devant = false; z = 0.2 + Math.random() * 0.3; }
+      if (sansJeux) {
+        // 16 ans et plus : environ 1 flocon sur 4 devant les cartes, 3 sur 4 derrière
+        devant = h.devantDerriere && k < 0.25;
+        z = devant ? 0.6 + Math.random() * 0.5 : 0.2 + Math.random() * 0.6;
+      } else if (k < 0.5) { devant = false; z = 0.2 + Math.random() * 0.3; }
       else if (k < 0.85) { devant = h.devantDerriere && Math.random() < 0.5; z = 0.5 + Math.random() * 0.3; }
       else { devant = h.devantDerriere; z = 0.85 + Math.random() * 0.4; }
       return {
-        rare: devant && h.floconDore && Math.random() < 0.03, z, devant,
+        rare: devant && h.floconDore && !sansJeux && Math.random() < 0.03, z, devant,
         x: Math.random() * W, y: depart ? Math.random() * H : -20 - Math.random() * 40, vx: -8 + Math.random() * 16,
         rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.8, bal: 6 + Math.random() * 14, fb: 0.4 + Math.random() * 0.8, ph: Math.random() * 6.3, xAff: 0, r: 0,
       };
@@ -255,6 +266,8 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
     // Toucher : un flocon de devant éclate (la carte dessous ne s'ouvre pas) ; sinon, toucher une carte fait tomber sa neige
     let bloquerClic = false;
     const toucher = (ev: PointerEvent) => {
+      // 16 ans et plus : on ne peut plus attraper les flocons (ni faire tomber la neige des cartes)
+      if (sansJeux) return;
       if (h.eclate) {
         let cible = -1, meil = 1e9;
         flocons.forEach((f, i) => { if (!f.devant) return; const d = Math.hypot(f.xAff - ev.clientX, f.y - ev.clientY); if (d < f.r + 12 && d < meil) { meil = d; cible = i; } });
@@ -291,12 +304,12 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
       window.removeEventListener('pointerdown', toucher, { capture: true });
       window.removeEventListener('click', clic, { capture: true });
     };
-  }, [h, calme, r.quantite, r.vitesse]);
+  }, [h, calme, r.quantite, r.vitesse, sansJeux]);
 
   // Le pingouin / bonhomme de neige : marche, pause, glissade (6), traces (3), plongeon dans le tas (14)
   useEffect(() => {
     const el = persoRef.current;
-    if (!h.neigeBas || !h.personnage || calme || !el) return;
+    if (!neigeBas || !h.personnage || calme || !el) return;
     const P = { x: 70, dir: 1, mode: 'marche' as 'marche' | 'pause' | 'glisse' | 'plonge', t: 0, pas: 0, pied: 0, cool: 6, eclate: 0 };
     const poudreuse = (x: number, k: number) => {
       const tas = tasRef.current; if (tas) { tas.classList.remove('hiver-tas-secoue'); requestAnimationFrame(() => tas.classList.add('hiver-tas-secoue')); }
@@ -352,7 +365,7 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
     document.addEventListener('visibilitychange', demarrer);
     demarrer();
     return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', demarrer); };
-  }, [h.neigeBas, h.personnage, h.traces, h.glissade, h.plongeon, calme, perso]);
+  }, [neigeBas, h.personnage, h.traces, h.glissade, h.plongeon, calme, perso]);
 
   const reposer = (oui: boolean) => {
     setBulle(false);
@@ -380,7 +393,7 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
         <div className={`hiver-decor pointer-events-none ${soir ? 'hiver-soir' : ''} ${calme ? 'hiver-calme' : ''}`}>
           {h.givreMatin && matin && <div aria-hidden className="fixed inset-0 z-[35] hiver-givre-coins" />}
           {soir && <div aria-hidden className="fixed inset-0 z-[26] hiver-voile-soir" />}
-          {h.neigeBas && (
+          {neigeBas && (
             <>
               <svg aria-hidden viewBox="0 0 340 60" preserveAspectRatio="none" className="fixed inset-x-0 bottom-0 z-[27] h-[60px] paysage:h-[30px] w-full au-dessus-menu"
                 style={{ marginBottom: 'var(--menu-bas, env(safe-area-inset-bottom, 0px))' }} dangerouslySetInnerHTML={{ __html: NEIGE_SVG + (h.lanternes ? LANTERNES_SVG : '') }} />
@@ -411,7 +424,7 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
               )}
             </>
           )}
-          {bulle && (
+          {bulle && neigeBas && (
             <div className="pointer-events-auto fixed bottom-14 left-2 z-[60] w-56 rounded-2xl border-2 border-[#bcd3ee] bg-white p-2.5 text-xs text-[#1e3a8a] shadow-[0_10px_24px_-10px_rgba(30,60,120,.45)] au-dessus-menu">
               <b className="block text-sm">{perso === 'pingouin' ? '🐧' : '⛄'} Je me repose ?</b>
               Je reste tranquille jusqu'à ta prochaine connexion.
@@ -421,7 +434,7 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
               </div>
             </div>
           )}
-          {mot && (
+          {mot && neigeBas && (
             <div role="status" className="hiver-bulle-in pointer-events-auto fixed bottom-16 left-1.5 z-[60] min-w-[160px] rounded-2xl border-2 border-[#bcd3ee] bg-white py-2 pl-2.5 pr-8 text-[#1e3a8a] shadow-[0_10px_24px_-10px_rgba(30,60,120,.45)] au-dessus-menu">
               <small className="block text-[10px] font-bold text-[#5d6f88]">❄️ Mot de l'hiver du jour</small>
               <p className="font-arabic text-2xl leading-relaxed text-[#14213d]" dir="rtl">{mot[0]}</p>
@@ -437,11 +450,11 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
               dangerouslySetInnerHTML={{ __html: cheminee }} />
           )}
           {h.flocons && !calme && <canvas ref={avantRef} className="fixed inset-0 z-40 h-full w-full" />}
-          {h.vitre && <div aria-hidden className={`fixed inset-0 z-[45] hiver-vitre ${givree ? 'givree' : ''}`} />}
+          {vitre && <div aria-hidden className={`fixed inset-0 z-[45] hiver-vitre ${givree ? 'givree' : ''}`} />}
         </div>,
         document.body,
       )}
-      {h.flocons && h.eclate && h.messageSemaine && !calme && <MessageFlocons userId={userId} />}
+      {h.flocons && h.eclate && h.messageSemaine && !calme && !sansJeux && <MessageFlocons userId={userId} />}
     </>
   );
 }

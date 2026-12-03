@@ -20,7 +20,7 @@ import { dateGregorienne, dateHegire } from '@/lib/dateDuJour';
 interface Affiche { arabe: string; phonetique: string; sens: string; nombre: number }
 const QUOTIDIENS_TEXTE: Record<CleQuotidien, { court: string; lien: string; affiche: Affiche }> = {
   apres_priere: {
-    court: '33 · 33 · 33 + Lâ ilâha illa-llâh', lien: '/priere?apres=1',
+    court: '33 · 33 · 33 + Lâ ilâha illa-llâh', lien: '/module/dhikr?onglet=tuile&t=jour',
     affiche: { arabe: 'سُبْحَانَ اللَّهِ', phonetique: 'Soubhâna-llâh · Al-hamdou lillâh · Allâhou akbar', sens: 'Le tasbih d\'après la prière', nombre: 33 },
   },
   astaghfirullah: {

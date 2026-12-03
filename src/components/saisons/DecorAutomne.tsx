@@ -6,6 +6,7 @@ import type { ReglagesSaisons } from '@/lib/saisons';
 import { lundiDeLaSemaine } from '@/lib/saisons';
 import { TapisFeuilles } from './TapisFeuilles';
 import { usePaysage } from '@/hooks/usePaysage';
+import { useSansJeux } from '@/hooks/useSansJeux';
 import { ARBRE_VB, CHEMINEE_VB, ERABLE, dessinerArbre, dessinerCheminee } from './dessinsAutomne';
 
 /**
@@ -45,6 +46,10 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
   const a = r.automne;
   // 2026-11-26 (Nadia : téléphone tourné) : en paysage peu haut, cheminée réduite de moitié (comme le feu posé dessus, FeuSemaine)
   const paysage = usePaysage();
+  // 🎓 03/12 (Nadia) : 16 ans et plus = plus aucun jeu. On garde la cheminée et les feuilles qui tombent (qu'on ne peut plus
+  // attraper, 3/4 derrière les cartes, 1/4 devant) ; plus de tapis de feuilles en bas (et son compagnon), plus de grandes
+  // feuilles ni de feuille dorée à attraper, plus de message « Attrape les feuilles ! ».
+  const sansJeux = useSansJeux();
   // « Réduire les animations » du téléphone : respecté seulement si l'admin a décoché « Animer même si… » (tout était figé sur l'iPhone de Nadia)
   const reduit = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
   const calme = reduit && !r.animerToujours;
@@ -92,11 +97,11 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
       return [b.left + x * (b.width / ARBRE_VB.w), b.top + y * (b.height / ARBRE_VB.h)];
     };
     const nouvelle = (depart: boolean, grande = false): Feuille => {
-      const devant = grande || (a.devantDerriere ? Math.random() < 0.42 : false);
+      const devant = grande || (a.devantDerriere ? Math.random() < (sansJeux ? 0.25 : 0.42) : false);
       const z = grande ? 1 : devant ? 0.8 + Math.random() * 0.5 : 0.3 + Math.random() * 0.35;
       const pt = !depart && Math.random() < 0.45 ? pointArbre() : null;
       return {
-        doree: devant && a.feuilleDoree && Math.random() < 0.03,
+        doree: devant && a.feuilleDoree && !sansJeux && Math.random() < 0.03,
         z, devant, deLArbre: !!pt, forme: formes[Math.floor(Math.random() * formes.length)], c: COUL[Math.floor(Math.random() * COUL.length)],
         x: pt ? pt[0] : Math.random() * W, y: pt ? pt[1] : depart ? Math.random() * H : -30 - Math.random() * 40,
         vx: pt ? 18 + Math.random() * 34 : -12 + Math.random() * 24,
@@ -109,7 +114,7 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
     const n = Math.max(3, Math.min(40, r.quantite));
     for (let i = 0; i < n; i++) feuilles.push(nouvelle(true));
     // 🍁 En plus : 7 grandes feuilles devant les cartes, pour que les enfants s'amusent à les attraper (demande de Nadia, 2026-11-04)
-    if (a.grandesFeuilles && a.eclate) for (let i = 0; i < 7; i++) feuilles.push(nouvelle(true, true));
+    if (a.grandesFeuilles && a.eclate && !sansJeux) for (let i = 0; i < 7; i++) feuilles.push(nouvelle(true, true));
 
     const dessiner = (ctx: CanvasRenderingContext2D, f: Feuille, t: number) => {
       const px = f.grande ? 32 + 12 * Math.abs(Math.sin(f.ph)) : 9 + 15 * f.z, sc = px / 40, fl = Math.cos(f.flip);
@@ -211,7 +216,7 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
     // Toucher une feuille de devant : elle éclate (la carte en dessous ne s'ouvre pas)
     let bloquerClic = false;
     const toucher = (ev: PointerEvent) => {
-      if (!a.eclate) return;
+      if (!a.eclate || sansJeux) return;
       let cible = -1, meil = 1e9;
       feuilles.forEach((f, i) => { if (!f.devant) return; const d = Math.hypot(f.xAff - ev.clientX, f.y - ev.clientY); if (d < f.r + 12 && d < meil) { meil = d; cible = i; } });
       if (cible < 0) return;
@@ -244,7 +249,7 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
       window.removeEventListener(EVT_VALIDATION, pleuvoir);
       window.removeEventListener('click', clic, { capture: true });
     };
-  }, [a, arbre, calme, r.quantite, r.vitesse]);
+  }, [a, arbre, calme, r.quantite, r.vitesse, sansJeux]);
 
   const feuDeJour = !soir || !a.grandFeuSoir;
   return (
@@ -260,7 +265,7 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
       {createPortal(
         <div aria-hidden className={`saison-decor pointer-events-none ${calme ? 'saison-calme' : ''}`}>
           {/* 🍂 Tapis de feuilles à gauche de la cheminée (sous elle : la cheminée reste devant) */}
-          <TapisFeuilles a={a} userId={userId} calme={calme} defile={defile} largeurCheminee={a.cheminee ? Math.min(window.innerWidth * 0.3, 112) * (paysage ? 0.5 : 1) : 0} />
+          {!sansJeux && <TapisFeuilles a={a} userId={userId} calme={calme} defile={defile} largeurCheminee={a.cheminee ? Math.min(window.innerWidth * 0.3, 112) * (paysage ? 0.5 : 1) : 0} />}
           {a.cheminee && (
             // 🙈 data-cachette (2026-11-26) : une cachette du cache-cache (le personnage dépasse sur le côté gauche)
             <svg data-cachette="La cheminée" data-cachette-cote="gauche" data-cachette-bord="0.23" data-cachette-place="0.83" viewBox={`0 0 ${CHEMINEE_VB.w} ${CHEMINEE_VB.h}`}
@@ -273,7 +278,7 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
         </div>,
         document.body,
       )}
-      {a.feuilles && a.eclate && a.messageSemaine && !calme && <MessageFeuilles userId={userId} />}
+      {a.feuilles && a.eclate && a.messageSemaine && !calme && !sansJeux && <MessageFeuilles userId={userId} />}
     </>
   );
 }

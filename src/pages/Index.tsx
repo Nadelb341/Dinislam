@@ -403,6 +403,14 @@ const handleModuleClick = (mod) => {
               (élève : mêmes règles que la grille ; enseignante : carte pas réglée « Personne »). Calcul sans hook (ordre des hooks inchangé).
               01/12 (Nadia : « je ne vois pas la carte Dhikr du jour ») : tout en haut, juste sous le titre, comme en automne
               (avant : sous Prière / Hadith, loin en bas une fois l'automne fini). */}
+          {/* 📚 03/12 (Nadia) : côté élève, « Devoirs du jour » (ex-Cahier de texte, PLIÉ par défaut) remonte juste AU-DESSUS de la
+              carte « Dhikr du jour », avec la ligne des progrès au-dessus (demande du 02/12 : progrès juste au-dessus du cahier) */}
+          {!isAdmin && !modePetits && (
+            <>
+              {blocProgres}
+              <div id="devoirs" className="scroll-mt-20"><BlocDevoirsEleve /></div>
+            </>
+          )}
           {carteDhikrVisible && !fondAccueil && !modePetits && (
             <SilentBoundary name="Dhikr du moment"><Suspense fallback={null}><DhikrDuMoment /></Suspense></SilentBoundary>
           )}
@@ -492,11 +500,12 @@ const handleModuleClick = (mod) => {
           <Encadre carte="sourateJour"><SourateDuJour /></Encadre>
 
           {/* Homework Card - only for admin ; id « devoirs » : cible des notifications de devoirs (?open=devoirs) */}
-          {!isAdmin && blocProgres}
-          <div id="devoirs" className="scroll-mt-20 space-y-4">
-            {isAdmin && <HomeworkCard />}
-            <BlocDevoirsEleve />
-          </div>
+          {isAdmin && (
+            <div id="devoirs" className="scroll-mt-20 space-y-4">
+              <HomeworkCard />
+              <BlocDevoirsEleve />
+            </div>
+          )}
 
           {/* 👪 Devoirs de mes enfants (parents reliés et confirmés, 2026-11-18) : carte à part, jamais mélangée avec les siens */}
           {!isAdmin && <SilentBoundary name="Devoirs de mes enfants"><CarteDevoirsEnfants /></SilentBoundary>}

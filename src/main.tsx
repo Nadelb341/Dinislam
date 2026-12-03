@@ -45,10 +45,14 @@ installMoodToasts();
 const bootstrap = async () => {
   if ("serviceWorker" in navigator) {
     if (import.meta.env.PROD) {
-      navigator.serviceWorker
+      // ⚡ 03/12 (audit de fluidité) : installé APRÈS l'affichage de l'appli (même liste hors ligne qu'avant), pour que les 11 Mo
+      // gardés sur l'appareil ne ralentissent pas la toute première ouverture. Déjà installé → il continue de servir tout de suite.
+      const inscrire = () => navigator.serviceWorker
         .register("/sw.js", { scope: "/", updateViaCache: "none" })
         .then((reg) => console.log("SW registered:", reg.scope))
         .catch((err) => console.log("SW registration failed:", err));
+      if (document.readyState === "complete") setTimeout(inscrire, 1500);
+      else window.addEventListener("load", () => setTimeout(inscrire, 1500), { once: true });
     } else {
       try {
         const registrations = await navigator.serviceWorker.getRegistrations();

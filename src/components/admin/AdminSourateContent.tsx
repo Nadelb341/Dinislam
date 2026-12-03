@@ -390,14 +390,27 @@ const AdminSourateContent = () => {
     chargerSourates();
   };
 
+  // 🗑️ 03/12 (Nadia) : l'audio complet d'une sourate ne disparaît plus d'un seul toucher :
+  // confirmation d'abord, puis il part dans la corbeille de Paramètres (le fichier est GARDÉ pour pouvoir le remettre)
+  const [audioASupprimer, setAudioASupprimer] = useState<{ id: string; path: string | null } | null>(null);
   const handleDeleteAudioComplet = async (sourateId: string, filePath: string | null) => {
-    if (filePath) {
-      await supabase.storage.from('sourates-versets').remove([filePath]);
-    }
-    await supabase.from('sourates')
+    setAudioASupprimer({ id: sourateId, path: filePath });
+  };
+  const confirmerSuppressionAudio = async () => {
+    const cible = audioASupprimer;
+    setAudioASupprimer(null);
+    if (!cible || !user?.id) return;
+    const { data: sourate } = await supabase.from('sourates')
+      .select('id, name_french, audio_complet_url, audio_complet_path').eq('id', cible.id).maybeSingle();
+    if (!sourate?.audio_complet_url) { chargerSourates(); return; }
+    const ok = await moveToTrash(user.id, 'sourate_audio_complet', sourate.id, `Audio complet · ${sourate.name_french || 'Sourate'}`,
+      { sourate_id: sourate.id, audio_complet_url: sourate.audio_complet_url, audio_complet_path: sourate.audio_complet_path });
+    if (!ok) { toast.error('📡 Mise en corbeille impossible : l\'audio n\'a pas été retiré'); return; }
+    const { error } = await supabase.from('sourates')
       .update({ audio_complet_url: null, audio_complet_path: null })
-      .eq('id', sourateId);
-    toast.success('Audio supprimé');
+      .eq('id', cible.id);
+    if (error) { toast.error('Audio non retiré (réseau ?)'); return; }
+    toast.success('Audio retiré (il est dans la corbeille de Paramètres)');
     chargerSourates();
   };
 
@@ -487,6 +500,18 @@ const AdminSourateContent = () => {
         title="Annuler la validation de cette sourate ?"
         description={toRelock ? `« ${toRelock.label} » ne sera plus validée pour cet élève (ses points baissent de la même valeur). La validation ira dans la corbeille (Paramètres), d'où tu pourras la restaurer.` : ''}
       />
+      <AlertDialog open={!!audioASupprimer} onOpenChange={(o) => !o && setAudioASupprimer(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Supprimer l'audio complet de cette sourate ?</AlertDialogTitle>
+            <AlertDialogDescription>Il part dans la corbeille de Paramètres, d'où tu pourras le remettre.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => void confirmerSuppressionAudio()}>Supprimer</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={!!toInvalidate} onOpenChange={(o) => !o && setToInvalidate(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -72,12 +72,15 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & { nom: NomIcone; children
  * (taille fixée par le parent, `relative` pour les pastilles), ajoute rebond + clic doux.
  * Pour « Actualiser », la flèche tourne : le parent attend ~450 ms avant de recharger.
  */
-export const BoutonEntete = forwardRef<HTMLButtonElement, Props>(function BoutonEntete({ nom, children, className, onClick, ...rest }, ref) {
+export const BoutonEntete = forwardRef<HTMLButtonElement, Props>(function BoutonEntete({ nom, children, className, onClick, title, ...rest }, ref) {
   const icone = useRef<HTMLSpanElement>(null);
+  // 💬 03/12 (Nadia) : le nom de l'icône s'affiche TOUT DE SUITE (survol ou toucher) grâce à la bulle de l'en-tête
+  // (`BulleNoms` dans Header.tsx), qui lit `data-bulle`. Plus de `title` : la bulle du navigateur arrivait en retard.
+  const bulle = { 'data-bulle': title };
   if (!STYLE_APPLI) {
     const Ancienne = ANCIENNE[nom];
     return (
-      <Button ref={ref} variant="ghost" size="icon" onClick={onClick} className={cn('relative text-primary-foreground hover:bg-primary-foreground/10', className)} {...rest}>
+      <Button ref={ref} variant="ghost" size="icon" onClick={onClick} className={cn('relative text-primary-foreground hover:bg-primary-foreground/10', className)} {...bulle} {...rest}>
         <Ancienne className="h-5 w-5" />
         {children}
       </Button>
@@ -88,6 +91,7 @@ export const BoutonEntete = forwardRef<HTMLButtonElement, Props>(function Bouton
       ref={ref}
       type="button"
       className={cn('icone-entete', className)}
+      {...bulle}
       onClick={(e) => {
         const el = icone.current;
         if (el) {

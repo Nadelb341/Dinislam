@@ -6,7 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { useSwNavigate } from "@/hooks/useSwNavigate";
 import { Loader2 } from "lucide-react";
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useEcranTourne } from '@/lib/ecranTourne';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import RealtimeSync from '@/components/RealtimeSync';
@@ -16,18 +16,26 @@ import { SilentBoundary } from '@/components/shared/SilentBoundary';
 const EcureuilPartout = lazy(() => import('@/components/saisons/Ecureuil'));
 const ZoomCours = lazy(() => import('@/components/zoom/ZoomCours'));
 
-// Vérification automatique de version — force le rechargement si nouvelle version disponible
+// 🔄 Nouvelle version de l'appli (03/12, audit TAZ + Nadia « fais comme tu le sens ») : avant, l'appli se rechargeait TOUTE SEULE
+// à chaque mise en ligne, même au milieu d'un enregistrement de récitation, d'un quiz ou d'un cours Zoom (impression « ça bug »).
+// Maintenant : juste à l'ouverture (rien n'est en cours) → mise à jour tout de suite, sans bruit ; plus tard → un petit bandeau
+// « ✨ Nouvelle version — Mettre à jour » : l'élève touche quand il a fini (et elle se fera toute seule à la prochaine ouverture).
+const DEMARRAGE = Date.now();
+const auDemarrage = () => Date.now() - DEMARRAGE < 10_000;
+const EVT_MISE_A_JOUR = 'dinislam-mise-a-jour-prete';
+let miseAJourPrete = false;
+const signalerMiseAJour = () => {
+  if (auDemarrage()) { window.location.reload(); return; }
+  miseAJourPrete = true;
+  window.dispatchEvent(new Event(EVT_MISE_A_JOUR));
+};
 const checkAppVersion = async () => {
   try {
     const res = await fetch('/version.json?t=' + Date.now());
     const { version } = await res.json();
     const lastVersion = localStorage.getItem('dinislam_app_version');
-    if (lastVersion && lastVersion !== version) {
-      localStorage.setItem('dinislam_app_version', version);
-      window.location.reload();
-    } else {
-      localStorage.setItem('dinislam_app_version', version);
-    }
+    localStorage.setItem('dinislam_app_version', version);
+    if (lastVersion && lastVersion !== version) signalerMiseAJour();
   } catch { /* fichier de version indisponible : on réessaiera à la prochaine ouverture */ }
 };
 checkAppVersion();
@@ -40,10 +48,24 @@ document.addEventListener('visibilitychange', () => {
 // Écoute le service worker qui signale une nouvelle version
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (event) => {
-    if (event.data?.type === 'FORCE_RELOAD') {
-      window.location.reload();
-    }
+    if (event.data?.type === 'FORCE_RELOAD') signalerMiseAJour();
   });
+}
+
+/** Le petit bandeau « Nouvelle version » (au-dessus du menu du bas, jamais sur un bouton) */
+function BandeauMiseAJour() {
+  const [prete, setPrete] = useState(miseAJourPrete);
+  useEffect(() => { const f = () => setPrete(true); window.addEventListener(EVT_MISE_A_JOUR, f); return () => window.removeEventListener(EVT_MISE_A_JOUR, f); }, []);
+  if (!prete) return null;
+  return (
+    <div role="status" className="fixed inset-x-0 z-[60] flex justify-center px-3 pointer-events-none" style={{ bottom: 'calc(var(--menu-bas, 0px) + 10px)' }}>
+      <div className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-amber-300 bg-white/95 px-3 py-1.5 text-sm font-bold text-slate-800 shadow-lg dark:bg-slate-900/95 dark:text-white">
+        <span>✨ Nouvelle version de l'appli</span>
+        <button type="button" onClick={() => window.location.reload()} className="rounded-full bg-amber-500 px-3 py-1 font-extrabold text-amber-950 active:scale-95">Mettre à jour</button>
+        <button type="button" onClick={() => setPrete(false)} aria-label="Plus tard" className="rounded-full px-1.5 text-slate-500">✕</button>
+      </div>
+    </div>
+  );
 }
 
 import Index from "./pages/Index";
@@ -158,6 +180,7 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
+        <BandeauMiseAJour />
         {/* React Router 7 (2026-11-27) : useTransitions={false} = même comportement qu'en v6 (changement de page immédiat,
             roue de chargement pendant qu'une page se charge), sans l'attente « transition » ajoutée par défaut en v7. */}
         <BrowserRouter useTransitions={false}>

@@ -1,4 +1,5 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { DraftDot } from '@/components/shared/DraftDot';
 import { OPEN_ADMIN_EVENT, GROUP_MESSAGE_EVENT, type OpenAdminDetail, type GroupMessageDetail } from '@/lib/adminBridge';
@@ -107,6 +108,7 @@ const Header = ({
   };
 
   const isHome = location.pathname === '/';
+  const rangee = useRef<HTMLDivElement>(null);
 
   return (
     <>
@@ -116,7 +118,11 @@ const Header = ({
         {/* 2026-11-26 (Nadia : téléphone tourné) : en paysage peu haut, barre plus fine (44 px) et icônes de 36 px */}
         <div className="flex items-center justify-center h-14 px-1 sm:px-4 paysage:h-11">
 
-          <div className="flex items-center gap-0 sm:gap-1 [&>button]:h-9 [&>button]:w-9 sm:[&>button]:h-10 sm:[&>button]:w-10 paysage:[&>button]:h-9 paysage:[&>button]:w-9">
+          <div ref={rangee} className="flex items-center gap-0 sm:gap-1 [&>button]:h-9 [&>button]:w-9 sm:[&>button]:h-10 sm:[&>button]:w-10 paysage:[&>button]:h-9 paysage:[&>button]:w-9">
+            {/* 🏠 03/12 (Nadia) : l'accueil tout à GAUCHE, juste avant ⚙️ */}
+            {!isHome && (
+              <BoutonEntete nom="accueil" onClick={() => navigate('/')} aria-label="Accueil" title="Accueil" />
+            )}
             <UserSettingsDialog />
             <AccountSwitcher />
             <BoutonEntete nom="messages" onClick={handleOpenMessaging} aria-label="Messages" title="Messages">
@@ -136,7 +142,7 @@ const Header = ({
             {isAdmin ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="hover:bg-primary-foreground/10 p-1" title="Cours Zoom"><ZoomIcon /></Button>
+                  <Button variant="ghost" size="icon" className="hover:bg-primary-foreground/10 p-1" aria-label="Cours Zoom" data-bulle="Cours Zoom"><ZoomIcon /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={() => window.open(ZOOM_URL, '_blank', 'noopener,noreferrer')}>🎥 Ouvrir mon appli Zoom (organisatrice)</DropdownMenuItem>
@@ -144,7 +150,7 @@ const Header = ({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button variant="ghost" size="icon" onClick={() => void rejoindre()} className="hover:bg-primary-foreground/10 p-1" title="Rejoindre le cours Zoom">
+              <Button variant="ghost" size="icon" onClick={() => void rejoindre()} className="hover:bg-primary-foreground/10 p-1" aria-label="Rejoindre le cours Zoom" data-bulle="Cours Zoom">
                 <ZoomIcon />
               </Button>
             )}
@@ -153,7 +159,7 @@ const Header = ({
               // 🎧 orange = l'audio n'est pas encore rejoint (toucher le casque dans la fenêtre du cours) ; 🎤 vert / rouge ensuite
               <button type="button" onClick={() => void basculerMicro().then((m) => { if (m) toast(m); })}
                 aria-label={zoom.micro === 'ouvert' ? 'Micro ouvert : touche pour le couper' : zoom.micro === 'coupe' ? 'Micro coupé : touche pour l\'ouvrir' : 'Son pas encore activé : touche le casque dans la fenêtre du cours'}
-                title={zoom.micro === 'ouvert' ? 'Micro ouvert' : zoom.micro === 'coupe' ? 'Micro coupé' : 'Rejoins d\'abord l\'audio (🎧)'}
+                data-bulle={zoom.micro === 'ouvert' ? 'Micro ouvert' : zoom.micro === 'coupe' ? 'Micro coupé' : 'Rejoins d\'abord l\'audio (🎧)'}
                 className={`grid h-8 w-8 place-items-center rounded-full text-white shadow ring-2 ring-white/70 transition-transform active:scale-90 ${zoom.micro === 'ouvert' ? 'bg-emerald-500' : zoom.micro === 'coupe' ? 'bg-red-500' : 'bg-orange-500 animate-pulse'}`}>
                 {zoom.micro === 'ouvert' ? <Mic className="h-4 w-4" /> : zoom.micro === 'coupe' ? <MicOff className="h-4 w-4" /> : <Headphones className="h-4 w-4" />}
               </button>
@@ -191,12 +197,10 @@ const Header = ({
                 if (navigator.onLine) { window.setTimeout(() => window.location.reload(), 450); return; }
                 toast('📡 Pas de connexion Internet : tu vois les dernières données gardées sur l\'appareil.');
               }} />
-            {!isHome && (
-              <BoutonEntete nom="accueil" onClick={() => navigate('/')} aria-label="Accueil" title="Accueil" />
-            )}
           </div>
         </div>
       </header>
+      <BulleNoms rangee={rangee} />
 
       {isAdmin ? (
         <SilentBoundary><Suspense fallback={null}>
@@ -219,6 +223,7 @@ const Header = ({
           pendingNouraniaLignes={pendingCounts.nouraniaLignes}
           pendingInvocations={pendingCounts.invocations}
           pendingHomework={pendingCounts.homework}
+          pendingDevoirsLibres={pendingCounts.devoirsLibres}
           pendingRecitations={pendingCounts.recitations}
           pendingAllahNames={pendingCounts.allahNames}
           pendingAlphabet={pendingCounts.alphabet}
@@ -232,5 +237,103 @@ const Header = ({
     </>
   );
 };
+
+/**
+ * 💬 03/12 (Nadia) : le NOM d'une icône de l'en-tête apparaît INSTANTANÉMENT.
+ * - souris : dès que la souris passe dessus, et part quand elle s'en va ;
+ * - téléphone / tablette : au toucher, pendant 1,2 s (l'action de l'icône se fait quand même) ;
+ * - clavier : quand l'icône reçoit le focus.
+ * La bulle ne capte aucun toucher (pointer-events: none) et s'efface au défilement, au changement de page,
+ * quand on touche ailleurs ou quand l'appli passe en arrière-plan : elle ne peut pas rester coincée.
+ * Le nom vient de `data-bulle` (sinon de `aria-label`).
+ */
+const DUREE_BULLE_TOUCHER = 1200;
+function BulleNoms({ rangee }: { rangee: RefObject<HTMLDivElement> }) {
+  const { pathname } = useLocation();
+  const [bulle, setBulle] = useState<{ texte: string; x: number; y: number } | null>(null);
+  const [gauche, setGauche] = useState<number | null>(null);
+  const elBulle = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const zone = rangee.current;
+    if (!zone) return;
+    let minuterie = 0;
+    let parFocus = false;
+    const icone = (cible: EventTarget | null) => {
+      const el = (cible as Element | null)?.closest?.<HTMLElement>('[data-bulle], button[aria-label]');
+      return el && zone.contains(el) ? el : null;
+    };
+    const montrer = (el: HTMLElement) => {
+      const texte = el.dataset.bulle || el.getAttribute('aria-label') || '';
+      if (!texte) return;
+      const b = el.getBoundingClientRect();
+      setGauche(null);
+      setBulle({ texte, x: b.left + b.width / 2, y: b.bottom + 6 });
+    };
+    const cacher = () => { window.clearTimeout(minuterie); parFocus = false; setBulle(null); };
+    const survol = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const el = icone(e.target); if (el) { window.clearTimeout(minuterie); parFocus = false; montrer(el); } };
+    const sortie = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const el = icone(e.target); if (el && !el.contains(e.relatedTarget as Node | null)) cacher(); };
+    const toucher = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      const el = icone(e.target);
+      if (!el) return;
+      window.clearTimeout(minuterie);
+      parFocus = false;
+      montrer(el);
+      minuterie = window.setTimeout(() => setBulle(null), DUREE_BULLE_TOUCHER);
+    };
+    const focus = (e: FocusEvent) => { const el = icone(e.target); if (el?.matches(':focus-visible')) { parFocus = true; montrer(el); } };
+    const finFocus = () => { if (parFocus) cacher(); };
+    // Clic à la souris : l'action part (menu, fenêtre…), la bulle s'efface pour ne rien cacher
+    const clicSouris = (e: PointerEvent) => { if (e.pointerType === 'mouse') cacher(); };
+    const toucherAilleurs = (e: PointerEvent) => { if (!icone(e.target)) cacher(); };
+    zone.addEventListener('pointerover', survol);
+    zone.addEventListener('pointerout', sortie);
+    zone.addEventListener('pointerdown', toucher);
+    zone.addEventListener('focusin', focus);
+    zone.addEventListener('focusout', finFocus);
+    zone.addEventListener('pointerup', clicSouris);
+    document.addEventListener('pointerdown', toucherAilleurs, true);
+    window.addEventListener('scroll', cacher, { passive: true, capture: true });
+    window.addEventListener('resize', cacher);
+    window.addEventListener('blur', cacher);
+    document.addEventListener('visibilitychange', cacher);
+    return () => {
+      window.clearTimeout(minuterie);
+      zone.removeEventListener('pointerover', survol);
+      zone.removeEventListener('pointerout', sortie);
+      zone.removeEventListener('pointerdown', toucher);
+      zone.removeEventListener('focusin', focus);
+      zone.removeEventListener('focusout', finFocus);
+      zone.removeEventListener('pointerup', clicSouris);
+      document.removeEventListener('pointerdown', toucherAilleurs, true);
+      window.removeEventListener('scroll', cacher, { capture: true });
+      window.removeEventListener('resize', cacher);
+      window.removeEventListener('blur', cacher);
+      document.removeEventListener('visibilitychange', cacher);
+    };
+  }, [rangee]);
+
+  // Nouvelle page : plus de bulle
+  useEffect(() => { setBulle(null); }, [pathname]);
+
+  // La bulle reste entière dans l'écran (bords gauche et droit)
+  useLayoutEffect(() => {
+    const el = elBulle.current;
+    if (!bulle || !el) return;
+    const l = el.offsetWidth, marge = 6;
+    setGauche(Math.max(marge, Math.min(window.innerWidth - l - marge, bulle.x - l / 2)));
+  }, [bulle]);
+
+  if (!bulle) return null;
+  return createPortal(
+    <div ref={elBulle} role="tooltip" aria-hidden
+      className="pointer-events-none fixed z-[70] max-w-[calc(100vw-12px)] whitespace-nowrap rounded-lg border border-white/80 bg-[#1e293b] px-2 py-1 text-xs font-bold text-white shadow-lg"
+      style={{ top: bulle.y, left: gauche ?? bulle.x, visibility: gauche === null ? 'hidden' : 'visible' }}>
+      {bulle.texte}
+    </div>,
+    document.body,
+  );
+}
 
 export default Header;

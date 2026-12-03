@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useSansJeux } from '@/hooks/useSansJeux';
 import { useSaisonActive } from '@/lib/saisons';
 import { sonCristal } from '@/lib/sonSaison';
 import { ECUREUIL_SVG, ECUREUIL_VB, MAISON_VB, maisonnetteSvg } from './dessinsCachettes';
@@ -43,7 +44,14 @@ function useJeuConcerne(userId: string | null, isAdmin: boolean) {
 export default function EcureuilPartout() {
   const { user, isAdmin, isApproved } = useAuth();
   const concerne = useJeuConcerne(user?.id ?? null, isAdmin);
-  if (!user || !(isAdmin || isApproved === true) || !concerne) return null;
+  // 🎓 03/12 (Nadia) : 16 ans et plus = plus aucun jeu (ni écureuil, ni maisonnette, ni bulles « Psst… »).
+  // La classe html.sans-jeux cache aussi la rangée vide de l'accueil (bulle du cache-cache + maisonnette).
+  const sansJeux = useSansJeux();
+  useEffect(() => {
+    document.documentElement.classList.toggle('sans-jeux', sansJeux);
+    return () => document.documentElement.classList.remove('sans-jeux');
+  }, [sansJeux]);
+  if (!user || !(isAdmin || isApproved === true) || !concerne || sansJeux) return null;
   return <EcureuilJeu />;
 }
 
