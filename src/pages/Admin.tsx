@@ -61,7 +61,7 @@ const Admin = () => {
   // 🔗 2026-11-26 (Nadia : liens entre cartes, L18) : /admin?section=students&eleve=<id> ouvre directement la fiche de cet élève
   const [eleveId, setEleveId] = useState<string | null>(() => searchParams.get('eleve'));
 
-  // Un nouvel écran demandé alors que la page est déjà ouverte (notification, bouclier, menu ⋮ de l'accueil)
+  // Un nouvel écran demandé alors que la page est déjà ouverte (notification, bouclier, menu ⋮ des cases du menu du bas)
   useEffect(() => {
     const section = searchParams.get('section');
     if (section) {

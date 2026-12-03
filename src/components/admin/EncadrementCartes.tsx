@@ -116,11 +116,6 @@ export default function EncadrementCartes() {
               </div>
             </Encadre>
             {mini('progres', '📈 Progrès')}
-            <div className="grid grid-cols-2 gap-3">
-              {['📖 Sourates', '✨ Nourania', '🤲 Invocations', '🕌 Prière'].map((t) => (
-                <div key={t}>{mini('matieres', <span className="block py-3 text-center">{t}</span>)}</div>
-              ))}
-            </div>
           </div>
         </div>
         <label className="mx-auto flex w-full max-w-[300px] items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-3 py-1.5 lg:max-w-none">

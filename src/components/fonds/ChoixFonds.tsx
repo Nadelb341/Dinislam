@@ -9,7 +9,7 @@ import { CalquesFond } from './FondEcran';
 import { lancerEssaiFond, useEssaiFond } from '@/lib/essaiFond';
 
 /**
- * 🖼️ Carte « Fond d'écran » de l'enseignante (Nadia, 22/11) : tout-petits (onglet 🧸, jour et nuit séparés) et grands
+ * 🖼️ Carte « Fond d'écran » de l'enseignante (Nadia, 22/11) : tout-petits (« 🧸 Gérer l'accueil des tout-petits », jour et nuit séparés) et grands
  * (bouclier › 🔧 Apparence appli). Toucher un fond = l'activer / le mettre de côté (pour changer de temps en temps) ;
  * les fonds actifs changent chaque jour. Aperçu jour / couchant / nuit / aube.
  */

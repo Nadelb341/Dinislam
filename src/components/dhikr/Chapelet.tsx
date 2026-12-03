@@ -251,93 +251,29 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
         </ol>
       )}
 
-      {/* 28/11 (Nadia, 3ᵉ fois : « je ne veux pas avoir à scroller ») : EN HAUT le chapelet à droite et ses boutons à gauche
-          (le bouton « Tous les dhikrs » au-dessus du mode) ; EN DESSOUS le texte, arabe et français côte à côte, sur un fond clair
-          pour bien le lire. Grille : 'b p' puis 't t'. */}
-      <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-4 items-center [grid-template-areas:'b_p''t_t'] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      {/* 28/11 soir (Nadia) : encadré BEIGE CLAIR ; à gauche l'arabe, la phonétique et le sens ; à droite le mérite et sa source */}
-      <div className="[grid-area:t] min-w-0 rounded-2xl border border-[#e3cfa6] bg-[#f6ecd9] px-3 py-2 shadow-sm">
-        <div className={cn('grid items-center gap-2 sm:gap-3', merite ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
-          <div className="min-w-0 text-center leading-tight">
-            <p dir="rtl" lang="ar" className="font-arabic text-2xl sm:text-3xl leading-[1.5] font-bold [overflow-wrap:anywhere]" style={{ color: ambiance.or }}>
-              {etape.arabe}
-            </p>
-            <p className="italic text-base sm:text-lg font-black [overflow-wrap:anywhere]">{etape.phonetique}</p>
-            <p className="text-sm font-bold [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>{etape.sens}</p>
-          </div>
+      {/* 03/12 (Nadia : « simplifier ») : le texte à dire À GAUCHE du chapelet (on a l'œil sur les deux en même temps) ;
+          sous le chapelet : 🎨 (palette seule), ×0,5 / ×1, Prononciation, la main ; plus de bouton « Commencer » (le ▶ est
+          dans le chapelet) ; « À mon rythme / Automatique » n'apparaît qu'après un appui sur ▶. */}
+      {choixDhikr && <div className="max-w-sm">{choixDhikr}</div>}
+      {passage && <p className="dhk-apparait mx-auto w-fit rounded-full bg-amber-400 text-amber-950 px-3 py-1 text-xs sm:text-sm font-extrabold text-center [overflow-wrap:anywhere]">{passage}</p>}
+      <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-4 items-start lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        {/* Le texte à dire : encadré BEIGE CLAIR (28/11 soir) — l'arabe, la phonétique, le sens, puis le mérite et sa source */}
+        <div className="min-w-0 self-start rounded-2xl border border-[#e3cfa6] bg-[#f6ecd9] px-2.5 py-2 shadow-sm text-center leading-tight space-y-1">
+          <p dir="rtl" lang="ar" className={cn('font-arabic leading-[1.6] font-bold [overflow-wrap:anywhere]', etape.arabe.length > 90 ? 'text-lg sm:text-2xl' : 'text-xl sm:text-3xl')} style={{ color: ambiance.or }}>
+            {etape.arabe}
+          </p>
+          <p className="italic text-sm sm:text-lg font-black [overflow-wrap:anywhere]">{etape.phonetique}</p>
+          <p className="text-xs sm:text-sm font-bold [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>{etape.sens}</p>
           {merite && (
-            <p className="min-w-0 border-t sm:border-t-0 sm:border-l border-[#e3cfa6] pt-1.5 sm:pt-0 sm:pl-3 text-center text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>
-              ✨ {merite}{source && <span className="whitespace-nowrap font-bold"> — {source}</span>}
+            <p className="border-t border-[#e3cfa6] pt-1.5 text-[11px] sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>
+              ✨ {merite}{source && <span className="font-bold"> — {source}</span>}
               {source && <PastilleSource source={source} degre={degre} divergence={divergence} compact className="ml-1" />}
             </p>
           )}
         </div>
-      </div>
 
-        <div className="[grid-area:b] space-y-2 min-w-0">
-          {choixDhikr}
-          {passage && <p className="dhk-apparait mx-auto w-fit rounded-full bg-amber-400 text-amber-950 px-3 py-1 text-xs sm:text-sm font-extrabold text-center [overflow-wrap:anywhere]">{passage}</p>}
-          {etat.fini ? (
-            <div className={cn('dhk-apparait relative overflow-hidden rounded-3xl border-2 p-3 sm:p-4 text-center space-y-2 sm:space-y-3', pastille)} style={{ borderColor: '#e3b341' }}>
-              <EtoilesDorees />
-              <p className="relative text-lg sm:text-2xl font-black">Qu'Allah accepte ton dhikr 🤲</p>
-              <p className="relative text-sm" style={{ color: ambiance.doux }}>{totalTour} dhikr ce tour-ci</p>
-              <div className="relative flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={encoreUnTour} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 font-bold shadow-sm active:scale-95">🔁 Encore un tour</button>
-                {onTerminer && <button type="button" onClick={onTerminer} className="rounded-full bg-amber-500 hover:bg-amber-600 text-amber-950 px-4 py-2 font-extrabold shadow active:scale-95">{libelleTerminer}</button>}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {/* Le mode : un interrupteur à 2 positions ; la vitesse n'apparaît QU'EN automatique */}
-              <div role="radiogroup" aria-label="Mode du chapelet" className={cn('mx-auto grid grid-cols-1 min-[560px]:grid-cols-2 max-w-sm rounded-[1.4rem] border p-1 gap-0.5', pastille)}>
-                {([['rythme', '👆 À mon rythme'], ['auto', '▶️ Automatique']] as const).map(([m, l]) => (
-                  <button key={m} type="button" role="radio" aria-checked={reglages.mode === m}
-                    onClick={() => { changer(m === 'auto' ? { mode: m, vitesse: 1 } : { mode: m }); setEnMarche(m === 'auto'); }}
-                    className={cn('rounded-full px-2 py-1.5 sm:py-2 text-xs sm:text-sm font-extrabold transition',
-                      reglages.mode === m ? 'bg-amber-400 text-amber-950 shadow' : nuit ? 'text-white/85' : 'text-slate-700')}>
-                    {l}
-                  </button>
-                ))}
-              </div>
-              {reglages.mode === 'auto' ? (
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {([0.5, 1] as const).map((v) => (
-                    <button key={v} type="button" onClick={() => changer({ vitesse: v })} aria-pressed={reglages.vitesse === v}
-                      className={cn('rounded-full border-2 px-3 py-1 text-sm font-bold', reglages.vitesse === v ? 'border-amber-400 bg-amber-100 text-amber-950' : cn(pastille, nuit ? 'text-white' : 'text-slate-700'))}>
-                      ×{v === 0.5 ? '0,5' : '1'}
-                    </button>
-                  ))}
-                  <button type="button" onClick={() => setEnMarche((m) => !m)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 hover:bg-amber-600 text-amber-950 px-4 py-2 font-extrabold shadow active:scale-95">
-                    {enMarche ? <><Pause className="h-4 w-4" /> Pause</> : <><Play className="h-4 w-4" /> {etat.compte || etat.etape ? 'Reprendre' : 'Commencer'}</>}
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={compter}
-                  className="mx-auto block w-full max-w-sm rounded-full bg-gradient-to-b from-[#f9dc85] via-[#ecb948] to-[#d29a2a] text-[#3d2500] px-2 py-3 sm:py-4 text-sm sm:text-lg font-black whitespace-nowrap shadow-[0_4px_14px_rgba(185,131,31,.45)] ring-2 ring-white/80 active:scale-[0.98] transition-transform">
-                  👆 Touchez pour compter
-                </button>
-              )}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <button type="button" onClick={() => setChoix(true)} className={cn('rounded-full border px-3 py-1.5 font-bold', pastille, nuit ? 'text-white' : 'text-slate-800')}>🎨 Mon chapelet : {nomChapelet}</button>
-            {!etat.fini && (etat.compte > 0 || etat.etape > 0) && (
-              <button type="button" onClick={annulerPerle} className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-bold', pastille, nuit ? 'text-white' : 'text-slate-800')}>
-                <Undo2 className="h-3.5 w-3.5" /> Une perle en arrière
-              </button>
-            )}
-            {(etat.compte > 0 || etat.etape > 0 || etat.tour > 1) && (
-              <button type="button" onClick={recommencer} className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-bold', pastille, nuit ? 'text-white' : 'text-slate-800')}>
-                <RotateCcw className="h-3.5 w-3.5" /> Recommencer
-              </button>
-            )}
-          </div>
-        </div>
-        {/* 01/12 : « Prononciation » (plus long que « Récitation ») et la main passent SOUS le chapelet, dans la colonne,
-            l'un sous l'autre si la place manque (sur téléphone la main dépassait de l'écran) */}
-        <div className="[grid-area:p] relative min-w-0 flex flex-col items-center gap-2 lg:flex-row lg:items-end lg:justify-center">
+        {/* Le chapelet et, dessous, ses réglages */}
+        <div className="relative min-w-0 flex flex-col items-center gap-2">
           <CercleChapelet compte={etat.compte} nombre={etape.nombre} style={reglages.chapelet} tourComplet={etat.tour}
             onToucher={!etat.fini && reglages.mode === 'rythme' ? compter : undefined}
             son={reglages.son} onSon={() => changer({ son: !reglages.son })}
@@ -348,14 +284,66 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
               else setEnMarche((m) => !m);
             }} />
           {etat.fini && <EtoilesDorees />}
-          {/* Sous le chapelet : 🔊 Prononciation (28/11, ex-« Récitation ») et ✋ la main pour compter (29/11) */}
-          <div className="flex w-full flex-wrap items-center justify-center gap-2 lg:w-auto lg:flex-col lg:shrink-0 lg:pb-4">
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button type="button" onClick={() => setChoix(true)} aria-label={`Mon chapelet : ${nomChapelet} (changer)`} title={`Mon chapelet : ${nomChapelet}`}
+              className={cn('grid h-8 w-10 place-items-center rounded-full border text-lg', pastille)}>🎨</button>
+            {([0.5, 1] as const).map((v) => (
+              <button key={v} type="button" onClick={() => changer({ vitesse: v })} aria-pressed={reglages.vitesse === v} aria-label={`Vitesse ×${v === 0.5 ? '0,5' : '1'}`}
+                className={cn('rounded-full border-2 px-2.5 py-0.5 text-sm font-bold', reglages.vitesse === v ? 'border-amber-400 bg-amber-100 text-amber-950' : cn(pastille, nuit ? 'text-white' : 'text-slate-700'))}>
+                ×{v === 0.5 ? '0,5' : '1'}
+              </button>
+            ))}
+          </div>
+          {/* Le mode n'apparaît qu'une fois le ▶ touché (Nadia, 03/12) : on peut alors revenir « à mon rythme » */}
+          {!etat.fini && reglages.mode === 'auto' && (
+            <div role="radiogroup" aria-label="Mode du chapelet" className={cn('grid w-full max-w-[15rem] grid-cols-1 rounded-[1.2rem] border p-1 gap-0.5', pastille)}>
+              {([['rythme', '👆 À mon rythme'], ['auto', '▶️ Automatique']] as const).map(([m, l]) => (
+                <button key={m} type="button" role="radio" aria-checked={reglages.mode === m}
+                  onClick={() => { changer(m === 'auto' ? { mode: m } : { mode: m }); setEnMarche(m === 'auto'); }}
+                  className={cn('rounded-full px-2 py-1 text-xs sm:text-sm font-extrabold transition',
+                    reglages.mode === m ? 'bg-amber-400 text-amber-950 shadow' : nuit ? 'text-white/85' : 'text-slate-700')}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          )}
+          {/* 🔊 Prononciation (28/11, ex-« Récitation ») et ✋ la main (seulement pour 33 fois ou plus, 02/12) */}
+          <div className="flex w-full flex-wrap items-center justify-center gap-2">
             <BoutonRecitationDhikr cle={etape.cle} arabe={etape.arabe} />
-            {/* 02/12 (Nadia) : la main seulement pour les dhikr de 33 fois ou plus (pas pour un texte dit 1 fois ni les sourates) */}
             {etapes.some((e) => e.nombre >= 33) && <BoutonMainDhikr />}
           </div>
         </div>
       </div>
+
+      {/* Sous les deux colonnes : compter au doigt, la fin, une perle en arrière / recommencer */}
+      {etat.fini ? (
+        <div className={cn('dhk-apparait relative overflow-hidden rounded-3xl border-2 p-3 sm:p-4 text-center space-y-2 sm:space-y-3', pastille)} style={{ borderColor: '#e3b341' }}>
+          <EtoilesDorees />
+          <p className="relative text-lg sm:text-2xl font-black">Qu'Allah accepte ton dhikr 🤲</p>
+          <p className="relative text-sm" style={{ color: ambiance.doux }}>{totalTour} dhikr ce tour-ci</p>
+          <div className="relative flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={encoreUnTour} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 font-bold shadow-sm active:scale-95">🔁 Encore un tour</button>
+            {onTerminer && <button type="button" onClick={onTerminer} className="rounded-full bg-amber-500 hover:bg-amber-600 text-amber-950 px-4 py-2 font-extrabold shadow active:scale-95">{libelleTerminer}</button>}
+          </div>
+        </div>
+      ) : reglages.mode === 'rythme' && (
+        <button type="button" onClick={compter}
+          className="mx-auto block w-full max-w-sm rounded-full bg-gradient-to-b from-[#f9dc85] via-[#ecb948] to-[#d29a2a] text-[#3d2500] px-2 py-3 sm:py-4 text-base sm:text-lg font-black whitespace-nowrap shadow-[0_4px_14px_rgba(185,131,31,.45)] ring-2 ring-white/80 active:scale-[0.98] transition-transform">
+          👆 Touchez pour compter
+        </button>
+      )}
+      {(!etat.fini && (etat.compte > 0 || etat.etape > 0)) || etat.tour > 1 ? (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+          {!etat.fini && (etat.compte > 0 || etat.etape > 0) && (
+            <button type="button" onClick={annulerPerle} className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-bold', pastille, nuit ? 'text-white' : 'text-slate-800')}>
+              <Undo2 className="h-3.5 w-3.5" /> Une perle en arrière
+            </button>
+          )}
+          <button type="button" onClick={recommencer} className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-bold', pastille, nuit ? 'text-white' : 'text-slate-800')}>
+            <RotateCcw className="h-3.5 w-3.5" /> Recommencer
+          </button>
+        </div>
+      ) : null}
       <ChoixChapelet ouvert={choix} onFermer={() => setChoix(false)} valeur={reglages.chapelet} onChoisir={(c) => changer({ chapelet: c })} />
     </div>
   );

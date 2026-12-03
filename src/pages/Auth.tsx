@@ -226,8 +226,8 @@ const Auth = () => {
       });
     } else {
       toast({
-        title: "Inscription envoyée !",
-        description: "Votre demande sera validée par l'enseignant. Vous serez notifié.",
+        title: "📧 Inscription envoyée !",
+        description: "Ouvrez l'e-mail que nous venons d'envoyer et touchez le lien : vous entrerez directement dans l'appli, sans avoir à vous reconnecter.",
       });
     }
 

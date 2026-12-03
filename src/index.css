@@ -464,8 +464,11 @@
 /* ✨ Titre de l'accueil (2026-10-29, bouclier › Apparence appli) : croissant qui brille, pluie d'étoiles, scintillement, reflet */
 /* Halo doré FIXE autour du logo (2026-10-30 : Nadia ne veut plus qu'il clignote) */
 .titre-croissant-brille { filter: drop-shadow(0 0 10px rgba(255, 200, 60, .85)) drop-shadow(0 0 4px rgba(255, 225, 130, .9)); }
-@keyframes titre-etoile-tombe { 0% { top: -14%; opacity: 0; } 12% { opacity: 1; } 82% { opacity: .9; } 100% { top: 100%; opacity: 0; } }
-.titre-etoile-tombe { position: absolute; top: -14%; display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: titre-etoile-tombe linear infinite; }
+/* ⚡ 03/12 (audit de fluidité) : même chute qu'avant (de -14 % à 100 % de la hauteur du titre), mais avec transform au lieu
+   de « top » (plus de recalcul de la mise en page à chaque image). L'étoile est en haut d'une colonne invisible haute comme
+   le titre : déplacer la colonne de -14 % → 100 % de SA hauteur = exactement le même trajet. */
+@keyframes titre-etoile-tombe { 0% { transform: translateY(-14%); opacity: 0; } 12% { opacity: 1; } 82% { opacity: .9; } 100% { transform: translateY(100%); opacity: 0; } }
+.titre-etoile-tombe { position: absolute; top: 0; height: 100%; transform: translateY(-14%); display: flex; flex-direction: column; justify-content: flex-start; align-items: center; pointer-events: none; animation: titre-etoile-tombe linear infinite; will-change: transform, opacity; }
 /* Fin trait lumineux (étoile filante) au-dessus du point */
 .titre-etoile-tombe .titre-trait { width: 1.5px; border-radius: 2px; background: linear-gradient(180deg, rgba(214, 150, 30, 0), rgba(214, 155, 40, .55) 55%, rgba(240, 190, 70, .95)); box-shadow: 0 0 3px rgba(240, 190, 70, .5); }
 /* Point de lumière doré qui scintille */
@@ -486,13 +489,18 @@
 .prog-point { transform-origin: 16px 16px; animation: prog-tour 4.5s linear infinite; }
 @keyframes prog-neon { 0%, 100% { filter: drop-shadow(0 0 1.5px var(--prog-c)); } 50% { filter: drop-shadow(0 0 4px var(--prog-c)); } }
 .prog-neon { animation: prog-neon 3.2s ease-in-out infinite; }
+/* ⚡ 03/12 (audit de fluidité) : même lueur, sans filtre animé : lueur douce fixe sur l'anneau + calque de lueur forte
+   dont seule la transparence s'anime (le navigateur ne recalcule plus le flou à chaque image) */
+.prog-neon-base { filter: drop-shadow(0 0 1.5px var(--prog-c)); }
+@keyframes prog-neon-lueur { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.prog-neon-lueur { filter: drop-shadow(0 0 4px var(--prog-c)); opacity: 0; animation: prog-neon-lueur 3.2s ease-in-out infinite; will-change: opacity; }
 @keyframes prog-scint { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(90deg); } }
 .prog-fini::before, .prog-fini::after { content: "✦"; position: absolute; color: #f59e0b; font-size: 10px; line-height: 1; pointer-events: none; z-index: 1; animation: prog-scint 2.6s ease-in-out infinite; }
 .prog-fini::before { top: -5px; left: -5px; }
 .prog-fini::after { bottom: -4px; right: -4px; font-size: 8px; animation-delay: 1.3s; }
 @keyframes prog-etoile { 0%, 80% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
 .prog-etoile { display: inline-block; animation: prog-etoile 7s linear infinite; }
-@media (prefers-reduced-motion: reduce) { html:not(.anime-toujours) .prog-hop, html:not(.anime-toujours) .prog-point, html:not(.anime-toujours) .prog-neon, html:not(.anime-toujours) .prog-etoile, html:not(.anime-toujours) .prog-fini::before, html:not(.anime-toujours) .prog-fini::after { animation: none; } html:not(.anime-toujours) .prog-fini::before, html:not(.anime-toujours) .prog-fini::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { html:not(.anime-toujours) .prog-hop, html:not(.anime-toujours) .prog-point, html:not(.anime-toujours) .prog-neon, html:not(.anime-toujours) .prog-neon-lueur, html:not(.anime-toujours) .prog-etoile, html:not(.anime-toujours) .prog-fini::before, html:not(.anime-toujours) .prog-fini::after { animation: none; } html:not(.anime-toujours) .prog-fini::before, html:not(.anime-toujours) .prog-fini::after { display: none; } html:not(.anime-toujours) .prog-neon-base { filter: none; } }
 
 /* 🍂 Décorations de saison (2026-11-03, maquette validée par Nadia) — composants dans src/components/saisons */
 :root.saison-automne:not(.dark) {
@@ -1024,6 +1032,10 @@ html.anniv-fete .titre-logo::after { content: "✨"; position: absolute; right: 
 /* 🖼️ Fonds d'écran (Nadia, 2026-11-22) : le fond est derrière la page ; les cartes deviennent légèrement transparentes (effet verre) */
 :root.fond-actif .app-racine { background: transparent; }
 :root.fond-actif .carte-accueil, :root.fond-actif main .bg-card { background-color: hsl(var(--card) / .84); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* ⚡ 03/12 (audit de fluidité) : sur les téléphones faibles SEULEMENT (classe posée une fois et gardée sur l'appareil,
+   src/lib/fluiditeDecor.ts), le flou derrière les cartes (très coûteux à chaque défilement) est remplacé par un fond de
+   carte un peu plus opaque : mêmes couleurs, même transparence générale, texte toujours lisible. Les autres gardent le flou. */
+:root.fond-actif.appareil-leger .carte-accueil, :root.fond-actif.appareil-leger main .bg-card { background-color: hsl(var(--card) / .93); -webkit-backdrop-filter: none; backdrop-filter: none; }
 @keyframes fond-sc { 50% { opacity: .3; } }
 @keyframes fond-derive { from { translate: -8px 0; } to { translate: 8px 0; } }
 @media (prefers-reduced-motion: no-preference) {

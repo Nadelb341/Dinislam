@@ -226,11 +226,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       async (event, session) => {
         if (!mounted) return;
 
-        // Détection confirmation email : Supabase ajoute type=signup dans le hash
+        // 📧 Confirmation de l'e-mail (lien reçu après l'inscription, type=signup dans le hash).
+        // 03/12 (Nadia : « les parents n'aiment pas devoir repasser par Connexion ») : le lien fait entrer DIRECTEMENT dans
+        // l'appli (la session est déjà ouverte par Supabase) ; avant, on déconnectait et on renvoyait vers la page Connexion.
+        // On nettoie juste l'adresse (le jeton ne reste pas dans l'historique) et on continue normalement.
         if (event === 'SIGNED_IN' && window.location.hash.includes('type=signup')) {
-          await supabase.auth.signOut();
-          window.location.replace('/auth?email_confirmed=1');
-          return;
+          try { window.history.replaceState(null, '', '/?bienvenue=1'); } catch { /* rien */ }
         }
 
         // Lien « mot de passe oublié » arrivé ailleurs que sur la page prévue : on y emmène l'élève

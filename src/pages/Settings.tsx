@@ -56,7 +56,7 @@ function CarteDecorSaison() {
       <CardContent className="flex items-center justify-between gap-3 p-4">
         <Label htmlFor="deco-saison" className="min-w-0 cursor-pointer">
           <span className="block font-bold">{NOM_SAISON[saison]} : décorations de saison</span>
-          <span className="block text-xs text-muted-foreground">Arbre, feuilles qui tombent, cheminée et images sur les cartes de l'accueil</span>
+          <span className="block text-xs text-muted-foreground">Arbre, feuilles qui tombent et cheminée de l'accueil</span>
         </Label>
         <Switch id="deco-saison" checked={!coupe} onCheckedChange={(v) => { couperDecor(!v); setCoupe(!v); }} />
       </CardContent>
@@ -450,7 +450,7 @@ const Settings = () => {
 
         {/* 👨‍👩‍👧 Espace parents : déplacé dans la fenêtre ⚙️, sous « Changer le mot de passe » (demande de Nadia, 2026-11-02) */}
 
-        {/* « Panneau d'administration » retiré le 2026-10-27 : le Tableau de bord n'existe plus (menu ⋮ de chaque carte de l'accueil) */}
+        {/* « Panneau d'administration » retiré le 2026-10-27 : le Tableau de bord n'existe plus (menu ⋮ de chaque case du menu du bas, depuis le 03/12) */}
 
         {/* 🍂 Décorations de saison : l'élève peut les couper pour lui (si l'enseignante l'autorise), 2026-11-03 */}
         <SilentBoundary name="Téléphone tourné"><CarteEcranTourne /></SilentBoundary>

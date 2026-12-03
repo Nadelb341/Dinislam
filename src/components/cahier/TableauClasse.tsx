@@ -99,17 +99,7 @@ export default function TableauClasse({ groupId, groupName, memberIds, onBack, m
       return new Map((data || []).map((r) => [r.student_id, r.streak]));
     },
   });
-  // ✅ prêt pour le cours (une ligne pour aujourd'hui ou plus tard)
-  const { data: prets = new Set<string>() } = useQuery({
-    queryKey: ['cahier-classe', 'prets', membersKey],
-    enabled: !!membersKey,
-    queryFn: async () => {
-      const { data, error: e } = await supabase.from('course_ready')
-        .select('student_id').in('student_id', membersKey.split(',')).gte('course_date', todayIso());
-      if (e) return new Set<string>(); // table pas encore créée : on n'affiche simplement rien
-      return new Set((data || []).map((r) => r.student_id));
-    },
-  });
+  // 03/12 (Nadia) : colonne « Prêt » retirée (le bouton « Je suis prêt pour le cours » n'existe plus côté élève)
 
   const resume = useMemo(() => {
     if (!calc) return null;
@@ -240,7 +230,6 @@ export default function TableauClasse({ groupId, groupName, memberIds, onBack, m
                     })}
                     <th className="bg-sky-50 dark:bg-sky-950/50 px-1.5 py-2 text-xs font-bold text-sky-900 dark:text-sky-200 border-b-2 border-red-100 dark:border-red-950" title="Diamants de la semaine">💎</th>
                     <th className="bg-sky-50 dark:bg-sky-950/50 px-1.5 py-2 text-xs font-bold text-sky-900 dark:text-sky-200 border-b-2 border-red-100 dark:border-red-950" title="Série de semaines">🔥</th>
-                    <th className="bg-sky-50 dark:bg-sky-950/50 px-1.5 py-2 text-xs font-bold text-sky-900 dark:text-sky-200 border-b-2 border-red-100 dark:border-red-950" title="Prêt pour le cours">Prêt</th>
                     <th className="bg-violet-50 dark:bg-violet-950/50 px-1.5 py-2 text-xs font-bold text-violet-900 dark:text-violet-200 border-b-2 border-red-100 dark:border-red-950" title="Comportement au cours d'aujourd'hui (pour le bilan)">Aujourd'hui</th>
                   </tr>
                 </thead>
@@ -278,9 +267,6 @@ export default function TableauClasse({ groupId, groupName, memberIds, onBack, m
                         </td>
                         <td className="px-1.5 border-b border-red-50 dark:border-red-950/60 text-center text-xs font-semibold text-orange-700 dark:text-orange-300 whitespace-nowrap">
                           {serie > 0 ? `🔥 ${serie}` : '—'}
-                        </td>
-                        <td className="px-1.5 border-b border-red-50 dark:border-red-950/60 text-center">
-                          {prets.has(e.user_id) ? '✅' : <span className="text-slate-400">—</span>}
                         </td>
                         {/* Idée I du bilan (2026-10-28) : comportement noté pendant le cours, un toucher par bouton */}
                         <td className="px-1 border-b border-red-50 dark:border-red-950/60">

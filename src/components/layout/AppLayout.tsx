@@ -1,4 +1,5 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, Suspense, lazy, useEffect } from 'react';
+import { Loader2 } from 'lucide-react';
 import { BandeauFantome } from '@/components/fantome/BandeauFantome';
 import Header from './Header';
 import BottomNav from './BottomNav';
@@ -6,7 +7,6 @@ import usePresenceHeartbeat from '@/hooks/usePresenceHeartbeat';
 import EmailVerificationBanner from '@/components/auth/EmailVerificationBanner';
 import StarMascot from '@/components/mascot/StarMascot';
 import VersionChangelogModal from '@/components/VersionChangelogModal';
-import AdminMoonAssistant from '@/components/admin/AdminMoonAssistant';
 import BandeauActivation from '@/components/push/BandeauActivation';
 import PendingDraftsCenter from '@/components/PendingDraftsCenter';
 import TrashPurgeWarning from '@/components/TrashPurgeWarning';
@@ -25,6 +25,9 @@ import { BandeauEssaiFond } from '@/components/fonds/BandeauEssaiFond';
 import { NumeroPremiereConnexion } from '@/components/parents/NumeroPremiereConnexion';
 import { BoutonRetour } from '@/components/layout/BoutonRetour';
 import { useZoomCours } from '@/lib/zoomCours';
+import { useAuth } from '@/contexts/AuthContext';
+// ⚡ 03/12 (audit de fluidité) : l'assistant 🌙 de l'enseignante n'est chargé QUE pour elle (les élèves ne le téléchargent plus)
+const AdminMoonAssistant = lazy(() => import('@/components/admin/AdminMoonAssistant'));
 
 /** 🍂 Couleurs de la saison sur toute l'appli (fond beige, cartes crème…) ; rien en « Ambiance neutre » */
 function useCouleursSaison() {
@@ -69,6 +72,7 @@ const AppLayout = ({
   // (sinon elle cacherait le bouton « Retour »)
   const zoom = useZoomCours();
   const placeZoom = (zoom.etat === 'connexion' || zoom.etat === 'en-cours') && zoom.reduit;
+  const { isAdmin } = useAuth();
 
   return (
     <div className="app-racine min-h-screen flex flex-col bg-background" style={sansFondEcran ? { background: 'transparent' } : undefined}>
@@ -110,7 +114,7 @@ const AppLayout = ({
       <SilentBoundary name="Tapis volant"><TapisPromeneur /></SilentBoundary>
       <VersionChangelogModal />
       <StarMascot />
-      <AdminMoonAssistant />
+      {isAdmin && <SilentBoundary name="Assistant 🌙"><Suspense fallback={null}><AdminMoonAssistant /></Suspense></SilentBoundary>}
       <ScrollButtons
         showTop={showTop}
         showBottom={showBottom}
@@ -121,5 +125,27 @@ const AppLayout = ({
     </div>
   );
 };
+
+/**
+ * ⏳ 03/12 (audit de fluidité) : pendant qu'une page se charge, le CADRE reste (fond, en-tête, menu du bas) et seule la
+ * zone de la page montre une petite roue. Avant : tout l'écran devenait blanc avec une grosse roue.
+ * Volontairement sans les fenêtres et messages de la vraie mise en page (ils s'afficheront avec la page) : rien ne
+ * s'ouvre deux fois, rien n'est compté deux fois.
+ */
+export const CadreAttente = () => (
+  <div className="app-racine min-h-screen flex flex-col bg-background">
+    <SilentBoundary name="Fond d'écran"><FondEcran /></SilentBoundary>
+    <SilentBoundary name="Bandeau fantôme"><BandeauFantome /></SilentBoundary>
+    <Header />
+    <SilentBoundary name="Bandeau hors connexion"><OfflineBanner /></SilentBoundary>
+    <main className="flex-1 pb-[calc(var(--menu-bas,4rem)+1rem)]">
+      <BoutonRetour decalage={0} />
+      <div role="status" aria-label="Chargement de la page" className="flex justify-center py-16">
+        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+      </div>
+    </main>
+    <BottomNav />
+  </div>
+);
 
 export default AppLayout;

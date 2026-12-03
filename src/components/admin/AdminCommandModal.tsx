@@ -258,7 +258,7 @@ const AdminCommandModal = ({
             {/* Séparateur */}
             <div className="border-t border-border pt-1" />
 
-            {/* « Voir le tableau de bord complet » retiré le 2026-10-27 : chaque carte de l'accueil se gère par son menu ⋮ */}
+            {/* « Voir le tableau de bord complet » retiré le 2026-10-27 : chaque carte se gère par son menu ⋮ (03/12 : dans le menu du bas) */}
 
             {/* Boutons navigation en grille */}
             <div className="grid grid-cols-3 gap-2">

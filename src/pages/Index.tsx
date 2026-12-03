@@ -2,21 +2,19 @@ import PresenceEnClasse from '@/components/home/PresenceEnClasse';
 import { useAccesPetits } from '@/hooks/usePetits';
 const AccueilPetits = lazy(() => import('@/components/petits/AccueilPetits').then((m) => ({ default: m.AccueilPetits })));
 const GestionPetits = lazy(() => import('@/components/petits/GestionPetits').then((m) => ({ default: m.GestionPetits })));
-import { NouvelleCarteDialog } from '@/components/admin/NouvelleCarteDialog';
-import { ModifierCarteDialog, type CarteAModifier } from '@/components/admin/ModifierCarteDialog';
-import { ImageCadree } from '@/components/shared/ImageCadree';
 import { useVillePriere } from '@/hooks/useVillePriere';
-import { carteOuverte } from '@/hooks/useCartesVisibles';
-import { accesDe, fermerATous, ouvrirATous, textePeriode } from '@/lib/cartesAcces';
-import { enregistrerAcces } from '@/lib/cartesAccesEnregistrer';
-import { useCartesAcces, useAccesEnAttente, rafraichirCartes } from '@/hooks/useCartesAcces';
-import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
-import { AdminTodoCard } from '@/components/home/AdminTodoCard';
+import { carteOuverte, slugCarte } from '@/hooks/useCartesVisibles';
+import { accesDe } from '@/lib/cartesAcces';
+import { useModulesAccueil } from '@/hooks/useGestionCartes';
+import { progresDeCarte, progresParChemin } from '@/lib/progresCartes';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+// ⚡ 03/12 (audit de fluidité) : ce qui est réservé à l'enseignante ou ne s'ouvre qu'au toucher est chargé à la demande
+const AdminTodoCard = lazy(() => import('@/components/home/AdminTodoCard').then((m) => ({ default: m.AdminTodoCard })));
+const ConvocationsDialog = lazy(() => import('@/components/convocations/ConvocationsDialog').then((m) => ({ default: m.ConvocationsDialog })));
 import { SourateDuJour } from '@/components/home/SourateDuJour';
 import { HadithDuJourCarte } from '@/components/home/HadithDuJour';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Moon, BookOpen, Hand, BookMarked, Sparkles, MessageSquare, Star, Music, Video, FileText, Image, Heart, List, Scroll, Users, MoreVertical, EyeOff, Eye, X, Sun, MessageCircle, Book, Languages, Library, RefreshCw, Feather, BookHeart, NotebookPen, ClipboardList, ScrollText } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import AppLayout from '@/components/layout/AppLayout';
@@ -27,18 +25,7 @@ import { useUserProgress } from '@/hooks/useUserProgress';
 import { ProgressionCompacte } from '@/components/home/ProgressionCompacte';
 import { Encadre } from '@/components/home/Encadre';
 import { usePrayerTimesCity, getSavedMethod } from '@/hooks/usePrayerTimesCity';
-import { cn, errorMessage } from '@/lib/utils';
-import { LucideIcon } from 'lucide-react';
-import { toast } from 'sonner';
-import { useWebPush } from '@/hooks/useWebPush';
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from
-'@/components/ui/dropdown-menu';
-import ModuleVisibilityDialog from '@/components/admin/ModuleVisibilityDialog';
-import { SortableCardList, rectSortingStrategy, type DragItemProps } from '@/components/shared/SortableCardList';
-import { DraftDot } from '@/components/shared/DraftDot';
-import { ADMIN_SCREENS, adminScreenUrl, manageDraftKeys } from '@/lib/ecransAdminCartes';
+import { cn } from '@/lib/utils';
 import { SilentBoundary } from '@/components/shared/SilentBoundary';
 import { BoutonSignalerAbsence } from '@/components/parents/SignalerAbsence';
 import { TitreAccueil } from '@/components/home/TitreAppli';
@@ -46,14 +33,9 @@ import { FondAccueil, FONDS_ACCUEIL_AUTOMNE } from '@/components/home/FondAccuei
 import { useEssaiFond } from '@/lib/essaiFond';
 import { AnnonceBilan } from '@/components/home/AnnonceBilan';
 import { AbsencesSignalees } from '@/components/attendance/AbsencesSignalees';
-import { ConvocationsDialog } from '@/components/convocations/ConvocationsDialog';
 import { ConvocationEleve } from '@/components/convocations/ConvocationEleve';
 import { useSaisonActive } from '@/lib/saisons';
-import { imageDeCarte } from '@/components/saisons/dessinsAutomne';
-import { imageDeCarteHiver } from '@/components/saisons/dessinsHiver';
-import { imageDeCarteRamadan } from '@/components/saisons/dessinsRamadan';
 import { MODULE_EMOJI_FALLBACK } from '@/lib/emojiCartes';
-import { imageDeCarteClair } from '@/components/saisons/dessinsPrintempsEte';
 const DecorAutomne = lazy(() => import('@/components/saisons/DecorAutomne').then((m) => ({ default: m.DecorAutomne })));
 const DecorClair = lazy(() => import('@/components/saisons/DecorClair').then((m) => ({ default: m.DecorClair })));
 const MeteoSaison = lazy(() => import('@/components/saisons/MeteoSaison').then((m) => ({ default: m.MeteoSaison })));
@@ -69,23 +51,9 @@ const JeuxSaison = lazy(() => import('@/components/saisons/JeuxSaison').then((m)
 // 📿 Petite carte « Dhikr du moment » (2026-11-27, idée 5) : chargée à part, jamais bloquante
 const DhikrDuMoment = lazy(() => import('@/components/dhikr/DhikrDuMoment'));
 
-/**
- * ⚙️ Gestion de chaque carte depuis son menu ⋮ de l'accueil (2026-10-27, demande de Nadia) : remplace les cartes du Tableau de bord.
- * `manage` / `progress` = écran du Tableau de bord (ouvert par /admin?section=…), ou une adresse complète (« / » au début).
- */
-// ⚙️ Écrans de gestion des cartes : dans src/lib/ecransAdminCartes.ts (02/12 : partagés avec les ⋮ du menu du bas)
-
+// 🗂️ 03/12 (Nadia) : les GRANDES CARTES du bas de l'accueil (grille, ⋮, glisser, ➕ Nouvelle carte, 🎯/🔒) sont retirées :
+// doublon du menu du bas, qui reprend toutes leurs fonctions (components/layout/BottomNav.tsx + hooks/useGestionCartes.ts).
 // 🕊️ Hadith du jour : liste en base + liste de secours + règle de choix → src/lib/hadithsDuJour.ts (2026-11-21)
-
-const ICON_MAP: Record<string, LucideIcon> = {
-  Moon, BookOpen, Hand, BookMarked, Sparkles, MessageSquare, Star, Music, Video, FileText, Image, Heart, List, Scroll, Users, Sun, MessageCircle, Book, Languages, Library, RefreshCw, Feather, BookHeart, NotebookPen, ClipboardList, ScrollText
-};
-
-
-const getModuleSlug = (mod): string => {
-  if (mod.builtin_path) return mod.builtin_path.replace(/^\//, '');
-  return (mod.title || '').toLowerCase().replace(/\s+/g, '-').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-};
 
 const Index = () => {
   const navigate = useNavigate();
@@ -109,8 +77,6 @@ const Index = () => {
     }, 250);
     return () => clearInterval(t);
   }, [location.search, location.pathname, navigate]);
-  const queryClient = useQueryClient();
-
   const { data: progress } = useUserProgress();
 
   // 📍 2026-11-15 : la ville du profil de l'élève (sinon celle choisie sur l'appareil)
@@ -132,15 +98,10 @@ const Index = () => {
     ? maintenant >= prayerTimes.fajrDate.getTime() && maintenant < prayerTimes.dhuhrDate.getTime()
     : new Date(maintenant).getHours() >= 6 && new Date(maintenant).getHours() < 13;
 
-  // Dialog visibilité
-  const [visibilityTarget, setVisibilityTarget] = useState<{ id: string; title: string } | null>(null);
-  // ✏️ « Modifier la carte » (2026-11-21) : titre, titre arabe, petite phrase, image
-  const [carteAModifier, setCarteAModifier] = useState<CarteAModifier | null>(null);
-  const [nouvelleCarte, setNouvelleCarte] = useState(false);
   // 📨 Convocations (ouverte aussi depuis la notification « Convocations envoyées » : /?convocations=1)
   const [convocationsOuvert, setConvocationsOuvert] = useState(false);
   // 🧸 Accueil des tout-petits (2026-11-22) : moins de 6 ans et/ou groupes choisis (réglage `petits_public`) ;
-  // l'enseignante le gère dans l'onglet « 🧸 Tout-petits » au-dessus des cartes (par défaut : ses cartes habituelles)
+  // l'enseignante le gère avec le bouton « 🧸 Gérer l'accueil des tout-petits » (03/12 : avant, un onglet à côté des grandes cartes)
   const accesPetits = useAccesPetits(user?.id, isAdmin);
   const modePetits = accesPetits.aAccueil;
   // 🍂 Automne (Nadia, 28/11, choix A) : son image en fond de TOUT l'accueil (nuit du Maghrib au Fajr), la carte « Dhikr du jour »
@@ -152,7 +113,7 @@ const Index = () => {
   const fondAccueil = accueilAutomne && !modePetits ? FONDS_ACCUEIL_AUTOMNE[accueilNuit ? 'nuit' : 'jour'] : null;
   const carteDhikrRef = useRef<HTMLDivElement>(null);
   const [margeDhikr, setMargeDhikr] = useState(0);
-  const [ongletAccueil, setOngletAccueil] = useState<'cartes' | 'petits'>('cartes');
+  const [gestionPetits, setGestionPetits] = useState(false);
   const [paramsConv, setParamsConv] = useSearchParams();
   useEffect(() => {
     if (paramsConv.get('convocations') !== '1' || !isAdmin) return;
@@ -160,29 +121,10 @@ const Index = () => {
     const p = new URLSearchParams(paramsConv); p.delete('convocations'); setParamsConv(p, { replace: true });
   }, [paramsConv, isAdmin, setParamsConv]);
 
-  // Fetch modules from DB
-  const { data: modules, refetch: refetchModules } = useQuery({
-    queryKey: ['learning-modules', isAdmin],
-    queryFn: async () => {
-      // On récupère tous les modules — le filtrage is_active est géré côté client
-      // pour permettre aux modules ciblés (via module_visibility) d'être visibles
-      // même s'ils sont masqués globalement
-      const { data, error } = await supabase.from('learning_modules').select('*').order('display_order');
-      if (error) throw error;
-      return data || [];
-    }
-  });
+  // 🗂️ Les cartes + qui les voit (lecture partagée avec le menu du bas) : servent à la ligne des progrès et à la carte « Dhikr du jour »
+  const { modules, visibilityMap } = useModulesAccueil(isAdmin);
 
-  // Fetch visibilités des modules
-  const { data: visibilityRows, refetch: refetchVisibility } = useQuery({
-    queryKey: ['module-visibility'],
-    queryFn: async () => {
-      const { data } = await supabase.from('module_visibility').select('*');
-      return (data || []) as { module_id: string; visibility_type: string; user_ids: string[]; group_ids: string[] }[];
-    }
-  });
-
-  // Fetch groupes de l'utilisateur courant (pour le filtrage côté élève)
+  // Groupes de l'utilisateur courant (pour le filtrage côté élève)
   const { data: myGroupIds } = useQuery({
     queryKey: ['my-group-ids', user?.id],
     queryFn: async () => {
@@ -193,66 +135,8 @@ const Index = () => {
     enabled: !!user && !isAdmin,
   });
 
-  // 👁️ Élèves différents qui ont ouvert chaque carte ces 7 derniers jours (admin, idée B du 2026-10-27)
-  const { data: visitsByModule = {} } = useQuery({
-    queryKey: ['module-visits', 'week'],
-    enabled: isAdmin,
-    queryFn: async () => {
-      const since = new Date(Date.now() - 6 * 86400000);
-      const day = `${since.getFullYear()}-${String(since.getMonth() + 1).padStart(2, '0')}-${String(since.getDate()).padStart(2, '0')}`;
-      const { data, error } = await supabase.from('module_visits').select('module_id, user_id').gte('day', day);
-      if (error) throw error;
-      const sets: Record<string, Set<string>> = {};
-      for (const r of data || []) (sets[r.module_id] ??= new Set()).add(r.user_id);
-      return Object.fromEntries(Object.entries(sets).map(([k, v]) => [k, v.size])) as Record<string, number>;
-    },
-  });
-
-  // Map module_id → visibilité
-  const visibilityMap = Object.fromEntries((visibilityRows || []).map(v => [v.module_id, v]));
-
-  // Filtrage des modules pour les élèves
-  // Règle unique partagée avec le Classement (useCartesVisibles.ts › carteOuverte)
+  // Cartes ouvertes à cette personne — règle unique partagée avec le menu du bas et le Classement (lib/cartesAcces.ts › carteOuverte)
   const visibleModules = (modules || []).filter(mod => carteOuverte(mod, visibilityMap[mod.id], user?.id, myGroupIds || [], isAdmin));
-
-  // Réordonner les cartes par appui long + glisser (admin, 2026-10-27 : remplace les flèches ▲▼)
-  const saveModuleOrder = useCallback(async (order: NonNullable<typeof modules>) => {
-    const updated = order.map((m, i) => ({ ...m, display_order: i }));
-    queryClient.setQueryData(['learning-modules', isAdmin], updated);
-    const results = await Promise.all(updated.map((m) => supabase.from('learning_modules').update({ display_order: m.display_order }).eq('id', m.id)));
-    if (results.some((r) => r.error)) {
-      queryClient.invalidateQueries({ queryKey: ['learning-modules'] });
-      toast.error('Erreur lors de la mise à jour');
-      return false;
-    }
-    return true;
-  }, [isAdmin, queryClient]);
-  const reorderModules = useCallback(async (newOrder: NonNullable<typeof modules>) => {
-    const before = modules ? [...modules] : null;
-    if (!(await saveModuleOrder(newOrder))) return;
-    // ↩️ Pendant quelques secondes, on peut remettre l'ordre d'avant (idée C, 2026-10-27)
-    toast.success('Ordre mis à jour', {
-      duration: 8000,
-      action: before ? { label: '↩️ Remettre l\'ordre d\'avant', onClick: () => { void saveModuleOrder(before).then((ok) => ok && toast.success('Ordre d\'avant remis')); } } : undefined,
-    });
-  }, [modules, saveModuleOrder]);
-
-  // 🌍 / 🔒 Ouvrir ou fermer une carte à tout le monde (menu ⋮). 2026-11-11 : passe par « Qui voit quoi »
-  // (avant : seul is_active changeait → sans effet sur une carte ciblée, et notification envoyée à TOUS les élèves)
-  const acces = useCartesAcces(isAdmin);
-  useAccesEnAttente(isAdmin);
-  const basculerTous = async (id: string, ouvrir: boolean) => {
-    const c = acces.cartes.find((x) => x.id === id);
-    if (!c) { toast.error('Cartes pas encore chargées, réessaie dans un instant'); return; }
-    try {
-      const r = await enregistrerAcces({ carte: c, avant: c.acces, apres: ouvrir ? ouvrirATous() : fermerATous(), eleves: acces.eleves, nomGroupe: acces.nomGroupe, nomEleve: acces.nomEleve });
-      rafraichirCartes(queryClient);
-      if (r === 'en_attente') toast.info('📡 Hors connexion : gardé sur cet appareil, envoyé au retour du réseau');
-      else if (r === 'ok') toast.success(ouvrir ? `🌍 « ${c.title} » ouverte à tout le monde` : `🔒 « ${c.title} » fermée à tout le monde`);
-    } catch (e) {
-      toast.error(`Pas enregistré : ${(e as Error).message}`);
-    }
-  };
 
   // Fetch user profile to check if name is set
   const { data: profile, isLoading: profileLoading } = useQuery({
@@ -271,43 +155,24 @@ const Index = () => {
   });
 
 
-const handleModuleClick = (mod) => {
-    // 👁️ Une visite par élève, par carte et par jour (« Vu par N élèves cette semaine », 2026-10-27)
-    // ⚠️ Une requête Supabase ne part que si on l'attend (.then) : le « void » seul ne l'envoyait jamais (corrigé 2026-11-04)
-    if (user && !isAdmin) supabase.from('module_visits').upsert({ user_id: user.id, module_id: mod.id }, { ignoreDuplicates: true }).then(() => {}, () => {});
-    if (mod.is_builtin && mod.builtin_path) {
-      navigate(mod.builtin_path);
-    } else {
-      navigate(`/module/${mod.id}`);
-    }
-  };
-
-  // 📿 La carte « Dhikr du jour » : élève = mêmes règles que la grille ; enseignante = carte pas réglée « Personne »
+  // 📿 La carte « Dhikr du jour » : élève = carte ouverte pour lui ; enseignante = carte pas réglée « Personne »
   const carteDhikrVisible = (isAdmin
     ? (modules || []).some((m) => m.builtin_path === '/module/dhikr' && accesDe(m, visibilityMap[m.id]).mode !== 'personne')
     : visibleModules.some((m) => m.builtin_path === '/module/dhikr'));
-  // 📈 Progrès (2026-11-02) : un anneau par carte QUE L'ÉLÈVE VOIT sur son accueil (mêmes règles que la grille).
-  // 02/12 (Nadia) : la ligne est remontée juste AU-DESSUS du cahier de texte.
+  // 📈 Progrès (2026-11-02) : un anneau par carte QUE L'ÉLÈVE VOIT (enseignante : cartes pas réglées « Personne »).
+  // 02/12 (Nadia) : la ligne est remontée juste AU-DESSUS du cahier de texte. 03/12 : la règle vit dans lib/progresCartes.ts
+  // (le menu du bas affiche le même chiffre dans le cercle de chaque case).
   const blocProgres = progress && modules ? (() => {
-            const PROGRESS_MAP: Record<string, { label: string; court: string; valeur: number; total: number | null }> = {
-              '/sourates': { label: 'Sourates', court: 'Sourates', valeur: progress.sourates.validated, total: progress.sourates.total },
-              '/nourania': { label: 'Nourania', court: 'Nourania', valeur: progress.nourania.validated, total: progress.nourania.total },
-              '/ramadan': { label: 'Ramadan', court: 'Ramadan', valeur: progress.ramadan.completed, total: progress.ramadan.total },
-              '/alphabet': { label: 'Alphabet', court: 'Alphabet', valeur: progress.alphabet.validated, total: progress.alphabet.total },
-              '/invocations': { label: 'Invocations', court: 'Invocations', valeur: progress.invocations.memorized, total: progress.invocations.total },
-              '/priere': { label: 'Prière', court: 'Prière', valeur: progress.prayer.validated, total: null },
-              '/coran': { label: "Coran (Juz' terminés)", court: 'Coran', valeur: progress.coran.validated, total: progress.coran.total },
-              '/grammaire': { label: 'Grammaire (leçons faites)', court: 'Grammaire', valeur: progress.grammaire.validated, total: progress.grammaire.total },
-              '/allah-names': { label: "99 Noms d'Allah", court: '99 Noms', valeur: progress.allahNames.validated, total: progress.allahNames.total },
-            };
-            const source = isAdmin ? modules.filter((m) => accesDe(m, visibilityMap[m.id]).mode !== 'personne') : visibleModules;
+            const parChemin = progresParChemin(progress);
+            const source = isAdmin ? modules : visibleModules;
             const elements = source
-              .filter((m) => m.is_builtin && m.builtin_path && PROGRESS_MAP[m.builtin_path] && PROGRESS_MAP[m.builtin_path].total !== 0)
-              .sort((a, b) => a.display_order - b.display_order)
-              .map((m) => {
-                const fb = MODULE_EMOJI_FALLBACK[getModuleSlug(m)];
-                // Même visuel que la carte de l'accueil (image, ou emoji + fond pastel)
-                return { path: m.builtin_path!, ...PROGRESS_MAP[m.builtin_path!], emoji: fb?.emoji ?? '📚', fond: fb?.bgColor ?? '#f3f4f6', image: m.image_url ?? undefined };
+              .map((m) => ({ m, p: progresDeCarte(m, parChemin, { fermeePourTous: isAdmin && accesDe(m, visibilityMap[m.id]).mode === 'personne' }) }))
+              .filter((x) => x.p)
+              .sort((a, b) => a.m.display_order - b.m.display_order)
+              .map(({ m, p }) => {
+                const fb = MODULE_EMOJI_FALLBACK[slugCarte(m)];
+                // Même visuel que la case du menu du bas (image, ou emoji + fond pastel)
+                return { path: m.builtin_path!, ...p!, emoji: fb?.emoji ?? '📚', fond: fb?.bgColor ?? '#f3f4f6', image: m.image_url ?? undefined };
               });
             return <Encadre carte="progres"><ProgressionCompacte elements={elements} /></Encadre>;
           })() : null;
@@ -476,13 +341,15 @@ const handleModuleClick = (mod) => {
               📨 Convocations
             </button>
           )}
-          {isAdmin && <ConvocationsDialog open={convocationsOuvert} onOpenChange={setConvocationsOuvert} />}
+          {isAdmin && convocationsOuvert && (
+            <SilentBoundary name="Convocations"><Suspense fallback={null}><ConvocationsDialog open onOpenChange={setConvocationsOuvert} /></Suspense></SilentBoundary>
+          )}
           {/* 📨 Côté élève : sa convocation avec « Je viens / Absent » */}
           {!isAdmin && <SilentBoundary name="Convocation"><ConvocationEleve /></SilentBoundary>}
           {/* 📩 Absences signalées par les parents (aujourd'hui et à venir), juste au-dessus du Cahier de texte (2026-10-30) */}
           {isAdmin && <SilentBoundary name="Absences signalées"><AbsencesSignalees compacte /></SilentBoundary>}
           {isAdmin && blocProgres}
-          {isAdmin && <Encadre carte="cahier"><AdminTodoCard /></Encadre>}
+          {isAdmin && <Encadre carte="cahier"><Suspense fallback={<div className="h-40 rounded-2xl bg-muted animate-pulse" />}><AdminTodoCard /></Suspense></Encadre>}
 
           {/* 🕌 01/12 (Nadia) : la carte « Prochaine prière » est retirée de l'accueil (les horaires restent dans la page Prière,
               la date du jour est passée à côté du titre de la carte « Dhikr du jour »). */}
@@ -511,194 +378,38 @@ const handleModuleClick = (mod) => {
           {!isAdmin && <SilentBoundary name="Devoirs de mes enfants"><CarteDevoirsEnfants /></SilentBoundary>}
 
 
-          {/* 🧸 Onglets de l'enseignante (22/11) : « 📚 Mes cartes » (par défaut) / « 🧸 Tout-petits » (gérer leur accueil) */}
+          {/* 🧸 Accueil des tout-petits (22/11) : avant, onglet « 🧸 Tout-petits » à côté de « 📚 Les cartes ».
+              03/12 (Nadia) : les grandes cartes sont retirées (tout est dans le menu du bas) → il ne reste qu'un simple bouton. */}
           {isAdmin && (
-            <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
-              {([['cartes', '📚 Les cartes'], ['petits', '🧸 Tout-petits']] as const).map(([v, l]) => (
-                <button key={v} type="button" role="tab" aria-selected={ongletAccueil === v} onClick={() => setOngletAccueil(v)}
-                  className={cn('rounded-xl py-2.5 text-sm font-extrabold transition-all', ongletAccueil === v ? 'bg-card shadow-md text-foreground' : 'text-muted-foreground')}>{l}</button>
-              ))}
-            </div>
+            <button type="button" aria-expanded={gestionPetits} onClick={() => setGestionPetits((v) => !v)}
+              className={cn('flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-base font-extrabold shadow-sm transition active:scale-[0.99]',
+                gestionPetits ? 'border-amber-400 bg-amber-100 text-amber-950' : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100')}>
+              <span>🧸 Gérer l'accueil des tout-petits</span>
+              <span aria-hidden className={cn('transition-transform', gestionPetits && 'rotate-180')}>▾</span>
+            </button>
           )}
-          {isAdmin && ongletAccueil === 'petits' ? (
+          {isAdmin && gestionPetits && (
             <SilentBoundary name="Gestion des tout-petits">
               <Suspense fallback={<div className="h-64 rounded-3xl bg-muted animate-pulse" />}>
                 <GestionPetits userId={user?.id ?? null} prayerTimes={prayerTimes} />
               </Suspense>
             </SilentBoundary>
-          ) : (
-          /* Module Cards Grid - Dynamic from DB */
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
-            {(() => {
-              const renderModule = (mod: (typeof visibleModules)[number], index: number, dragProps?: DragItemProps) => {
-              const { ref: dragRef, style: dragStyle, isDragging, ...dragAttrs } = dragProps ?? { ref: undefined, style: undefined, isDragging: false };
-              const Icon = ICON_MAP[mod.icon] || null;
-              const slug = getModuleSlug(mod);
-              const fallback = MODULE_EMOJI_FALLBACK[slug];
-              return (
-                <div
-                  key={mod.id}
-                  ref={dragRef}
-                  style={dragStyle}
-                  {...dragAttrs}
-                  className={cn('flex flex-col items-center relative', isDragging && 'opacity-60')}
-                >
-                  <Encadre carte="matieres" className="w-full">
-                  <button
-                    onClick={() => handleModuleClick(mod)}
-                    data-carte-nom={mod.title}
-                    data-carte-chemin={mod.is_builtin && mod.builtin_path ? mod.builtin_path : `/module/${mod.id}`}
-                    className={cn(
-                      'carte-accueil relative bg-card rounded-2xl p-4 shadow-sm border border-border w-full',
-                      'flex flex-col items-center justify-center min-h-[160px]',
-                      'animate-slide-up',
-                      `stagger-${index % 6 + 1}`,
-                      isAdmin && accesDe(mod, visibilityMap[mod.id]).mode === 'personne' && 'opacity-50 grayscale'
-                    )}
-                    style={{ animationFillMode: 'both' }}>
-
-                    {/* 🗂️ Qui voit la carte (admin, 2026-11-11) : avant, « Masqué » s'affichait aussi sur une carte ouverte à des groupes */}
-                    {isAdmin && (() => {
-                      const mode = accesDe(mod, visibilityMap[mod.id]).mode;
-                      const dates = textePeriode(mod);
-                      if (mode === 'tous' && !dates) return null;
-                      return (
-                        <div className={cn('absolute top-2 left-2 z-20 text-white text-[9px] px-1.5 py-0.5 rounded font-medium', mode === 'personne' ? 'bg-destructive/80' : mode === 'certains' ? 'bg-blue-500/80' : 'bg-emerald-600/80')}
-                          title={dates ? `Ouverte ${dates}` : undefined}>
-                          {mode === 'personne' ? '🔒 Personne' : mode === 'certains' ? '🎯 Ciblé' : '🌍'}{dates ? ' ⏰' : ''}
-                        </div>
-                      );
-                    })()}
-
-                    {/* Icon */}
-                    <div className="relative z-10">
-                      {mod.image_url ?
-                      <ImageCadree src={mod.image_url} alt={mod.title} cadrages={(mod as { image_cadrage?: unknown }).image_cadrage} emplacement="carte" className="w-14 h-14 rounded-2xl shadow-lg mx-auto mb-2" /> :
-                      <div
-                        className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-2"
-                        style={{ backgroundColor: fallback?.bgColor || '#f3f4f6' }}>
-                        {fallback?.emoji ?? '📚'}
-                      </div>
-                      }
-                    </div>
-
-                    {/* Text */}
-                    <p className="font-arabic text-xs text-muted-foreground text-center">
-                      {mod.title_arabic}
-                    </p>
-                    <p className="font-bold text-center text-sm text-foreground">
-                      {mod.title}
-                    </p>
-                    <p className="text-xs text-muted-foreground text-center mt-0.5">
-                      {mod.description}
-                    </p>
-                  </button>
-                  </Encadre>
-
-                  {/* 🍂 Image de saison en haut à droite de la carte (à gauche du menu ⋮ pour l'enseignante, pour ne rien cacher) */}
-                  {((automne && reglagesSaison.automne.images) || (hiver && reglagesSaison.hiver.images) || (clair && reglagesSaison[clair].images) || (ramadan && reglagesSaison.ramadan.images)) && (
-                    <svg aria-hidden viewBox="0 0 48 48" className="saison-sticker" style={{ right: isAdmin ? 34 : -8 }}
-                      dangerouslySetInnerHTML={{ __html: ramadan ? imageDeCarteRamadan(slug, index) : clair ? imageDeCarteClair(clair, slug, index) : hiver ? imageDeCarteHiver(slug, index) : imageDeCarte(slug, index) }} />
-                  )}
-
-                  {/* Admin 3-dot menu */}
-                  {isAdmin &&
-                  <div className="absolute top-2 right-2 z-20">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button
-                          onClick={(e) => e.stopPropagation()}
-                          onPointerDown={(e) => e.stopPropagation()}
-                          className="relative w-7 h-7 rounded-full bg-background/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-muted transition-colors shadow-sm">
-                          
-                            <MoreVertical className="h-3.5 w-3.5 text-foreground" />
-                            <DraftDot draftKey={manageDraftKeys(mod)} className="absolute -top-1 -right-1" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52">
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); setCarteAModifier(mod); }}>
-                            <span className="mr-2">✏️</span><span className="font-semibold">Modifier la carte</span>
-                          </DropdownMenuItem>
-                          {(() => {
-                            const screens = mod.builtin_path ? ADMIN_SCREENS[mod.builtin_path] : undefined;
-                            const manage = screens ? adminScreenUrl(screens.manage) : !mod.is_builtin ? `/admin?section=generic-module-manage&module=${mod.id}` : null;
-                            return (
-                              <>
-                                {manage && (
-                                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(manage); }}>
-                                    <span className="mr-2">⚙️</span><span className="font-semibold">Gérer le contenu</span><DraftDot draftKey={manageDraftKeys(mod)} className="ml-1.5" />
-                                  </DropdownMenuItem>
-                                )}
-                                {screens?.progress && (
-                                  <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate(adminScreenUrl(screens.progress!)); }}>
-                                    <span className="mr-2">📖</span><span className="font-semibold">Voir la progression</span>
-                                  </DropdownMenuItem>
-                                )}
-                                {screens?.extra?.map((x) => (
-                                  <DropdownMenuItem key={x.target} onClick={(e) => { e.stopPropagation(); navigate(adminScreenUrl(x.target)); }}>
-                                    <span className="mr-2">{x.emoji}</span><span className="font-semibold">{x.label}</span>
-                                  </DropdownMenuItem>
-                                ))}
-                              </>
-                            );
-                          })()}
-                          <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground border-b border-border mb-1">
-                            👁️ Vu par {visitsByModule[mod.id] ?? 0} élève{(visitsByModule[mod.id] ?? 0) > 1 ? 's' : ''} cette semaine
-                          </div>
-                          {accesDe(mod, visibilityMap[mod.id]).mode === 'tous' ? (
-                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); void basculerTous(mod.id, false); }}>
-                              <EyeOff className="h-4 w-4 mr-2 text-destructive" /><span className="text-destructive">Fermer à tout le monde</span>
-                            </DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem onClick={(e) => { e.stopPropagation(); void basculerTous(mod.id, true); }}>
-                              <Eye className="h-4 w-4 mr-2 text-green-600" /><span className="text-green-600">Ouvrir à tout le monde</span>
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem
-                            onClick={(e) => { e.stopPropagation(); setVisibilityTarget({ id: mod.id, title: mod.title }); }}>
-                            <Users className="h-4 w-4 mr-2 text-blue-500" />
-                            <span className="text-blue-600">Afficher à…</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={(e) => { e.stopPropagation(); navigate('/admin?section=cartes-acces'); }}>
-                            <span className="mr-2">🗂️</span><span className="font-semibold">Qui voit quelles cartes</span>
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  }
-                </div>);
-              };
-              // Admin : appui long sur une carte puis glisser pour la déplacer ; élèves : simple grille
-              return isAdmin
-                ? <SortableCardList items={visibleModules} strategy={rectSortingStrategy} onReorder={reorderModules} onDragStart={() => { try { navigator.vibrate?.(15); } catch { /* pas de vibration (iPhone) */ } }} renderItem={(mod, dp) => renderModule(mod, visibleModules.indexOf(mod), dp)} />
-                : visibleModules.map((mod, index) => renderModule(mod, index));
-            })()}
-            {/* ➕ Nouvelle carte, pré-remplie d'après une carte modèle (2026-11-21) */}
-            {isAdmin && (
-              <button type="button" onClick={() => setNouvelleCarte(true)}
-                className="rounded-2xl border-2 border-dashed border-primary/50 text-primary font-bold text-sm min-h-[140px] grid place-items-center hover:bg-primary/5">
-                ➕ Nouvelle carte
-              </button>
-            )}
-          </div>
           )}
+          {/* 🐿️ Pont pour l'écureuil qui se cache dans toute l'appli (saisons/Ecureuil.tsx lit sur l'accueil les
+              « .carte-accueil[data-carte-chemin] » pour savoir dans quelles pages il peut se cacher) : les grandes cartes sont
+              retirées le 03/12, cette liste invisible garde ces pages (= les cartes ouvertes à cette personne). Rien d'affiché. */}
+          <div hidden aria-hidden="true">
+            {visibleModules.map((m) => (
+              <span key={m.id} className="carte-accueil" data-carte-nom={m.title}
+                data-carte-chemin={m.is_builtin && m.builtin_path ? m.builtin_path : `/module/${m.id}`} />
+            ))}
+          </div>
           </>
           )}
 
         </div>
       </AppLayout>
 
-      {isAdmin && <ModifierCarteDialog carte={carteAModifier} onClose={() => setCarteAModifier(null)} />}
-      {isAdmin && <NouvelleCarteDialog open={nouvelleCarte} modules={modules || []} onClose={() => setNouvelleCarte(false)}
-        onCreee={(m) => { refetchModules(); setCarteAModifier(m); }} />}
-
-      {/* Dialog visibilité module */}
-      <ModuleVisibilityDialog
-        open={!!visibilityTarget}
-        onOpenChange={(v) => { if (!v) setVisibilityTarget(null); }}
-        module={visibilityTarget}
-        onSaved={() => { refetchModules(); refetchVisibility(); }}
-      />
     </>);
 
 };

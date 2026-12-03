@@ -4,7 +4,7 @@ import { elevesQuiVoient, memeAcces, texteChangement, textePeriode, versBase, ty
 
 /**
  * 🗂️ Enregistrer qui voit une carte (Nadia, 2026-11-11) — SEUL chemin d'écriture : page « Qui voit quoi »,
- * fenêtre « Afficher à… », menu ⋮ de l'accueil, fiche élève.
+ * fenêtre « Afficher à… », menu ⋮ des cases du menu du bas, fiche élève.
  * - écrit learning_modules (is_active + dates) et module_visibility ;
  * - écrit une ligne dans le journal (idée 7) ;
  * - prévient SEULEMENT les élèves qui gagnent la carte maintenant (idée 6, catégorie « act ») ;

@@ -14,7 +14,6 @@ import { useNavigate, useLocation } from 'react-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import MessagingDialog from '@/components/messaging/MessagingDialog';
 import NewMessageNotification from '@/components/messaging/NewMessageNotification';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 import { useAdminPendingCounts } from '@/hooks/useAdminPendingCounts';
@@ -25,6 +24,9 @@ import { SilentBoundary } from '@/components/shared/SilentBoundary';
 // QUE par l'enseignante. Avant, chaque élève les recevait dans le fichier principal (≈ 2 Mo).
 const AdminCommandModal = lazy(() => import('@/components/admin/AdminCommandModal'));
 const AdminMessagingDialog = lazy(() => import('@/components/messaging/AdminMessagingDialog'));
+// ⚡ 03/12 (audit de fluidité) : la messagerie de l'élève est un morceau à part, chargé juste APRÈS l'affichage de la page
+// (le fichier de départ de l'appli est plus léger) ; elle reste montée comme avant (brouillon, mise à jour en direct).
+const MessagingDialog = lazy(() => import('@/components/messaging/MessagingDialog'));
 
 
 const ZoomIcon = () => (
@@ -207,7 +209,9 @@ const Header = ({
           <AdminMessagingDialog open={showMessaging} onOpenChange={(o) => { setShowMessaging(o); if (!o) setGroupMessagePrefill(null); }} onMessagesRead={clearNewMessageFlag} prefillGroupMessage={groupMessagePrefill} />
         </Suspense></SilentBoundary>
       ) : (
-        <MessagingDialog open={showMessaging} onOpenChange={setShowMessaging} onMessagesRead={clearNewMessageFlag} />
+        <SilentBoundary><Suspense fallback={null}>
+          <MessagingDialog open={showMessaging} onOpenChange={setShowMessaging} onMessagesRead={clearNewMessageFlag} />
+        </Suspense></SilentBoundary>
       )}
 
       {isAdmin && (

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { EVT_VALIDATION, preparerSon, sonCristal } from '@/lib/sonSaison';
+import { ReserveImages, creerCadence, nombreAllege } from '@/lib/fluiditeDecor';
 import type { ReglagesSaisons } from '@/lib/saisons';
 import { lundiDeLaSemaine } from '@/lib/saisons';
 import { TapisFeuilles } from './TapisFeuilles';
@@ -29,6 +30,10 @@ const CHEMINS: Record<string, string> = {
   simple: 'M20 2C31 10 33 26 20 38 7 26 9 10 20 2z',
 };
 const COUL = ['#b5562b', '#c98a2b', '#7a4a2a', '#d9a441', '#a8432a', '#e07b2e', '#8c3a1c', '#e8b04a'];
+/** ⚡ 03/12 (audit de fluidité) : chaque feuille (forme + couleur) est dessinée UNE fois hors écran, à 4 finesses, puis recopiée */
+const IMAGES_FEUILLES = new ReserveImages();
+/** Finesse (pixels par unité de dessin) : la puissance de 2 juste au-dessus du besoin, pour une feuille toujours nette */
+const finesse = (besoin: number) => Math.min(8, Math.max(0.25, 2 ** Math.ceil(Math.log2(Math.max(0.01, besoin)))));
 const TAILLE_ARBRE = [0, 76, 92, 110];
 
 interface Feuille {
@@ -82,9 +87,9 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
     const nervure = new Path2D('M20 6V38');
     const formes = (['erable', 'chene', 'ginkgo', 'simple'] as const).filter((k) => a[k]);
     if (!formes.length) formes.push('erable');
-    let W = 0, H = 0;
+    let W = 0, H = 0, dpr = 1;
     const taille = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
+      dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
       for (const c of [cvA, cvV]) { c.width = W * dpr; c.height = H * dpr; }
       for (const c of [ctxA, ctxV]) c.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
@@ -111,7 +116,8 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
     };
     const feuilles: Feuille[] = [];
     const eclats: Eclat[] = [];
-    const n = Math.max(3, Math.min(40, r.quantite));
+    // ⚡ 03/12 : moitié moins de petites feuilles si ce téléphone n'arrivait pas à suivre (mesuré une fois, gardé sur l'appareil)
+    const n = nombreAllege(Math.max(3, Math.min(40, r.quantite)), 3);
     for (let i = 0; i < n; i++) feuilles.push(nouvelle(true));
     // 🍁 En plus : 7 grandes feuilles devant les cartes, pour que les enfants s'amusent à les attraper (demande de Nadia, 2026-11-04)
     if (a.grandesFeuilles && a.eclate && !sansJeux) for (let i = 0; i < 7; i++) feuilles.push(nouvelle(true, true));
@@ -120,8 +126,19 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
       const px = f.grande ? 32 + 12 * Math.abs(Math.sin(f.ph)) : 9 + 15 * f.z, sc = px / 40, fl = Math.cos(f.flip);
       const sx = (Math.abs(fl) < 0.18 ? 0.18 * Math.sign(fl || 1) : fl) * sc;
       const xb = f.x + Math.sin(t * f.fb + f.ph) * f.bal * f.z * Math.min(1, f.age);
-      ctx.save(); ctx.translate(xb, f.y); ctx.rotate(f.rot); ctx.scale(sx, sc); ctx.translate(-20, -20);
+      ctx.save(); ctx.translate(xb, f.y); ctx.rotate(f.rot); ctx.scale(sx, sc);
       ctx.globalAlpha = (f.devant ? 0.95 : 0.55) * Math.min(1, f.age * 3);
+      // Feuille ordinaire : image préparée (même dessin : forme, reflet gardé dans la forme, nervure)
+      const k = f.doree ? 0 : finesse(sc * dpr);
+      const img = k ? IMAGES_FEUILLES.obtenir(`${f.forme}:${f.c}`, 44, k, (c) => {
+        const forme = FORMES[f.forme]!;
+        c.translate(-20, -20);
+        c.fillStyle = f.c; c.fill(forme);
+        c.save(); c.clip(forme); c.fillStyle = 'rgba(255,240,210,.18)'; c.fillRect(0, 0, 20, 40); c.restore();
+        c.strokeStyle = 'rgba(60,25,8,.45)'; c.lineWidth = 1.4; c.stroke(nervure);
+      }) : null;
+      if (img) { ctx.drawImage(img, -22, -22, 44, 44); ctx.restore(); f.xAff = xb; f.r = px * 0.6; return; }
+      ctx.translate(-20, -20);
       if (f.doree) { ctx.shadowColor = 'rgba(250,204,21,.95)'; ctx.shadowBlur = 14; }
       ctx.fillStyle = f.doree ? '#f5c542' : f.c; ctx.fill(FORMES[f.forme]!); ctx.shadowBlur = 0;
       // Reflet de lumière sur la moitié gauche, GARDÉ dans la forme de la feuille (avant : un rectangle visible sur fond foncé, 2026-11-04)
@@ -173,8 +190,18 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
     };
     window.addEventListener(EVT_VALIDATION, pleuvoir);
 
+    // ⚡ 03/12 : ~30 images par seconde ; si le téléphone n'y arrive pas, on retire la moitié des petites feuilles
+    // (les grandes feuilles à attraper restent toutes)
+    const alleger = () => {
+      const petites = feuilles.filter((f) => !f.grande).length;
+      let aRetirer = Math.max(0, Math.min(Math.floor(petites / 2), petites - 3));
+      for (let i = feuilles.length - 1; i >= 0 && aRetirer > 0; i--) if (!feuilles[i].grande) { feuilles.splice(i, 1); aRetirer--; }
+    };
+    const cadence = creerCadence(alleger);
     let dernier = performance.now(), raf = 0;
     const boucle = (now: number) => {
+      raf = requestAnimationFrame(boucle);
+      if (!cadence.doitDessiner(now)) return;
       const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now; const t = now / 1000;
       ctxA.clearRect(0, 0, W, H); ctxV.clearRect(0, 0, W, H);
       const vent = a.vent ? Math.sin(t * 0.23) * 14 + Math.sin(t * 0.07 + 1) * 10 + 6 : 4;
@@ -207,9 +234,8 @@ export function DecorAutomne({ r, soir, userId }: { r: ReglagesSaisons; soir: bo
         ctxV.save(); ctxV.globalAlpha = 1 - e.v / e.vie; ctxV.translate(e.x, e.y); ctxV.rotate(e.r);
         ctxV.fillStyle = e.c; ctxV.beginPath(); ctxV.moveTo(0, -e.s); ctxV.lineTo(e.s * 0.8, e.s * 0.6); ctxV.lineTo(-e.s * 0.7, e.s * 0.5); ctxV.closePath(); ctxV.fill(); ctxV.restore();
       }
-      raf = requestAnimationFrame(boucle);
     };
-    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); raf = requestAnimationFrame(boucle); } };
+    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); cadence.reprendre(dernier); raf = requestAnimationFrame(boucle); } };
     document.addEventListener('visibilitychange', demarrer);
     demarrer();
 

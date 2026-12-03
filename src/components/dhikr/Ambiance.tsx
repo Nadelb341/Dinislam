@@ -81,13 +81,19 @@ export function FondDhikr({ ambiance, children, className }: { ambiance: Couleur
       const echelle = Math.max(l / IMG_L, h / IMG_H);
       const basBandeau = haut + BAS_BANDEAU * echelle;              // dans l'écran (l'image ne bouge pas)
       const hautBloc = el.getBoundingClientRect().top + window.scrollY; // dans la page, défilement remis à zéro
-      setPlace(Math.max(0, Math.round(basBandeau - hautBloc)));
+      // 03/12 (Nadia : « une chose n'en écrase jamais une autre ») : + 22 px de marge sous le bandeau dessiné (son petit cœur compris)
+      setPlace((avant) => { const n = Math.max(0, Math.round(basBandeau - hautBloc + 22)); return Math.abs(n - avant) > 1 ? n : avant; });
     };
     calculer();
-    // le menu du bas mesure sa hauteur juste après l'affichage : on recalcule un peu plus tard
+    // le menu du bas, l'en-tête et le bouton « Retour » fixe arrivent après l'affichage : on recalcule à CHAQUE changement
+    // de taille (avant : une seule fois à 400 ms → l'image d'en-tête de la carte pouvait recouvrir le bandeau « Dhikr »)
     const t = window.setTimeout(calculer, 400);
+    const t2 = window.setTimeout(calculer, 1500);
+    const ro = new ResizeObserver(() => calculer());
+    ro.observe(document.documentElement);
+    if (bloc.current?.parentElement) ro.observe(bloc.current.parentElement);
     window.addEventListener('resize', calculer);
-    return () => { window.clearTimeout(t); window.removeEventListener('resize', calculer); };
+    return () => { window.clearTimeout(t); window.clearTimeout(t2); ro.disconnect(); window.removeEventListener('resize', calculer); };
   }, [haut]);
 
   if (!IMAGE_FOND_DHIKR) {

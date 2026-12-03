@@ -15,6 +15,7 @@ import {
   positionDansPage, repereCourt, texteIndice, tirerSansRepeter, type ChoixIndice, type PageEcureuil,
 } from './ecureuilLogique';
 import { demarrerEcureuil, donnerPrenom, ecureuilTrouve, enregistrerPages, faireAvancer, fermerBravo, useEcureuil } from './ecureuilEtat';
+import { suivreElement } from '@/lib/suivreElement';
 
 /**
  * 🐿️ L'écureuil qui se cache dans TOUTE l'appli (Nadia, 2026-11-26).
@@ -59,10 +60,22 @@ function EcureuilJeu() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { etat, bravo, prenom } = useEcureuil();
+  const etatRef = useRef(etat);
+  etatRef.current = etat;
   const [maintenant, setMaintenant] = useState(() => Date.now());
+  // ⚡ 03/12 (audit de fluidité) : le minuteur d'une seconde ne redessine plus TOUT l'écureuil chaque seconde ;
+  // il ne le fait que quand ce qui s'affiche change (nouvel indice, petite bulle « tu auras des indices… »).
   useEffect(() => {
     demarrerEcureuil();
-    const t = setInterval(() => { faireAvancer(); setMaintenant(Date.now()); }, 1000);
+    let signature = '';
+    const t = setInterval(() => {
+      faireAvancer();
+      const now = Date.now();
+      const e = etatRef.current;
+      const ecoule = e?.lieu === 'cache' ? now - e.depuis : -1;
+      const sig = ecoule < 0 ? 'rien' : `${niveauIndice(ecoule)}|${annonceVisible(ecoule)}`;
+      if (sig !== signature) { signature = sig; setMaintenant(now); }
+    }, 1000);
     return () => clearInterval(t);
   }, []);
 
@@ -81,7 +94,7 @@ function EcureuilJeu() {
       if (pages.length) enregistrerPages(pages);
     };
     const t0 = setTimeout(lireCartes, 1500);
-    const t = setInterval(lireCartes, 5000);
+    const t = setInterval(() => { if (!document.hidden) lireCartes(); }, 5000);
     return () => { clearTimeout(t0); clearInterval(t); };
   }, [pathname]);
 
@@ -181,6 +194,7 @@ function EcureuilCache({ graine, niveau, onRepere }: { graine: number; niveau: n
   repereRef.current = onRepere;
   useEffect(() => {
     const chercher = () => {
+      if (document.hidden) return;
       const c = cibleRef.current;
       if (c?.el.isConnected && c.el.getBoundingClientRect().width > 0) return;
       const n = choisirCible(graine);
@@ -197,29 +211,28 @@ function EcureuilCache({ graine, niveau, onRepere }: { graine: number; niveau: n
   const flecheRef = useRef<HTMLDivElement>(null);
   const [sens, setSens] = useState<'ici' | 'haut' | 'bas'>('ici');
   const fleche = niveau >= 3;
-  // Il suit sa place à chaque image (la page qui bouge, qui change de taille) ; au 3ᵉ indice, la flèche le suit
+  // Il suit sa place (la page qui bouge, qui change de taille) ; au 3ᵉ indice, la flèche le suit.
+  // ⚡ 03/12 (audit de fluidité) : plus de relecture à chaque image ; recalcul au défilement / changement de taille, et à
+  // chaque image seulement si sa cachette bouge toute seule (`suivreElement`). Même place à l'écran qu'avant.
   useEffect(() => {
     if (!cible) return;
-    let raf = 0, sensAvant = '';
-    const tour = () => {
-      raf = requestAnimationFrame(tour);
+    let sensAvant = '', boiteAvant = '', flecheAvant = '';
+    return suivreElement(cible.el, (r) => {
       const b = boiteRef.current;
-      if (!b || document.hidden) return;
-      const r = cible.el.getBoundingClientRect();
-      if (r.width < 1) { b.style.visibility = 'hidden'; return; }
+      if (!b) return;
+      if (r.width < 1) { b.style.visibility = 'hidden'; boiteAvant = ''; return; }
       const x = r.left + cible.place * (r.width - LARG), y = r.top - VISIBLE;
-      b.style.visibility = 'visible';
-      b.style.transform = `translate(${(x - MARGE + window.scrollX).toFixed(1)}px, ${(y - MARGE + window.scrollY).toFixed(1)}px)`;
+      const tb = `translate(${(x - MARGE + window.scrollX).toFixed(1)}px, ${(y - MARGE + window.scrollY).toFixed(1)}px)`;
+      if (tb !== boiteAvant) { boiteAvant = tb; b.style.visibility = 'visible'; b.style.transform = tb; }
       const f = flecheRef.current;
       if (!f) return;
       const h = window.innerHeight;
       const s = y < 56 ? 'haut' : y + VISIBLE > h - 70 ? 'bas' : 'ici';
       if (s !== sensAvant) { sensAvant = s; setSens(s); }
       const cx = Math.min(window.innerWidth - 60, Math.max(8, x + LARG / 2 - 16));
-      f.style.transform = s === 'ici' ? `translate(${cx.toFixed(1)}px, ${(y - 40).toFixed(1)}px)` : s === 'haut' ? `translate(${cx.toFixed(1)}px, 64px)` : `translate(${cx.toFixed(1)}px, ${h - 150}px)`;
-    };
-    raf = requestAnimationFrame(tour);
-    return () => cancelAnimationFrame(raf);
+      const tf = s === 'ici' ? `translate(${cx.toFixed(1)}px, ${(y - 40).toFixed(1)}px)` : s === 'haut' ? `translate(${cx.toFixed(1)}px, 64px)` : `translate(${cx.toFixed(1)}px, ${h - 150}px)`;
+      if (tf !== flecheAvant) { flecheAvant = tf; f.style.transform = tf; }
+    });
   }, [cible, fleche]);
 
   if (!cible) return null;
@@ -257,7 +270,7 @@ function useAncreAlphabet(): number {
   useEffect(() => {
     const maj = () => setX(calcul());
     maj();
-    const t = window.setInterval(maj, 1500); // le menu peut arriver un peu après (changement de page)
+    const t = window.setInterval(() => { if (!document.hidden) maj(); }, 1500); // le menu peut arriver un peu après (changement de page)
     window.addEventListener('resize', maj);
     return () => { window.clearInterval(t); window.removeEventListener('resize', maj); };
   }, []);

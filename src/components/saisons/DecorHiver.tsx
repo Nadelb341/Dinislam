@@ -8,6 +8,7 @@ import { usePaysage } from '@/hooks/usePaysage';
 import { useSansJeux } from '@/hooks/useSansJeux';
 import { BONHOMME_VB, GRAND_BONHOMME_SVG } from './dessinsCachettes';
 import { EVT_VALIDATION, preparerSon, sonCristal } from '@/lib/sonSaison';
+import { ReserveImages, auQuart, creerCadence, nombreAllege } from '@/lib/fluiditeDecor';
 import {
   CHALET_VB, LANTERNES_SVG, MOTS_HIVER, NEIGE_SVG, OURS_SVG, PERSOS, TAS_NEIGE_SVG, dessinerChalet, dessinerChemineeHiver,
 } from './dessinsHiver';
@@ -44,6 +45,9 @@ function choisirPerso(userId: string | null): Perso {
     return p;
   } catch { return 'pingouin'; }
 }
+
+/** ⚡ 03/12 (audit de fluidité) : chaque sorte de flocon est dessinée UNE fois (hors écran) puis recopiée à chaque image */
+const IMAGES_FLOCONS = new ReserveImages();
 
 /** Dessine un flocon à 6 branches centré en (0,0) */
 function trace(ctx: CanvasRenderingContext2D, r: number) {
@@ -107,15 +111,33 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
   }, [soir, h.neigeCartes, h.givre, h.neigeTitre]);
 
   // Neige qui s'accumule doucement sur les cartes (limite), elle tombe quand on touche la carte
+  // ⚡ 03/12 (audit de fluidité) : le minuteur s'ARRÊTE quand toutes les cartes ont leur maximum de neige ;
+  // il repart dès qu'on touche l'écran (toucher une carte fait tomber sa neige) ou qu'on revient dans l'appli.
   useEffect(() => {
     if (!h.neigeCartes) return;
-    const t = window.setInterval(() => {
+    let t = 0;
+    const tour = () => {
+      let reste = false, cartes = 0;
       document.querySelectorAll<HTMLElement>('.carte-accueil').forEach((m) => {
+        cartes++;
         const v = m.style.getPropertyValue('--n'); const n = v ? parseFloat(v) : NEIGE_DEPART;
-        if (n < NEIGE_MAX) m.style.setProperty('--n', `${Math.min(NEIGE_MAX, n + 0.5)}px`);
+        if (n < NEIGE_MAX) { m.style.setProperty('--n', `${Math.min(NEIGE_MAX, n + 0.5)}px`); reste = true; }
       });
-    }, 2500);
-    return () => clearInterval(t);
+      // Toutes les cartes au maximum : plus rien à faire (pas encore de carte affichée : on continue d'attendre)
+      if (!reste && cartes > 0) { clearInterval(t); t = 0; }
+    };
+    const relancer = () => { if (!t) t = window.setInterval(tour, 2500); };
+    relancer();
+    // Après le toucher (la neige de la carte tombe d'abord), le minuteur repart
+    const apresToucher = () => { window.setTimeout(relancer, 0); };
+    const auRetour = () => { if (!document.hidden) relancer(); };
+    window.addEventListener('pointerdown', apresToucher, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', auRetour);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('pointerdown', apresToucher, { capture: true });
+      document.removeEventListener('visibilitychange', auRetour);
+    };
   }, [h.neigeCartes]);
 
   // Cheminée presque transparente pendant le défilement
@@ -165,9 +187,9 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
     if (!cvA || !cvV) return;
     const ctxA = cvA.getContext('2d'), ctxV = cvV.getContext('2d');
     if (!ctxA || !ctxV) return;
-    let W = 0, H = 0;
+    let W = 0, H = 0, dpr = 1;
     const taille = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
+      dpr = Math.min(2, window.devicePixelRatio || 1); W = window.innerWidth; H = window.innerHeight;
       for (const c of [cvA, cvV]) { c.width = W * dpr; c.height = H * dpr; }
       for (const c of [ctxA, ctxV]) c.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
@@ -188,32 +210,58 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
         rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.8, bal: 6 + Math.random() * 14, fb: 0.4 + Math.random() * 0.8, ph: Math.random() * 6.3, xAff: 0, r: 0,
       };
     };
-    const n = Math.max(10, Math.min(90, Math.round(r.quantite * 2.3)));
+    // ⚡ 03/12 : moitié moins de flocons si ce téléphone n'arrivait pas à suivre (mesuré une fois, gardé sur l'appareil)
+    const n = nombreAllege(Math.max(10, Math.min(90, Math.round(r.quantite * 2.3))), 6);
     const flocons: Flocon[] = Array.from({ length: n }, () => nouveau(true));
     const eclats = eclatsRef.current;
     const dores: Dore[] = [];
+
+    // Images préparées (même dessin qu'avant, fait une seule fois par taille) ; r = rayon arrondi au quart de pixel
+    const imageGrosDerriere = (rq: number) => IMAGES_FLOCONS.obtenir(`gros-derriere:${rq}`, 2 * (rq + 3), dpr, (c) => {
+      c.lineCap = 'round'; c.globalAlpha = 0.75;
+      trace(c, rq); c.strokeStyle = 'rgba(70,110,170,.45)'; c.lineWidth = 2.6; c.stroke();
+      trace(c, rq); c.strokeStyle = '#fff'; c.lineWidth = 1.3; c.stroke();
+    });
+    const imagePoint = (rq: number) => IMAGES_FLOCONS.obtenir(`point:${rq}`, 2 * rq + 2, dpr, (c) => {
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, rq); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, rq, 0, 7); c.fill();
+      c.fillStyle = 'rgba(150,180,220,.35)'; c.beginPath(); c.arc(0, 0, rq * 0.35, 0, 7); c.fill();
+    });
+    const imageDevant = (rq: number, rare: boolean) => IMAGES_FLOCONS.obtenir(`devant:${rare ? 'dore' : 'blanc'}:${rq}`, 2 * (rq + (rare ? 16 : 3)), dpr, (c) => {
+      c.lineCap = 'round';
+      trace(c, rq); c.strokeStyle = 'rgba(70,110,170,.55)'; c.lineWidth = 3.2; c.stroke();
+      if (rare) { c.shadowColor = 'rgba(250,204,21,.9)'; c.shadowBlur = 10; }
+      trace(c, rq); c.strokeStyle = rare ? '#facc15' : '#ffffff'; c.lineWidth = rare ? 2.2 : 1.7; c.stroke(); c.shadowBlur = 0;
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 1.6, 0, 7); c.fill();
+    });
+    const imagePluie = (rq: number, blanc: boolean) => IMAGES_FLOCONS.obtenir(`pluie:${blanc ? 'blanc' : 'dore'}:${rq}`, 2 * (rq + 14), dpr, (c) => {
+      c.lineCap = 'round'; c.shadowColor = blanc ? 'rgba(96,165,250,.7)' : 'rgba(250,204,21,.8)'; c.shadowBlur = 8;
+      trace(c, rq); c.strokeStyle = blanc ? '#ffffff' : '#facc15'; c.lineWidth = 1.8; c.stroke();
+    });
+    /** Recopie une image préparée, centrée en (x, y), tournée de `rot`, à la taille exacte `rr` (≈ celle de l'image) */
+    const poser = (ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, x: number, y: number, rot: number, cote: number, echelle: number) => {
+      const c = cote * echelle;
+      if (rot) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(img, -c / 2, -c / 2, c, c); ctx.restore(); }
+      else ctx.drawImage(img, x - c / 2, y - c / 2, c, c);
+    };
 
     const dessiner = (f: Flocon, t: number) => {
       const xb = f.x + Math.sin(t * f.fb + f.ph) * f.bal * f.z; f.xAff = xb;
       if (!f.devant && f.z >= 0.5) {
         const rr = 3 + 6 * f.z; f.r = rr;
-        ctxA.save(); ctxA.globalAlpha = 0.75; ctxA.translate(xb, f.y); ctxA.rotate(f.rot); ctxA.lineCap = 'round';
-        trace(ctxA, rr); ctxA.strokeStyle = 'rgba(70,110,170,.45)'; ctxA.lineWidth = 2.6; ctxA.stroke();
-        trace(ctxA, rr); ctxA.strokeStyle = '#fff'; ctxA.lineWidth = 1.3; ctxA.stroke(); ctxA.restore(); return;
+        const rq = auQuart(rr), img = imageGrosDerriere(rq);
+        if (img) poser(ctxA, img, xb, f.y, f.rot, 2 * (rq + 3), rr / rq);
+        return;
       }
       if (!f.devant) {
         const rr = 1.4 + f.z * 4.5; f.r = rr;
-        const g = ctxA.createRadialGradient(xb, f.y, 0, xb, f.y, rr); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctxA.fillStyle = g; ctxA.beginPath(); ctxA.arc(xb, f.y, rr, 0, 7); ctxA.fill();
-        ctxA.fillStyle = 'rgba(150,180,220,.35)'; ctxA.beginPath(); ctxA.arc(xb, f.y, rr * 0.35, 0, 7); ctxA.fill(); return;
+        const rq = auQuart(rr), img = imagePoint(rq);
+        if (img) poser(ctxA, img, xb, f.y, 0, 2 * rq + 2, rr / rq);
+        return;
       }
       const rr = 3 + 7 * f.z; f.r = rr;
-      ctxV.save(); ctxV.translate(xb, f.y); ctxV.rotate(f.rot); ctxV.lineCap = 'round';
-      trace(ctxV, rr); ctxV.strokeStyle = 'rgba(70,110,170,.55)'; ctxV.lineWidth = 3.2; ctxV.stroke();
-      if (f.rare) { ctxV.shadowColor = 'rgba(250,204,21,.9)'; ctxV.shadowBlur = 10; }
-      trace(ctxV, rr); ctxV.strokeStyle = f.rare ? '#facc15' : '#ffffff'; ctxV.lineWidth = f.rare ? 2.2 : 1.7; ctxV.stroke(); ctxV.shadowBlur = 0;
-      ctxV.fillStyle = '#fff'; ctxV.beginPath(); ctxV.arc(0, 0, 1.6, 0, 7); ctxV.fill();
-      ctxV.restore();
+      const rq = auQuart(rr), img = imageDevant(rq, f.rare);
+      if (img) poser(ctxV, img, xb, f.y, f.rot, 2 * (rq + (f.rare ? 16 : 3)), rr / rq);
     };
 
     // 15 · vent quand on fait défiler
@@ -229,8 +277,12 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
     };
     window.addEventListener(EVT_VALIDATION, pluie);
 
+    // ⚡ 03/12 : ~30 images par seconde ; si le téléphone n'y arrive pas, on retire la moitié des flocons
+    const cadence = creerCadence(() => { flocons.splice(Math.max(6, Math.round(flocons.length / 2))); });
     let dernier = performance.now(), raf = 0;
     const boucle = (now: number) => {
+      raf = requestAnimationFrame(boucle);
+      if (!cadence.doitDessiner(now)) return;
       const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now; const t = now / 1000;
       ctxA.clearRect(0, 0, W, H); ctxV.clearRect(0, 0, W, H);
       const vent = Math.sin(t * 0.2) * 10 + Math.sin(t * 0.06 + 2) * 8;
@@ -247,8 +299,8 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
       for (let i = dores.length - 1; i >= 0; i--) {
         const d = dores[i]; d.v += dt; d.y += d.vy * dt; d.x += Math.sin(d.v * 2 + d.ph) * 20 * dt; d.rot += d.vr * dt;
         if (d.y > H + 20) { dores.splice(i, 1); continue; }
-        ctxV.save(); ctxV.translate(d.x, d.y); ctxV.rotate(d.rot); ctxV.lineCap = 'round'; ctxV.shadowColor = d.blanc ? 'rgba(96,165,250,.7)' : 'rgba(250,204,21,.8)'; ctxV.shadowBlur = 8;
-        trace(ctxV, d.r); ctxV.strokeStyle = d.blanc ? '#ffffff' : '#facc15'; ctxV.lineWidth = 1.8; ctxV.stroke(); ctxV.restore();
+        const rq = auQuart(d.r), img = imagePluie(rq, !!d.blanc);
+        if (img) poser(ctxV, img, d.x, d.y, d.rot, 2 * (rq + 14), d.r / rq);
       }
       for (let i = eclats.length - 1; i >= 0; i--) {
         const e = eclats[i]; e.v += dt;
@@ -257,9 +309,8 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
         ctxV.save(); ctxV.globalAlpha = 1 - e.v / e.vie; ctxV.fillStyle = e.c; ctxV.translate(e.x, e.y); ctxV.rotate(e.v * 6);
         ctxV.beginPath(); ctxV.moveTo(0, -e.s); ctxV.lineTo(e.s * 0.35, 0); ctxV.lineTo(0, e.s); ctxV.lineTo(-e.s * 0.35, 0); ctxV.closePath(); ctxV.fill(); ctxV.restore();
       }
-      raf = requestAnimationFrame(boucle);
     };
-    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); raf = requestAnimationFrame(boucle); } };
+    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); cadence.reprendre(dernier); raf = requestAnimationFrame(boucle); } };
     document.addEventListener('visibilitychange', demarrer);
     demarrer();
 

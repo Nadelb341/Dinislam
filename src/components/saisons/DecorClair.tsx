@@ -8,6 +8,7 @@ import { usePaysage } from '@/hooks/usePaysage';
 import { useSansJeux } from '@/hooks/useSansJeux';
 import { PAPILLON_VB, grandPapillonSvg } from './dessinsCachettes';
 import { EVT_VALIDATION, preparerSon, sonPlop, sonTintement } from '@/lib/sonSaison';
+import { ReserveImages, auQuart, creerCadence, decorAllege } from '@/lib/fluiditeDecor';
 import {
   ANIMAUX, LUNE_SVG, MOTS, NUAGE_SVG, OISEAU_SVG, TORTUE_SVG, arbrePrintemps, bandeEte, bandePrintemps, palmiersEte, soleilEte, soleilPrintemps,
   type AnimalClair, type Clair,
@@ -108,6 +109,8 @@ function chateauSable(etape: number): string {
 }
 
 const FEUILLE = new Path2D('M0 -10C6 -6 7 4 0 10C-7 4 -6 -6 0 -10z');
+/** ⚡ 03/12 (audit de fluidité) : bulles et lucioles (dégradés) dessinées UNE fois hors écran, puis recopiées à chaque image */
+const IMAGES_CLAIR = new ReserveImages();
 function dessinerBulle(ctx: CanvasRenderingContext2D, r: number, dore: boolean) {
   const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
   g.addColorStop(0, dore ? 'rgba(255,240,170,.35)' : 'rgba(255,255,255,.18)'); g.addColorStop(0.8, dore ? 'rgba(250,204,21,.18)' : 'rgba(160,215,250,.14)'); g.addColorStop(1, dore ? 'rgba(250,204,21,.45)' : 'rgba(120,190,235,.4)');
@@ -282,9 +285,9 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
     if (!cvA || !cvV) return;
     const ctxA = cvA.getContext('2d'), ctxV = cvV.getContext('2d');
     if (!ctxA || !ctxV) return;
-    let LW = 0, LH = 0;
+    let LW = 0, LH = 0, dpr = 1;
     const taille = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1); LW = window.innerWidth; LH = window.innerHeight;
+      dpr = Math.min(2, window.devicePixelRatio || 1); LW = window.innerWidth; LH = window.innerHeight;
       for (const k of [cvA, cvV]) { k.width = LW * dpr; k.height = LH * dpr; }
       for (const k of [ctxA, ctxV]) k.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
@@ -302,7 +305,8 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
         rare: devant && c.rare && !sansJeux && (k === 'papillon' || k === 'bulle') && Math.random() < 0.04, fuite: 0, xAff: 0, yAff: 0, r: 0,
       };
     };
-    const base = Math.max(6, Math.min(40, r.quantite));
+    // ⚡ 03/12 : moitié moins d'éléments si ce téléphone n'arrivait pas à suivre (mesuré une fois, gardé sur l'appareil)
+    const base = Math.max(6, Math.min(40, decorAllege() ? Math.round(r.quantite / 2) : r.quantite));
     const volants: Volant[] = [];
     const ajouter = (k: Kind, n: number) => { for (let i = 0; i < n; i++) volants.push(nouveau(k, true)); };
     if (ete) { if (c.volants) { ajouter('bulle', Math.round(base * 0.9)); ajouter('papillon', 2); } if (c.tombants) ajouter('mouette', 3); }
@@ -328,8 +332,26 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
     };
     window.addEventListener(EVT_VALIDATION, pleuvoir);
 
+    // Images préparées (même dessin qu'avant) : une bulle par taille (au quart de pixel), une luciole
+    const imageBulle = (rq: number, dore: boolean) => IMAGES_CLAIR.obtenir(`bulle:${dore ? 'dore' : 'claire'}:${rq}`, 2 * (rq + (dore ? 14 : 3)), dpr, (k) => dessinerBulle(k, rq, dore));
+    const imageLuciole = () => IMAGES_CLAIR.obtenir('luciole', 20, dpr, (k) => {
+      const g = k.createRadialGradient(0, 0, 0, 0, 0, 9); g.addColorStop(0, 'rgba(250,255,170,1)'); g.addColorStop(1, 'rgba(210,255,120,0)');
+      k.fillStyle = g; k.beginPath(); k.arc(0, 0, 9, 0, Math.PI * 2); k.fill();
+    });
+    // ⚡ 03/12 : ~30 images par seconde ; si le téléphone n'y arrive pas, on retire un élément sur deux (les mouettes restent)
+    const alleger = () => {
+      let garder = true;
+      for (let i = volants.length - 1; i >= 0; i--) {
+        if (volants[i].k === 'mouette') continue;
+        if (!garder) volants.splice(i, 1);
+        garder = !garder;
+      }
+    };
+    const cadence = creerCadence(alleger);
     let dernier = performance.now(), raf = 0;
     const boucle = (now: number) => {
+      raf = requestAnimationFrame(boucle);
+      if (!cadence.doitDessiner(now)) return;
       const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now; const t = now / 1000;
       ctxA.clearRect(0, 0, LW, LH); ctxV.clearRect(0, 0, LW, LH);
       const vent = Math.sin(t * 0.23) * 12 + Math.sin(t * 0.07 + 1) * 8;
@@ -362,7 +384,11 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
         else if (v.k === 'abeille') { const s = 6 + 5 * v.z; v.r = s; dessinerAbeille(ctx, s, Math.abs(Math.sin(t * 40 + v.ph)), Math.cos(v.ang) < 0); }
         else if (v.k === 'feuille') { const s = (9 + 12 * v.z) / 20; v.r = 10 * s * 1.6; ctx.rotate(v.rot); ctx.scale(s * Math.cos(t * 2 + v.ph), s); ctx.fillStyle = v.c1; ctx.fill(FEUILLE); ctx.strokeStyle = 'rgba(40,80,20,.5)'; ctx.lineWidth = 1.2 / s; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.stroke(); }
         else if (v.k === 'petale') { const s = 4 + 5 * v.z; v.r = s * 1.6; ctx.rotate(v.rot); ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.5 * Math.abs(Math.cos(t * 2 + v.ph)) + 1, 0, 0, Math.PI * 2); ctx.fillStyle = v.c1; ctx.fill(); ctx.strokeStyle = 'rgba(210,150,170,.6)'; ctx.lineWidth = 0.8; ctx.stroke(); }
-        else if (v.k === 'bulle') { const s = 6 + 12 * v.z; v.r = s; dessinerBulle(ctx, s, v.rare); }
+        else if (v.k === 'bulle') {
+          const s = 6 + 12 * v.z; v.r = s;
+          const rq = auQuart(s), img = imageBulle(rq, v.rare), cote = 2 * (rq + (v.rare ? 14 : 3)) * (s / rq);
+          if (img) ctx.drawImage(img, -cote / 2, -cote / 2, cote, cote); else dessinerBulle(ctx, s, v.rare);
+        }
         else { ctx.strokeStyle = 'rgba(93,111,136,.7)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'; const b = Math.sin(t * 4 + v.ph) * 2; ctx.beginPath(); ctx.moveTo(-9, b); ctx.quadraticCurveTo(-4.5, -5, 0, 0); ctx.quadraticCurveTo(4.5, -5, 9, b); ctx.stroke(); }
         ctx.restore();
       }
@@ -373,8 +399,9 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
           l.ang += (Math.random() - 0.5) * 2 * dt; l.x += Math.cos(l.ang) * 0.012 * dt; l.y += Math.sin(l.ang) * 0.01 * dt;
           if (l.x < 0 || l.x > 1) l.ang = Math.PI - l.ang; if (l.y < 0.45 || l.y > 0.95) l.ang = -l.ang;
           const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * 1.6 + l.ph)), x = l.x * LW, y = l.y * LH;
-          const g = ctxV.createRadialGradient(x, y, 0, x, y, 9); g.addColorStop(0, `rgba(250,255,170,${a})`); g.addColorStop(1, 'rgba(210,255,120,0)');
-          ctxV.fillStyle = g; ctxV.beginPath(); ctxV.arc(x, y, 9, 0, Math.PI * 2); ctxV.fill();
+          // Même dégradé (préparé une fois à pleine lumière) ; la lumière du moment = sa transparence
+          const img = imageLuciole();
+          if (img) { ctxV.globalAlpha = a; ctxV.drawImage(img, x - 10, y - 10, 20, 20); ctxV.globalAlpha = 1; }
         }
       }
       for (let i = pluie.length - 1; i >= 0; i--) {
@@ -389,9 +416,8 @@ export function DecorClair({ saison, r, soir, matin, userId }: { saison: Clair; 
         ctxV.save(); ctxV.globalAlpha = 1 - e.v / e.vie; ctxV.fillStyle = e.c; ctxV.translate(e.x, e.y); ctxV.rotate(e.v * 6);
         ctxV.beginPath(); ctxV.moveTo(0, -e.s); ctxV.lineTo(e.s * 0.35, 0); ctxV.lineTo(0, e.s); ctxV.lineTo(-e.s * 0.35, 0); ctxV.closePath(); ctxV.fill(); ctxV.restore();
       }
-      raf = requestAnimationFrame(boucle);
     };
-    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); raf = requestAnimationFrame(boucle); } };
+    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); cadence.reprendre(dernier); raf = requestAnimationFrame(boucle); } };
     document.addEventListener('visibilitychange', demarrer);
     demarrer();
 

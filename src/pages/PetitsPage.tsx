@@ -43,7 +43,7 @@ export default function PetitsPage() {
   const etoileDuJour = (f: FichePetit) => aEtoile('fiche', refEtoileDuJour(f));
   const gagner = (f: FichePetit) => gagnerEtoile('fiche', refEtoileDuJour(f));
   const rafraichir = () => void queryClient.invalidateQueries({ queryKey: ['petits-fiches'] });
-  // 🔒 Carte fermée pour cet enfant (onglet « 🧸 Tout-petits » de l'enseignante) : la page ne s'ouvre pas non plus par un lien
+  // 🔒 Carte fermée pour cet enfant (« 🧸 Gérer l'accueil des tout-petits » de l'enseignante) : la page ne s'ouvre pas non plus par un lien
   const acces = useAccesPetits(user?.id, isAdmin);
   useSonErreurChoisi(); // le son doux choisi par l'enseignante, retenu sur l'appareil
   const cleCarte = ({ prieres5: 'soleil', phrases: 'phrase', aid: 'ramadan' } as Record<string, string>)[rubrique] ?? rubrique;

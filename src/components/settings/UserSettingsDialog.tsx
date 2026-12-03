@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { authErrorFr, rememberPassword } from '@/lib/rememberPassword';
 import { Loader2, LogOut, CalendarIcon, Bell, Trash2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -17,14 +17,20 @@ import { BoutonEntete, PASTILLE } from '@/components/layout/IconeEntete';
 import ParentGateDialog from '@/components/settings/ParentGateDialog';
 import { errorMessage } from '@/lib/utils';
 import type { TablesUpdate } from '@/integrations/supabase/types';
-import { EspaceParentsCarte } from '@/components/parents/EspaceParents';
 import { SilentBoundary } from '@/components/shared/SilentBoundary';
-import { MaVilleProfil } from '@/components/ville/MaVilleProfil';
 import { useBilansNonLus } from '@/hooks/useBilansNonLus';
 import { EVENT_ESPACE_PARENTS } from '@/lib/espaceParents';
 import { PASSWORD_HINT, PASSWORD_MAX, passwordError } from '@/lib/passwordRules';
 import { useScrollToTop } from '@/hooks/useScrollToTop';
 import { ScrollButtons } from '@/components/ui/ScrollButtons';
+
+// ⚡ 03/12 (audit de fluidité) : les parties les plus lourdes de la fenêtre (Ma ville, Espace parents) ne sont plus dans
+// le fichier de départ de l'appli : elles arrivent en silence quelques secondes après l'ouverture (et au plus tard à
+// l'ouverture de la fenêtre). Même contenu, même place.
+const chargerVille = () => import('@/components/ville/MaVilleProfil');
+const chargerEspaceParents = () => import('@/components/parents/EspaceParents');
+const MaVilleProfil = lazy(() => chargerVille().then((m) => ({ default: m.MaVilleProfil })));
+const EspaceParentsCarte = lazy(() => chargerEspaceParents().then((m) => ({ default: m.EspaceParentsCarte })));
 
 const UserSettingsDialog = () => {
   const { user, signOut, isAdmin } = useAuth();
@@ -56,6 +62,11 @@ const UserSettingsDialog = () => {
   // 👨‍👩‍👧 Ouvrir directement sur l'Espace parents : message jaune de l'accueil, ou lien d'une notification (/?espace=parents)
   const [allerEspaceParents, setAllerEspaceParents] = useState(false);
   const [ouvertureDemandee, setOuvertureDemandee] = useState(false);
+  // Préchargement silencieux des 2 parties lourdes (la fenêtre s'ouvre ensuite aussi vite qu'avant)
+  useEffect(() => {
+    const t = window.setTimeout(() => { chargerVille().catch(() => {}); chargerEspaceParents().catch(() => {}); }, 4000);
+    return () => window.clearTimeout(t);
+  }, []);
   const requestOpenRef = useRef(requestOpen);
   useEffect(() => { requestOpenRef.current = requestOpen; });
   // On attend de savoir si le code parents est exigé (moins de 12 ans) avant d'ouvrir
@@ -324,10 +335,10 @@ const UserSettingsDialog = () => {
             </div>
 
             {/* 📍 Ma ville (Nadia, 2026-11-15) : entre le mot de passe et l'Espace parents ; les horaires de prière la suivent */}
-            <SilentBoundary name="Ma ville"><MaVilleProfil /></SilentBoundary>
+            <SilentBoundary name="Ma ville"><Suspense fallback={null}><MaVilleProfil /></Suspense></SilentBoundary>
 
             {/* 👨‍👩‍👧 Espace parents, déplacé ici depuis la page Paramètres (demande de Nadia, 2026-11-02), contenu inchangé */}
-            <SilentBoundary name="Espace parents"><EspaceParentsCarte /></SilentBoundary>
+            <SilentBoundary name="Espace parents"><Suspense fallback={null}><EspaceParentsCarte /></Suspense></SilentBoundary>
 
             {/* Accès à la page Paramètres (notifications, corbeille) — avant le 2026-09-30, aucun bouton n'y menait */}
             <Separator />

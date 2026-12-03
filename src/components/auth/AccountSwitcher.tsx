@@ -65,6 +65,26 @@ const AccountSwitcher = () => {
     return () => { annule = true; };
   }, [userId, nomMeta]);
 
+  // 👤 03/12 (Nadia : « tu ne peux pas le mettre directement ? ») : les noms qui manquent sont demandés à la base quand la
+  // fenêtre s'ouvre ; les règles d'accès ne renvoient que ce que ce compte a le droit de voir (l'enseignante : tous ses élèves)
+  // → le nom s'affiche tout de suite, puis il est retenu sur l'appareil.
+  useEffect(() => {
+    if (!open || !userId) return;
+    const manquants = getSavedAccounts().filter((a) => !a.nom).map((a) => a.email.toLowerCase());
+    if (!manquants.length) return;
+    let annule = false;
+    supabase.from('profiles').select('email, full_name').in('email', manquants)
+      .then(({ data }) => {
+        if (annule || !data?.length) return;
+        const noms = new Map(data.filter((d) => d.email && d.full_name?.trim()).map((d) => [d.email!.toLowerCase(), d.full_name!.trim()]));
+        if (!noms.size) return;
+        const maj = getSavedAccounts().map((a) => (!a.nom && noms.has(a.email.toLowerCase()) ? { ...a, nom: noms.get(a.email.toLowerCase())! } : a));
+        ecrireComptesEnregistres(maj);
+        setAccounts(maj);
+      }, () => {});
+    return () => { annule = true; };
+  }, [open, userId]);
+
   useEffect(() => {
     // Le compte connecté est toujours dans la liste, avec son nom à jour (même si la fenêtre est fermée)
     if (!user?.email) { if (open) setAccounts(getSavedAccounts()); return; }
@@ -182,7 +202,7 @@ const AccountSwitcher = () => {
                 {/* 👤 03/12 (Nadia) : le nom de l'élève, et juste en dessous son adresse e-mail */}
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-foreground [overflow-wrap:anywhere]">
-                    {account.nom || <span className="font-normal italic text-muted-foreground">Nom connu après une 1ʳᵉ connexion</span>}
+                    {account.nom || <span className="font-normal italic text-muted-foreground">nom affiché dès qu'il se connecte ici</span>}
                   </p>
                   <p className="text-xs text-muted-foreground truncate">{account.email}</p>
                 </div>

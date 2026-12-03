@@ -9,8 +9,8 @@ import { AccueilPetits } from './AccueilPetits';
 import type { PrayerTimesData } from '@/hooks/usePrayerTimesCity';
 
 /**
- * 🧸 Onglet « Tout-petits » de l'accueil, ENSEIGNANTE SEULE (Nadia, 22/11) : par défaut elle voit l'accueil habituel ;
- * cet onglet sert à GÉRER l'accueil des tout-petits : (1) qui l'a (moins de 6 ans et/ou des groupes), (2) chaque carte,
+ * 🧸 « Gérer l'accueil des tout-petits » (bouton de l'accueil, ex-onglet « Tout-petits » jusqu'au 03/12), ENSEIGNANTE SEULE (Nadia, 22/11) ;
+ * ce panneau sert à GÉRER l'accueil des tout-petits : (1) qui l'a (moins de 6 ans et/ou des groupes), (2) chaque carte,
  * FERMÉE au départ, ouverte à tous les tout-petits ou à certains, (3) le son doux de l'erreur, (4) l'aperçu.
  */
 export function GestionPetits({ userId, prayerTimes }: { userId: string | null; prayerTimes: PrayerTimesData | null }) {

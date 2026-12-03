@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
  * vignette « Aujourd'hui », c'est bien les anneaux qu'elle voulait), en plus fin + idées 1, 5, 8, 10 :
  * un anneau par carte (emoji au centre, l'anneau se remplit) + « 9/17 » à côté.
  * (1) toucher un anneau ouvre la carte ; (5) carte terminée à 100 % = anneau doré avec ⭐ ;
- * (8) mêmes emojis / images et fonds pastel que les cartes de l'accueil ; (10) placée sous le cahier de texte (Index.tsx).
+ * (8) mêmes emojis / images et fonds pastel que les cases du menu du bas (03/12 : les grandes cartes de l'accueil sont retirées) ; (10) placée sous le cahier de texte (Index.tsx).
  * ✨ Animations (choix de Nadia, en continu et en douceur, classes `prog-*` dans index.css) : emojis qui rebondissent à tour de rôle,
  * point lumineux qui fait le tour de l'anneau, halo néon de la couleur de la carte ; carte terminée = étincelles + ⭐ qui fait un tour.
  * « Réduire les animations » du téléphone = tout immobile.
@@ -39,6 +39,33 @@ const OR = '#d4a017';
 const R = 13;
 const CIRC = 2 * Math.PI * R;
 
+/**
+ * ⭕ Petit cercle de progression d'une case du MENU DU BAS (03/12, Nadia : remplace l'émoji des cartes qui ont un suivi chiffré).
+ * Mêmes couleurs que la ligne des progrès ; le décompte est DANS le cercle, sur 2 lignes (« 10 » puis « /17 ») pour rester lisible.
+ * Terminé = cercle et fond dorés (pas de ⭐ ici : elle toucherait le ⋮ de l'enseignante). Taille donnée par `className`.
+ */
+const R_NAV = 14.5;
+const CIRC_NAV = 2 * Math.PI * R_NAV;
+export function AnneauProgres({ path, valeur, total, className }: { path: string; valeur: number; total: number; className?: string }) {
+  const s = STYLE[path];
+  const fini = total > 0 && valeur >= total;
+  const part = total ? Math.min(1, valeur / total) : 0;
+  const couleur = fini ? OR : s?.couleur ?? '#64748b';
+  const fond = fini ? '#fef3c7' : s?.fond ?? '#f3f4f6';
+  return (
+    <span className={cn('relative block shrink-0', className)} aria-hidden="true">
+      <svg viewBox="0 0 32 32" className="h-full w-full -rotate-90 overflow-visible">
+        <circle cx="16" cy="16" r={R_NAV} fill={fond} stroke={`${couleur}33`} strokeWidth="2.6" />
+        <circle cx="16" cy="16" r={R_NAV} fill="none" stroke={couleur} strokeWidth="2.6" strokeLinecap="round" strokeDasharray={`${CIRC_NAV * part} ${CIRC_NAV}`} />
+      </svg>
+      <span className="absolute inset-0 flex flex-col items-center justify-center font-extrabold tabular-nums leading-none text-[#3b2a1a]">
+        <span style={{ fontSize: valeur >= 100 ? 9 : 10.5, color: fini ? '#a16207' : couleur, filter: 'brightness(.7)' }}>{valeur}</span>
+        <span className="font-bold" style={{ fontSize: total >= 100 ? 7 : 7.5 }}>/{total}</span>
+      </span>
+    </span>
+  );
+}
+
 export function ProgressionCompacte({ elements }: { elements: ElementProgression[] }) {
   const navigate = useNavigate();
   if (!elements.length) return null;
@@ -62,14 +89,35 @@ export function ProgressionCompacte({ elements }: { elements: ElementProgression
               style={{ backgroundColor: `${couleur}14`, borderColor: `${couleur}33` }}>
               <span className="flex items-center gap-1">
               <span className={cn('relative h-8 w-8 shrink-0', fini && 'prog-fini')}>
-                <svg viewBox="0 0 32 32" className="h-8 w-8 -rotate-90 overflow-visible" aria-hidden="true">
-                  <circle cx="16" cy="16" r={R} fill={fini ? '#fef3c7' : fond} stroke={`${couleur}26`} strokeWidth="3.5" />
-                  <circle cx="16" cy="16" r={R} fill="none" stroke={couleur} strokeWidth="3.5" strokeLinecap="round"
-                    strokeDasharray={`${CIRC * part} ${CIRC}`} className={cn('prog-neon', e.total === null && 'opacity-40')}
-                    style={{ ['--prog-c' as string]: couleur, animationDelay: `${i * 0.5}s` }} />
-                  {/* Point lumineux qui fait le tour, chacun à son rythme */}
-                  <circle cx="29" cy="16" r="2" fill="#fff" className="prog-point" style={{ filter: `drop-shadow(0 0 2px ${couleur})`, animationDuration: `${4.5 + i * 0.6}s` }} />
-                </svg>
+                {/* ⚡ 03/12 (audit de fluidité) : la lueur qui « respire » n'anime plus un filtre (recalculé à chaque image) ;
+                    3 calques superposés : le fond, la lueur forte (préparée une fois, seule sa transparence s'anime) et l'anneau
+                    avec sa lueur douce + le point. Même rendu. L'anneau « Prière » (sans total, transparent) garde l'ancienne façon. */}
+                {e.total !== null ? (
+                  <>
+                    <svg viewBox="0 0 32 32" className="h-8 w-8 -rotate-90 overflow-visible" aria-hidden="true">
+                      <circle cx="16" cy="16" r={R} fill={fini ? '#fef3c7' : fond} stroke={`${couleur}26`} strokeWidth="3.5" />
+                    </svg>
+                    <svg viewBox="0 0 32 32" className="prog-neon-lueur pointer-events-none absolute inset-0 h-8 w-8 -rotate-90 overflow-visible" aria-hidden="true"
+                      style={{ ['--prog-c' as string]: couleur, animationDelay: `${i * 0.5}s` }}>
+                      <circle cx="16" cy="16" r={R} fill="none" stroke={couleur} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${CIRC * part} ${CIRC}`} />
+                    </svg>
+                    <svg viewBox="0 0 32 32" className="pointer-events-none absolute inset-0 h-8 w-8 -rotate-90 overflow-visible" aria-hidden="true">
+                      <circle cx="16" cy="16" r={R} fill="none" stroke={couleur} strokeWidth="3.5" strokeLinecap="round"
+                        strokeDasharray={`${CIRC * part} ${CIRC}`} className="prog-neon-base" style={{ ['--prog-c' as string]: couleur }} />
+                      {/* Point lumineux qui fait le tour, chacun à son rythme */}
+                      <circle cx="29" cy="16" r="2" fill="#fff" className="prog-point" style={{ filter: `drop-shadow(0 0 2px ${couleur})`, animationDuration: `${4.5 + i * 0.6}s` }} />
+                    </svg>
+                  </>
+                ) : (
+                  <svg viewBox="0 0 32 32" className="h-8 w-8 -rotate-90 overflow-visible" aria-hidden="true">
+                    <circle cx="16" cy="16" r={R} fill={fini ? '#fef3c7' : fond} stroke={`${couleur}26`} strokeWidth="3.5" />
+                    <circle cx="16" cy="16" r={R} fill="none" stroke={couleur} strokeWidth="3.5" strokeLinecap="round"
+                      strokeDasharray={`${CIRC * part} ${CIRC}`} className="prog-neon opacity-40"
+                      style={{ ['--prog-c' as string]: couleur, animationDelay: `${i * 0.5}s` }} />
+                    {/* Point lumineux qui fait le tour, chacun à son rythme */}
+                    <circle cx="29" cy="16" r="2" fill="#fff" className="prog-point" style={{ filter: `drop-shadow(0 0 2px ${couleur})`, animationDuration: `${4.5 + i * 0.6}s` }} />
+                  </svg>
+                )}
                 <span className={cn('absolute inset-0 flex items-center justify-center text-sm leading-none', emoji === 'أ' && 'font-arabic')}>
                   <span className={fini ? undefined : 'prog-hop'} style={fini ? undefined : { animationDelay: `${i * 0.8}s` }}>
                     {e.image

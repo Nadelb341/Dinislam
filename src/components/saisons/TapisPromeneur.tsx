@@ -33,9 +33,26 @@ const VITESSE = 38; // px par seconde : lent, comme une promenade
 const VIRAGE = 1.1; // radians par seconde : de belles courbes, pas de zigzag
 
 /** Hauteur de la page (sans l'objet lui-même, pour ne jamais l'agrandir) */
-function dimensions() {
+// ⚡ 03/12 (audit de fluidité) : la taille de la page n'est plus relue à chaque image (lecture qui force le navigateur à
+// recalculer la mise en page) ; elle est gardée et remise à jour seulement quand la page change de taille.
+let tailleGardee: { W: number; H: number } | null = null;
+let surveillance: ResizeObserver | null = null;
+function mesurerPage() {
   const racine = document.getElementById('root');
-  return { W: document.documentElement.clientWidth, H: Math.max(racine?.offsetHeight ?? 0, window.innerHeight) };
+  tailleGardee = { W: document.documentElement.clientWidth, H: Math.max(racine?.offsetHeight ?? 0, window.innerHeight) };
+}
+function dimensions() {
+  if (!tailleGardee || typeof ResizeObserver === 'undefined') { mesurerPage(); }
+  if (!surveillance && typeof ResizeObserver !== 'undefined') {
+    const racine = document.getElementById('root');
+    if (racine) {
+      surveillance = new ResizeObserver(mesurerPage);
+      surveillance.observe(racine);
+      surveillance.observe(document.documentElement);
+      window.addEventListener('resize', mesurerPage);
+    }
+  }
+  return tailleGardee!;
 }
 function cibleAuHasard(e: Etat, larg: number, haut: number) {
   const { W, H } = dimensions();

@@ -43,9 +43,10 @@ export const EPAISSEURS: { v: Epaisseur; label: string; f: number }[] = [
   { v: 'epais', label: 'Épais', f: 1.6 },
 ];
 
-export type CarteAccueil = 'carnet' | 'majournee' | 'hadith' | 'sourateJour' | 'cahier' | 'devoirs' | 'progres' | 'matieres';
+// 03/12 : « 🗂️ Cartes des matières » retiré (les grandes cartes de l'accueil n'existent plus, tout est dans le menu du bas)
+export type CarteAccueil = 'carnet' | 'majournee' | 'hadith' | 'sourateJour' | 'cahier' | 'devoirs' | 'progres';
 
-/** Les grandes cartes de l'accueil, dans l'ordre de la page (les cartes des matières = une seule ligne) */
+/** Les grandes cartes de l'accueil, dans l'ordre de la page */
 export const CARTES_ACCUEIL: { v: CarteAccueil; label: string; prof?: boolean }[] = [
   { v: 'carnet', label: '📒 Carnet de liaison' },
   { v: 'majournee', label: '📋 Ma journée', prof: true },
@@ -54,7 +55,6 @@ export const CARTES_ACCUEIL: { v: CarteAccueil; label: string; prof?: boolean }[
   { v: 'cahier', label: '📚 Cahier de texte' },
   { v: 'devoirs', label: '📌 Devoirs à faire' },
   { v: 'progres', label: '📈 Progrès' },
-  { v: 'matieres', label: '🗂️ Cartes des matières (toutes)' },
 ];
 
 export interface ReglageCarte { cadre: Cadre; couleur: CouleurCadre; epaisseur: Epaisseur }
@@ -70,7 +70,7 @@ const SANS: ReglageCarte = { cadre: 'aucun', couleur: 'origine', epaisseur: 'nor
 export const ENCADREMENTS_DEFAUT: ReglagesEncadrements = {
   cartes: {
     carnet: SANS, majournee: SANS, hadith: SANS, sourateJour: SANS,
-    cahier: SANS, devoirs: { cadre: 'dore', couleur: 'origine', epaisseur: 'normal' }, progres: SANS, matieres: SANS,
+    cahier: SANS, devoirs: { cadre: 'dore', couleur: 'origine', epaisseur: 'normal' }, progres: SANS,
   },
   couleursSaison: false,
   haloJourDevoir: true,

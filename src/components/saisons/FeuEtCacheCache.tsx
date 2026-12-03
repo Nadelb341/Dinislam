@@ -14,6 +14,7 @@ import { EVT_SON_FEU, arreterSonFeu, basculerSonFeu, lireSonFeu, sonFeuEnCours }
 import { FEU_MAX, HABIT, echelleFeu, motArabeDuJour, motGentilDuJour, niveauFeu } from './jeuxSaisonLogique';
 import { dire, fichierVoix } from '@/lib/voixFabriquees';
 import { FENETRE, cheminTraces, choisirCachette, fenetreCachette, gene, pointVisible, type Boite, type Cote } from './cacheCacheLogique';
+import { suivreElement } from '@/lib/suivreElement';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 
 /**
@@ -270,6 +271,7 @@ export function CacheCache({ saison, userId, sansEcureuil = false }: { saison: S
   useEffect(() => {
     if (trouveIci) return;
     const chercher = () => {
+      if (document.hidden) return;
       const place = document.getElementById('bulle-cache-cache');
       setBulle((b) => (b === place ? b : place));
       const c = cachetteRef.current;
@@ -290,19 +292,19 @@ export function CacheCache({ saison, userId, sansEcureuil = false }: { saison: S
   // 📍 Il suit SA cachette à chaque image (défilement, changement de taille, dromadaire qui marche…) et
   // 🐾 les traces vont TOUJOURS vers le bout de lui qui dépasse (bug signalé par les élèves le 26/11 : elles visaient un
   // coin de la carte, bornés, et se décalaient après un défilement)
+  // ⚡ 03/12 (audit de fluidité) : plus de relecture de la page à chaque image ; recalcul au défilement / changement de
+  // taille, et à chaque image seulement si la cachette bouge toute seule (dromadaire qui marche…) — `suivreElement`.
   useEffect(() => {
     if (!cachette || trouveIci) return;
-    let raf = 0, dernier = '';
-    const tour = () => {
-      raf = requestAnimationFrame(tour);
+    let dernier = '', placeAvant = '';
+    return suivreElement(cachette.el, (r) => {
       const b = fenRef.current;
-      if (!b || document.hidden) return;
-      const r = cachette.el.getBoundingClientRect();
-      if (r.width < 1) { b.style.visibility = 'hidden'; return; }
+      if (!b) return;
+      if (r.width < 1) { b.style.visibility = 'hidden'; placeAvant = ''; return; }
       const f = fenetreCachette(r, cachette.cote, cachette.place, cachette.bord);
       const dx = cachette.fixe ? 0 : window.scrollX, dy = cachette.fixe ? 0 : window.scrollY;
-      b.style.visibility = 'visible';
-      b.style.transform = `translate(${(f.left + dx).toFixed(1)}px, ${(f.top + dy).toFixed(1)}px)`;
+      const tb = `translate(${(f.left + dx).toFixed(1)}px, ${(f.top + dy).toFixed(1)}px)`;
+      if (tb !== placeAvant) { placeAvant = tb; b.style.visibility = 'visible'; b.style.transform = tb; }
       const boite = tracesRef.current;
       if (!boite) return;
       const w = window.innerWidth, h = window.innerHeight;
@@ -318,9 +320,7 @@ export function CacheCache({ saison, userId, sansEcureuil = false }: { saison: S
         el.style.display = p ? '' : 'none';
         if (p) el.style.transform = `translate(${(p.x - 10).toFixed(1)}px, ${(p.y - 10).toFixed(1)}px) rotate(${p.r.toFixed(0)}deg)`;
       });
-    };
-    raf = requestAnimationFrame(tour);
-    return () => cancelAnimationFrame(raf);
+    });
   }, [cachette, trouveIci, indice, sansEcureuil]);
 
   const trouver = () => {

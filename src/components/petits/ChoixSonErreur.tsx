@@ -7,7 +7,7 @@ import { SONS_ERREUR, retenirSonErreur, sonErreur, sonErreurChoisi } from '@/lib
 
 /**
  * 🔈 Choisir le son doux qu'entendent les enfants quand ils se trompent (Nadia, 22/11) : un toucher = on l'écoute ET il devient
- * le son de TOUS les jeux des tout-petits. Placé dans l'onglet « 🧸 Tout-petits » de l'accueil et dans l'Alphabet › tout-petits.
+ * le son de TOUS les jeux des tout-petits. Placé dans « 🧸 Gérer l'accueil des tout-petits » (accueil, 03/12 : ex-onglet) et dans l'Alphabet › tout-petits.
  */
 export function ChoixSonErreur() {
   const queryClient = useQueryClient();

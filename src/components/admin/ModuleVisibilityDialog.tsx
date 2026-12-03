@@ -10,7 +10,7 @@ import { ChoixQuiVoit } from '@/components/admin/ChoixQuiVoit';
 import { enregistrerAcces } from '@/lib/cartesAccesEnregistrer';
 
 /**
- * « Afficher à… » d'une carte (menu ⋮ de l'accueil et page 🗂️ Qui voit quoi).
+ * « Afficher à… » d'une carte (menu ⋮ des cases du menu du bas et page 🗂️ Qui voit quoi).
  * 2026-11-11 (Nadia, idées 1 et 5) : 🌍 Tout le monde / 🎯 Certains (groupes ET élèves ensemble) / 🔒 Personne,
  * + ⏰ dates d'ouverture facultatives. Enregistrement : `enregistrerAcces` (journal, notification, hors ligne).
  */

@@ -17,7 +17,7 @@ import { horsLigne } from '@/lib/alphabetMedias';
 import { errorMessage } from '@/lib/utils';
 
 /**
- * ✏️ « Modifier la carte » (menu ⋮ de l'accueil, Nadia 2026-11-21, proposition 1 du crayon) : titre, titre arabe,
+ * ✏️ « Modifier la carte » (menu ⋮ des cases du menu du bas, Nadia 2026-11-21, proposition 1 du crayon) : titre, titre arabe,
  * petite phrase et image de la carte (avec 📐 cadrage). La barre du haut de la page suit le titre (useTitreCarte).
  * Une image remplacée ou retirée va dans la corbeille (type « carte_image ») : rien n'est perdu.
  */
@@ -104,7 +104,7 @@ export function ModifierCarteDialog({ carte, onClose }: { carte: CarteAModifier 
         await collectChildren('module_visits', 'module_id', [carte.id]),
         await collectChildren('cartes_journal', 'module_id', [carte.id]),
       ];
-      await trashThenDelete({ userId: user.id, type: 'learning_module', id: carte.id, label: `${carte.title} (carte de l'accueil)`, data: ligne ?? carte,
+      await trashThenDelete({ userId: user.id, type: 'learning_module', id: carte.id, label: `${carte.title} (carte du menu du bas)`, data: ligne ?? carte,
         children: enfants, remove: () => supabase.from('learning_modules').delete().eq('id', carte.id) });
       toast.success('🗑️ Carte dans la corbeille (Paramètres)');
       rafraichir(); onClose();

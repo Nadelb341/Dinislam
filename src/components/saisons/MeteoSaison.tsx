@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CLE_ESSAI_AVERSE as CLE_ESSAI, EVT_ESSAI_AVERSE, type ReglagesSaisons, type Saison } from '@/lib/saisons';
+import { creerCadence } from '@/lib/fluiditeDecor';
 
 const jourIso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const lendemain = (iso: string) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + 1); return jourIso(d); };
@@ -127,7 +128,11 @@ export function MeteoSaison({ saison, r, soir, ville }: { saison: Saison; r: Reg
     const ronds: { x: number; v: number }[] = [];
     const debut = performance.now();
     let dernier = debut, raf = 0;
+    // ⚡ 03/12 (audit de fluidité) : ~30 images par seconde ; si le téléphone n'y arrive pas, une goutte sur deux part
+    const cadence = creerCadence(() => { gouttes.splice(Math.max(10, Math.round(gouttes.length / 2))); });
     const boucle = (now: number) => {
+      raf = requestAnimationFrame(boucle);
+      if (!cadence.doitDessiner(now)) return;
       const dt = Math.min(0.05, (now - dernier) / 1000); dernier = now;
       const monte = Math.min(1, (now - debut) / 3000); // arrive doucement
       ctx.clearRect(0, 0, LW, LH);
@@ -156,9 +161,8 @@ export function MeteoSaison({ saison, r, soir, ville }: { saison: Saison; r: Reg
         }
       }
       ctx.globalAlpha = 1;
-      raf = requestAnimationFrame(boucle);
     };
-    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); raf = requestAnimationFrame(boucle); } };
+    const demarrer = () => { cancelAnimationFrame(raf); if (!document.hidden) { dernier = performance.now(); cadence.reprendre(dernier); raf = requestAnimationFrame(boucle); } };
     document.addEventListener('visibilitychange', demarrer);
     demarrer();
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', taille); document.removeEventListener('visibilitychange', demarrer); };

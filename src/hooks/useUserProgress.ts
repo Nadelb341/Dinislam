@@ -8,7 +8,7 @@ interface ModuleProgress {
   total: number;
 }
 
-interface UserProgress {
+export interface UserProgress {
   sourates: ModuleProgress;
   nourania: ModuleProgress;
   ramadan: { completed: number; total: number };

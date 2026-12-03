@@ -39,7 +39,7 @@ interface EnCours { titre: string; etapes: EtapeChapelet[]; merite: string | nul
 const etapesDe = (it: DhikrItem): EtapeChapelet[] => [{ titre: it.titre, arabe: it.arabe ?? '', phonetique: it.phonetique ?? '', sens: it.sens ?? '', nombre: Math.max(1, it.nombre), cle: it.cle }];
 
 /** 🕌 L'image d'en-tête de la carte (Nadia, 03/12) : « L'invocation, c'est l'adoration » (At-Tirmidhî 2969, hasan sahih) */
-const IMAGE_INVOCATION = '/images/dhikr/invocation-adoration.jpg';
+const IMAGE_INVOCATION = '/images/dhikr/invocation-adoration-2.jpg';
 
 export default function DhikrPage() {
   const { user, isAdmin } = useAuth();
