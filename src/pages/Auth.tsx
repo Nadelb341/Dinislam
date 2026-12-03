@@ -21,29 +21,41 @@ import { Loader2, Mail, Lock, User, Star, Moon, CalendarIcon, Eye, EyeOff, Chevr
 
 const STORAGE_KEY = 'dinislam_saved_accounts';
 
+/**
+ * 🔒 03/12 (Nadia, audit) : la liste « Choisir un compte » ne garde PLUS de mot de passe sur l'appareil (avant : en clair,
+ * lisible par quiconque prenait le téléphone). Seulement l'e-mail ; le mot de passe se retape (ou le gestionnaire de mots de
+ * passe du téléphone le propose). Les anciens mots de passe déjà gardés sont effacés dès la 1ʳᵉ lecture.
+ */
 interface SavedAccount {
   email: string;
-  password: string;
 }
 
 function getSavedAccounts(): SavedAccount[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const liste = raw ? (JSON.parse(raw) as { email?: unknown; password?: unknown }[]) : [];
+    const propres = (Array.isArray(liste) ? liste : []).filter((a) => typeof a?.email === 'string').map((a) => ({ email: a.email as string }));
+    // Nettoyage : si un ancien mot de passe était gardé, on réécrit la liste sans lui
+    if (Array.isArray(liste) && liste.some((a) => a && 'password' in a)) localStorage.setItem(STORAGE_KEY, JSON.stringify(propres));
+    return propres;
   } catch {
     return [];
   }
 }
 
-function saveAccount(email: string, password: string) {
-  const accounts = getSavedAccounts().filter(a => a.email !== email);
-  accounts.unshift({ email, password });
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+function saveAccount(email: string) {
+  try {
+    const accounts = getSavedAccounts().filter(a => a.email !== email);
+    accounts.unshift({ email });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+  } catch { /* stockage indisponible */ }
 }
 
 function removeAccount(email: string) {
-  const accounts = getSavedAccounts().filter(a => a.email !== email);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+  try {
+    const accounts = getSavedAccounts().filter(a => a.email !== email);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(accounts));
+  } catch { /* stockage indisponible */ }
 }
 
 const Auth = () => {
@@ -96,7 +108,7 @@ const Auth = () => {
     setSavedAccounts(accounts);
     if (accounts.length > 0) {
       setLoginEmail(accounts[0].email);
-      setLoginPassword(accounts[0].password);
+      setLoginPassword('');
       setRememberMe(true);
     }
   }, []);
@@ -127,7 +139,7 @@ const Auth = () => {
       });
     } else {
       if (rememberMe) {
-        saveAccount(loginEmail, loginPassword);
+        saveAccount(loginEmail);
         setSavedAccounts(getSavedAccounts());
       } else {
         removeAccount(loginEmail);
@@ -256,7 +268,7 @@ const Auth = () => {
 
   const handleSelectSavedAccount = (account: SavedAccount) => {
     setLoginEmail(account.email);
-    setLoginPassword(account.password);
+    setLoginPassword('');
     setRememberMe(true);
     setShowAccountDropdown(false);
   };
@@ -273,7 +285,7 @@ const Auth = () => {
     if (loginEmail === email) {
       if (updated.length > 0) {
         setLoginEmail(updated[0].email);
-        setLoginPassword(updated[0].password);
+        setLoginPassword('');
       } else {
         setLoginEmail('');
         setLoginPassword('');
@@ -457,6 +469,7 @@ const Auth = () => {
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="login-email"
+                        autoComplete="username"
                         type="email"
                         placeholder="votre@email.com"
                         value={loginEmail}
@@ -472,6 +485,7 @@ const Auth = () => {
                       <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         id="login-password"
+                        autoComplete="current-password"
                         type={showLoginPassword ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={loginPassword}

@@ -276,6 +276,24 @@ const Index = () => {
               <div id="devoirs" className="scroll-mt-20"><BlocDevoirsEleve /></div>
             </>
           )}
+          {/* 🧸 Accueil des tout-petits (22/11) : avant, onglet « 🧸 Tout-petits » à côté de « 📚 Les cartes ».
+              03/12 (Nadia) : les grandes cartes sont retirées (tout est dans le menu du bas) → il ne reste qu'un simple bouton,
+              remonté juste AU-DESSUS de « Dhikr du jour » et surligné en ROUGE CLAIR (Nadia, 03/12). */}
+          {isAdmin && (
+            <button type="button" aria-expanded={gestionPetits} onClick={() => setGestionPetits((v) => !v)}
+              className={cn('flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-base font-extrabold shadow-sm transition active:scale-[0.99]',
+                gestionPetits ? 'border-red-400 bg-red-100 text-red-950' : 'border-red-300 bg-red-50 text-red-900 hover:bg-red-100')}>
+              <span>🧸 Gérer l'accueil des tout-petits</span>
+              <span aria-hidden className={cn('transition-transform', gestionPetits && 'rotate-180')}>▾</span>
+            </button>
+          )}
+          {isAdmin && gestionPetits && (
+            <SilentBoundary name="Gestion des tout-petits">
+              <Suspense fallback={<div className="h-64 rounded-3xl bg-muted animate-pulse" />}>
+                <GestionPetits userId={user?.id ?? null} prayerTimes={prayerTimes} />
+              </Suspense>
+            </SilentBoundary>
+          )}
           {carteDhikrVisible && !fondAccueil && !modePetits && (
             <SilentBoundary name="Dhikr du moment"><Suspense fallback={null}><DhikrDuMoment /></Suspense></SilentBoundary>
           )}
@@ -378,23 +396,6 @@ const Index = () => {
           {!isAdmin && <SilentBoundary name="Devoirs de mes enfants"><CarteDevoirsEnfants /></SilentBoundary>}
 
 
-          {/* 🧸 Accueil des tout-petits (22/11) : avant, onglet « 🧸 Tout-petits » à côté de « 📚 Les cartes ».
-              03/12 (Nadia) : les grandes cartes sont retirées (tout est dans le menu du bas) → il ne reste qu'un simple bouton. */}
-          {isAdmin && (
-            <button type="button" aria-expanded={gestionPetits} onClick={() => setGestionPetits((v) => !v)}
-              className={cn('flex w-full items-center justify-center gap-2 rounded-2xl border-2 px-3 py-3 text-base font-extrabold shadow-sm transition active:scale-[0.99]',
-                gestionPetits ? 'border-amber-400 bg-amber-100 text-amber-950' : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100')}>
-              <span>🧸 Gérer l'accueil des tout-petits</span>
-              <span aria-hidden className={cn('transition-transform', gestionPetits && 'rotate-180')}>▾</span>
-            </button>
-          )}
-          {isAdmin && gestionPetits && (
-            <SilentBoundary name="Gestion des tout-petits">
-              <Suspense fallback={<div className="h-64 rounded-3xl bg-muted animate-pulse" />}>
-                <GestionPetits userId={user?.id ?? null} prayerTimes={prayerTimes} />
-              </Suspense>
-            </SilentBoundary>
-          )}
           {/* 🐿️ Pont pour l'écureuil qui se cache dans toute l'appli (saisons/Ecureuil.tsx lit sur l'accueil les
               « .carte-accueil[data-carte-chemin] » pour savoir dans quelles pages il peut se cacher) : les grandes cartes sont
               retirées le 03/12, cette liste invisible garde ces pages (= les cartes ouvertes à cette personne). Rien d'affiché. */}

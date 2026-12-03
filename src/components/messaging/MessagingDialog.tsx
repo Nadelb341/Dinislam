@@ -66,10 +66,13 @@ const MessagingDialog = ({ open, onOpenChange, onMessagesRead }: MessagingDialog
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, draftKey]);
+  // 🐛 03/12 (audit) : le brouillon était effacé à chaque changement de page (message vide au montage → clearDraft).
+  // Maintenant on ne l'efface que si l'élève a vraiment vidé ou envoyé son message.
+  const aEcrit = useRef(false);
   useEffect(() => {
     if (!draftKey) return;
-    if (message.trim()) saveDraft(draftKey, message);
-    else clearDraft(draftKey);
+    if (message.trim()) { saveDraft(draftKey, message); aEcrit.current = true; }
+    else if (aEcrit.current) clearDraft(draftKey);
   }, [message, draftKey]);
   const [isRecording, setIsRecording] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);

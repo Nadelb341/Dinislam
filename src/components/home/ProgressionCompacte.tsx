@@ -46,7 +46,8 @@ const CIRC = 2 * Math.PI * R;
  */
 const R_NAV = 14.5;
 const CIRC_NAV = 2 * Math.PI * R_NAV;
-export function AnneauProgres({ path, valeur, total, className }: { path: string; valeur: number; total: number; className?: string }) {
+/** `echelle` : taille des chiffres (03/12 : 1,5 dans le menu du bas, Nadia « 1,5 fois plus gros ») */
+export function AnneauProgres({ path, valeur, total, className, echelle = 1 }: { path: string; valeur: number; total: number; className?: string; echelle?: number }) {
   const s = STYLE[path];
   const fini = total > 0 && valeur >= total;
   const part = total ? Math.min(1, valeur / total) : 0;
@@ -59,8 +60,8 @@ export function AnneauProgres({ path, valeur, total, className }: { path: string
         <circle cx="16" cy="16" r={R_NAV} fill="none" stroke={couleur} strokeWidth="2.6" strokeLinecap="round" strokeDasharray={`${CIRC_NAV * part} ${CIRC_NAV}`} />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center font-extrabold tabular-nums leading-none text-[#3b2a1a]">
-        <span style={{ fontSize: valeur >= 100 ? 9 : 10.5, color: fini ? '#a16207' : couleur, filter: 'brightness(.7)' }}>{valeur}</span>
-        <span className="font-bold" style={{ fontSize: total >= 100 ? 7 : 7.5 }}>/{total}</span>
+        <span style={{ fontSize: (valeur >= 100 ? 9 : 10.5) * echelle, color: fini ? '#a16207' : couleur, filter: 'brightness(.7)' }}>{valeur}</span>
+        <span className="font-bold" style={{ fontSize: (total >= 100 ? 7 : 7.5) * echelle }}>/{total}</span>
       </span>
     </span>
   );

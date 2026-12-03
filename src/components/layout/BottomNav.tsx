@@ -120,7 +120,7 @@ const BottomNav = React.forwardRef<HTMLElement>((_, ref) => {
           <li className="nav-case relative min-w-0 paysage:flex-1">
             <button type="button" onClick={() => setNouvelleCarte(true)} aria-label="Nouvelle carte" title="Nouvelle carte"
               className={cn('nav-bouton flex w-full flex-col items-center justify-center gap-px overflow-hidden rounded-2xl border-dashed px-0.5 transition-transform active:scale-90 [-webkit-tap-highlight-color:transparent]',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b5651d]', serre ? 'h-[56px]' : 'h-[64px]', 'paysage:h-11')}>
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b5651d]', serre ? 'h-[68px]' : 'h-[76px]', 'paysage:h-11')}>
               <span aria-hidden className={cn('grid shrink-0 place-items-center', serre ? 'h-6' : 'h-[26px]', 'paysage:h-7')}><Plus className="h-6 w-6" strokeWidth={3} /></span>
               <TitreCase texte="Nouvelle carte" actif={false} base={serre ? 11.5 : 12.5} />
             </button>
@@ -248,15 +248,15 @@ const NavButton = ({ item, location, navigate, onOuvrir, serre, estompee }: NavB
       className={cn(
         'nav-bouton group flex w-full flex-col items-center justify-center gap-px overflow-hidden rounded-2xl px-0.5 transition-transform duration-200 active:scale-90 [-webkit-tap-highlight-color:transparent]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b5651d] dark:focus-visible:ring-[#ffd8a3]',
-        serre ? 'h-[56px]' : 'h-[64px]',
+        serre ? 'h-[68px]' : 'h-[76px]',
         'paysage:h-11',
         isActive && 'nav-pilule',
       )}
     >
-      <span className={cn('grid shrink-0 place-items-center transition-transform duration-200 group-hover:scale-110', serre ? 'h-6' : 'h-[26px]', 'paysage:h-7', estompee && 'opacity-50 grayscale')}>
+      <span className={cn('grid shrink-0 place-items-center transition-transform duration-200 group-hover:scale-110', p && p.total !== null ? (serre ? 'h-9' : 'h-[39px]') : (serre ? 'h-6' : 'h-[26px]'), 'paysage:h-7', estompee && 'opacity-50 grayscale')}>
         {p && p.total !== null ? (
           // ⭕ 03/12 : cercle de progression + décompte, comme la ligne des progrès de l'accueil
-          <AnneauProgres path={item.mod.builtin_path ?? ''} valeur={p.valeur} total={p.total} className={cn(serre ? 'h-6 w-6' : 'h-[26px] w-[26px]', 'paysage:h-[22px] paysage:w-[22px]')} />
+          <AnneauProgres path={item.mod.builtin_path ?? ''} valeur={p.valeur} total={p.total} echelle={1.5} className={cn(serre ? 'h-9 w-9' : 'h-[39px] w-[39px]', 'paysage:h-[30px] paysage:w-[30px]')} />
         ) : item.imageUrl ? (
           <img src={item.imageUrl} alt="" className="h-6 w-6 rounded-lg object-cover" />
         ) : emoji ? (

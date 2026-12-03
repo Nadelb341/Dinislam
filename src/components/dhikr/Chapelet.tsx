@@ -4,7 +4,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from '@/lib/utils';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { sonPerle, sonTour } from '@/lib/sonsChapelet';
-import { BoutonRecitationDhikr } from './BoutonRecitationDhikr';
+import { BoutonRecitationDhikr, cleVoixDhikr } from './BoutonRecitationDhikr';
+import { arreterVoix } from '@/lib/voixFabriquees';
 import { BoutonMainDhikr } from './BoutonMainDhikr';
 import {
   avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, estPerleRepere, etatCercle, intervalleAuto, lireReglages, REPERE_TOUTES_LES, reculer,
@@ -222,11 +223,46 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
   // ▶️ Mode automatique : une perle toutes les 1,6 s (×1) ou 3,2 s (×0,5) — 15 s / 30 s pour le tahlil ×100 ;
   // s'arrête si l'appli passe en arrière-plan
   const cleEtape = etapes[Math.min(etat.etape, etapes.length - 1)]?.cle ?? null;
+  // 🔊 03/12 (Nadia) : « faire partir le dhikr avec la prononciation » : en automatique, la voix dit le dhikr et le compte avance
+  // À LA FIN de chaque prononciation (toujours synchronisé : de 1,4 s pour Al-hamdou lillâh à 22 s pour un long texte) ;
+  // à mon rythme, chaque perle touchée fait entendre la prononciation. Seulement si ce dhikr a sa voix (jamais le Coran).
+  const [avecVoix, setAvecVoix] = useState(false);
+  const [menuPlay, setMenuPlay] = useState(false);
+  const etapeCourante = etapes[Math.min(etat.etape, etapes.length - 1)];
+  const voixEtape = etapeCourante ? cleVoixDhikr(etapeCourante.cle, etapeCourante.arabe) : null;
+  const voixPossible = etapes.some((e) => cleVoixDhikr(e.cle, e.arabe));
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const couperVoix = useCallback(() => { try { audioRef.current?.pause(); } catch { /* rien */ } audioRef.current = null; }, []);
+  useEffect(() => () => couperVoix(), [couperVoix]);
+  const voixGuidee = avecVoix && !!voixEtape && reglages.mode === 'auto';
   useEffect(() => {
-    if (reglages.mode !== 'auto' || !enMarche || etat.fini) return;
+    if (reglages.mode !== 'auto' || !enMarche || etat.fini || voixGuidee) return;
     const t = setInterval(() => { if (document.visibilityState === 'visible') compter(); }, intervalleAuto(reglages.vitesse, cleEtape));
     return () => clearInterval(t);
-  }, [reglages.mode, reglages.vitesse, enMarche, etat.fini, compter, cleEtape]);
+  }, [reglages.mode, reglages.vitesse, enMarche, etat.fini, compter, cleEtape, voixGuidee]);
+  // La voix qui guide : une prononciation → une perle → la suivante (petit silence entre deux, plus long à ×0,5)
+  useEffect(() => {
+    if (!voixGuidee || !enMarche || etat.fini || !voixEtape) return;
+    let fini = false;
+    let t: number | undefined;
+    arreterVoix(); couperVoix();
+    const a = new Audio(`/sons/voix/dhikr/${voixEtape}.m4a`);
+    audioRef.current = a;
+    const suite = () => { if (fini) return; t = window.setTimeout(() => { if (!fini && document.visibilityState === 'visible') compter(); }, reglages.vitesse === 1 ? 250 : 900); };
+    a.addEventListener('ended', suite, { once: true });
+    // Hors ligne et jamais écoutée : pas de voix → on garde le rythme habituel pour cette perle
+    a.addEventListener('error', () => { if (!fini) t = window.setTimeout(compter, intervalleAuto(reglages.vitesse, cleEtape)); }, { once: true });
+    void a.play().catch(() => { if (!fini) t = window.setTimeout(compter, intervalleAuto(reglages.vitesse, cleEtape)); });
+    return () => { fini = true; if (t) window.clearTimeout(t); try { a.pause(); } catch { /* rien */ } };
+  }, [voixGuidee, enMarche, etat.fini, etat.compte, etat.etape, voixEtape, compter, couperVoix, reglages.vitesse, cleEtape]);
+  // À mon rythme + voix : chaque perle touchée fait entendre la prononciation
+  const compterAuDoigt = useCallback(() => {
+    if (avecVoix && voixEtape && reglages.mode === 'rythme') {
+      arreterVoix(); couperVoix();
+      const a = new Audio(`/sons/voix/dhikr/${voixEtape}.m4a`); audioRef.current = a; void a.play().catch(() => {});
+    }
+    compter();
+  }, [avecVoix, voixEtape, reglages.mode, compter, couperVoix]);
 
   const etape = etapes[Math.min(etat.etape, etapes.length - 1)] ?? { titre: '', arabe: '', phonetique: '', sens: '', nombre: 1 };
   const nuit = ambiance.nom === 'nuit';
@@ -275,13 +311,14 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
         {/* Le chapelet et, dessous, ses réglages */}
         <div className="relative min-w-0 flex flex-col items-center gap-2">
           <CercleChapelet compte={etat.compte} nombre={etape.nombre} style={reglages.chapelet} tourComplet={etat.tour}
-            onToucher={!etat.fini && reglages.mode === 'rythme' ? compter : undefined}
+            onToucher={!etat.fini && reglages.mode === 'rythme' ? compterAuDoigt : undefined}
             son={reglages.son} onSon={() => changer({ son: !reglages.son })}
             enMarche={reglages.mode === 'auto' && enMarche}
             onPlay={etat.fini ? undefined : () => {
-              // ▶ au milieu du chapelet (Nadia, 28/11) : passe en automatique (×1 par défaut) et lance, ou met en pause
-              if (reglages.mode !== 'auto') { changer({ mode: 'auto', vitesse: 1 }); setEnMarche(true); }
-              else setEnMarche((m) => !m);
+              // ▶ au milieu du chapelet : en marche → pause ; sinon (03/12, Nadia) un petit menu déroulant pour CHOISIR
+              // « À mon rythme » ou « Automatique », avec en dessous « 🔊 avec la prononciation »
+              if (reglages.mode === 'auto' && enMarche) { setEnMarche(false); couperVoix(); }
+              else setMenuPlay((o) => !o);
             }} />
           {etat.fini && <EtoilesDorees />}
           <div className="flex flex-wrap items-center justify-center gap-1.5">
@@ -294,17 +331,24 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
               </button>
             ))}
           </div>
-          {/* Le mode n'apparaît qu'une fois le ▶ touché (Nadia, 03/12) : on peut alors revenir « à mon rythme » */}
-          {!etat.fini && reglages.mode === 'auto' && (
-            <div role="radiogroup" aria-label="Mode du chapelet" className={cn('grid w-full max-w-[15rem] grid-cols-1 rounded-[1.2rem] border p-1 gap-0.5', pastille)}>
+          {/* ▼ Le menu du ▶ (Nadia, 03/12) : choisir sa façon de compter, et la voix si on ne connaît pas encore les mots */}
+          {menuPlay && !etat.fini && (
+            <div role="dialog" aria-label="Comment veux-tu compter ?" className={cn('dhk-apparait w-full max-w-[15rem] rounded-[1.2rem] border-2 border-amber-300 p-1.5 space-y-1 shadow-lg', nuit ? 'bg-[#1d2a66]/95 text-white' : 'bg-white/95 text-slate-800')}>
+              <p className="text-center text-xs font-extrabold">Comment veux-tu compter ?</p>
               {([['rythme', '👆 À mon rythme'], ['auto', '▶️ Automatique']] as const).map(([m, l]) => (
-                <button key={m} type="button" role="radio" aria-checked={reglages.mode === m}
-                  onClick={() => { changer(m === 'auto' ? { mode: m } : { mode: m }); setEnMarche(m === 'auto'); }}
-                  className={cn('rounded-full px-2 py-1 text-xs sm:text-sm font-extrabold transition',
-                    reglages.mode === m ? 'bg-amber-400 text-amber-950 shadow' : nuit ? 'text-white/85' : 'text-slate-700')}>
+                <button key={m} type="button" aria-pressed={reglages.mode === m}
+                  onClick={() => { changer({ mode: m }); setEnMarche(m === 'auto'); setMenuPlay(false); if (m === 'rythme') couperVoix(); }}
+                  className={cn('block w-full rounded-full px-2 py-1.5 text-sm font-extrabold transition active:scale-95',
+                    reglages.mode === m ? 'bg-amber-400 text-amber-950 shadow' : 'bg-amber-50 text-amber-950')}>
                   {l}
                 </button>
               ))}
+              {voixPossible && (
+                <label className="flex items-center justify-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" checked={avecVoix} onChange={(e) => { setAvecVoix(e.target.checked); if (!e.target.checked) couperVoix(); }} className="h-4 w-4 accent-amber-500" />
+                  🔊 Avec la prononciation
+                </label>
+              )}
             </div>
           )}
           {/* 🔊 Prononciation (28/11, ex-« Récitation ») et ✋ la main (seulement pour 33 fois ou plus, 02/12) */}
@@ -327,7 +371,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
           </div>
         </div>
       ) : reglages.mode === 'rythme' && (
-        <button type="button" onClick={compter}
+        <button type="button" onClick={compterAuDoigt}
           className="mx-auto block w-full max-w-sm rounded-full bg-gradient-to-b from-[#f9dc85] via-[#ecb948] to-[#d29a2a] text-[#3d2500] px-2 py-3 sm:py-4 text-base sm:text-lg font-black whitespace-nowrap shadow-[0_4px_14px_rgba(185,131,31,.45)] ring-2 ring-white/80 active:scale-[0.98] transition-transform">
           👆 Touchez pour compter
         </button>
