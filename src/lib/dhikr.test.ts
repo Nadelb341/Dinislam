@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ajouterAuCarnet, avancer, avanceeDuJour, carnetALHeure, cleSemaine, compteurDepart, creneauDe, dhikrDuMoment, etatCercle, estPerleRepere,
+  ajouterAuCarnet, avancer, avanceeDuJour, carnetALHeure, cleSemaine, compteurDepart, creneauDe, dhikrDuMoment, etatCercle, estPerleRepere, placePerle,
   intervalleAuto, joursDeLaSemaine, lundiDe, marquerJournee, momentEnAvant, prochainGeste, reculer, serieDeJours, totalCompte,
   totalSemaine, type EtatCompteur, resumeSemaine, dhikrTries, semainePasseeDe, semaineVide,
 } from './dhikr';
@@ -200,10 +200,14 @@ describe('📿 chapelet en cercle de 11 perles (27/11)', () => {
     expect(etatCercle(99, 100)).toMatchObject({ tour: 4, position: 0, utiles: 1 });
     expect(etatCercle(33, 34)).toMatchObject({ tours: 2, tour: 2, utiles: 1 });
   });
-  it('01/12 : la 11ᵉ, la 22ᵉ et la 33ᵉ perles sont dorées (seulement sur le chapelet de 33)', () => {
-    const reperes = Array.from({ length: 33 }, (_, i) => i).filter((i) => estPerleRepere(i, 33)).map((i) => i + 1);
+  it('04/12 : la 33ᵉ perle est EN HAUT (midi) ; la 11ᵉ, la 22ᵉ et la 33ᵉ sont dorées (seulement sur le chapelet de 33)', () => {
+    // numéro de la perle → sa place (0 = en haut) ; la 1ʳᵉ juste après midi
+    expect(placePerle(33, 33)).toBe(0);
+    expect(placePerle(1, 33)).toBe(1);
+    expect(placePerle(11, 33)).toBe(11);
+    const reperes = Array.from({ length: 33 }, (_, k) => k + 1).filter((k) => estPerleRepere(placePerle(k, 33), 33));
     expect(reperes).toEqual([11, 22, 33]);
-    expect(estPerleRepere(10, 11)).toBe(false);
+    expect(estPerleRepere(0, 11)).toBe(false);
   });
   it('moins de 33 : autant de perles que de fois (3 fois, 1 fois)', () => {
     expect(etatCercle(1, 3)).toMatchObject({ parTour: 3, tours: 1, tour: 1, position: 1 });

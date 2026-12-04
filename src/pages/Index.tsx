@@ -6,7 +6,6 @@ import { useVillePriere } from '@/hooks/useVillePriere';
 import { carteOuverte, slugCarte } from '@/hooks/useCartesVisibles';
 import { accesDe } from '@/lib/cartesAcces';
 import { useModulesAccueil } from '@/hooks/useGestionCartes';
-import { progresDeCarte, progresParChemin } from '@/lib/progresCartes';
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 // ⚡ 03/12 (audit de fluidité) : ce qui est réservé à l'enseignante ou ne s'ouvre qu'au toucher est chargé à la demande
 const AdminTodoCard = lazy(() => import('@/components/home/AdminTodoCard').then((m) => ({ default: m.AdminTodoCard })));
@@ -22,7 +21,6 @@ import HomeworkCard from '@/components/homework/HomeworkCard';
 import BlocDevoirsEleve from '@/components/homework/BlocDevoirsEleve';
 import CarteDevoirsEnfants from '@/components/parents/CarteDevoirsEnfants';
 import { useUserProgress } from '@/hooks/useUserProgress';
-import { ProgressionCompacte } from '@/components/home/ProgressionCompacte';
 import { Encadre } from '@/components/home/Encadre';
 import { usePrayerTimesCity, getSavedMethod } from '@/hooks/usePrayerTimesCity';
 import { cn } from '@/lib/utils';
@@ -159,23 +157,7 @@ const Index = () => {
   const carteDhikrVisible = (isAdmin
     ? (modules || []).some((m) => m.builtin_path === '/module/dhikr' && accesDe(m, visibilityMap[m.id]).mode !== 'personne')
     : visibleModules.some((m) => m.builtin_path === '/module/dhikr'));
-  // 📈 Progrès (2026-11-02) : un anneau par carte QUE L'ÉLÈVE VOIT (enseignante : cartes pas réglées « Personne »).
-  // 02/12 (Nadia) : la ligne est remontée juste AU-DESSUS du cahier de texte. 03/12 : la règle vit dans lib/progresCartes.ts
-  // (le menu du bas affiche le même chiffre dans le cercle de chaque case).
-  const blocProgres = progress && modules ? (() => {
-            const parChemin = progresParChemin(progress);
-            const source = isAdmin ? modules : visibleModules;
-            const elements = source
-              .map((m) => ({ m, p: progresDeCarte(m, parChemin, { fermeePourTous: isAdmin && accesDe(m, visibilityMap[m.id]).mode === 'personne' }) }))
-              .filter((x) => x.p)
-              .sort((a, b) => a.m.display_order - b.m.display_order)
-              .map(({ m, p }) => {
-                const fb = MODULE_EMOJI_FALLBACK[slugCarte(m)];
-                // Même visuel que la case du menu du bas (image, ou emoji + fond pastel)
-                return { path: m.builtin_path!, ...p!, emoji: fb?.emoji ?? '📚', fond: fb?.bgColor ?? '#f3f4f6', image: m.image_url ?? undefined };
-              });
-            return <Encadre carte="progres"><ProgressionCompacte elements={elements} /></Encadre>;
-          })() : null;
+  // 📈 04/12 (Nadia) : la ligne des progrès de l'accueil est RETIRÉE (doublon des cercles du menu du bas, lib/progresCartes.ts).
 
   return (
     <>
@@ -264,6 +246,10 @@ const Index = () => {
           </SilentBoundary>
           )}
 
+          {/* ❄️ 04/12 (Nadia) : TOUTES les cartes de l'accueil, actuelles et futures, sont « habillées » selon la saison (hiver = neige
+              posée dessus). La règle CSS vise chaque enfant direct de « .accueil-cartes » (lib/neigeCartes.ts) : une nouvelle
+              carte ajoutée ici reçoit la neige toute seule. « sans-neige » pour une rangée qui n'est pas une carte. */}
+          <div className="accueil-cartes space-y-6">
           {/* 📿 Dhikr du moment (2026-11-27, idée 5) : seulement si la carte Dhikr est ouverte à cette personne
               (élève : mêmes règles que la grille ; enseignante : carte pas réglée « Personne »). Calcul sans hook (ordre des hooks inchangé).
               01/12 (Nadia : « je ne vois pas la carte Dhikr du jour ») : tout en haut, juste sous le titre, comme en automne
@@ -272,7 +258,6 @@ const Index = () => {
               carte « Dhikr du jour », avec la ligne des progrès au-dessus (demande du 02/12 : progrès juste au-dessus du cahier) */}
           {!isAdmin && !modePetits && (
             <>
-              {blocProgres}
               <div id="devoirs" className="scroll-mt-20"><BlocDevoirsEleve /></div>
             </>
           )}
@@ -304,7 +289,7 @@ const Index = () => {
               Safari / iPhone ne recalcule pas quand la maisonnette arrive après coup (vérifié dans WebKit) → rangée restée cachée.
               Maintenant elle est là dès qu'un des 2 jeux est allumé, et la maisonnette n'est plus jamais cachée par le CSS. */}
           {saison && (reglagesSaison.jeux.cacheCache || reglagesSaison.jeux.ecureuil !== false) && (
-            <div data-pas-ecureuil className="rangee-jeux flex items-end justify-between gap-2 ps-1">
+            <div data-pas-ecureuil className="rangee-jeux sans-neige flex items-end justify-between gap-2 ps-1">
               <div id="bulle-cache-cache" className="min-w-0 empty:hidden" />
               <div id="maison-ecureuil" className="ms-auto shrink-0" />
             </div>
@@ -366,7 +351,6 @@ const Index = () => {
           {!isAdmin && <SilentBoundary name="Convocation"><ConvocationEleve /></SilentBoundary>}
           {/* 📩 Absences signalées par les parents (aujourd'hui et à venir), juste au-dessus du Cahier de texte (2026-10-30) */}
           {isAdmin && <SilentBoundary name="Absences signalées"><AbsencesSignalees compacte /></SilentBoundary>}
-          {isAdmin && blocProgres}
           {isAdmin && <Encadre carte="cahier"><Suspense fallback={<div className="h-40 rounded-2xl bg-muted animate-pulse" />}><AdminTodoCard /></Suspense></Encadre>}
 
           {/* 🕌 01/12 (Nadia) : la carte « Prochaine prière » est retirée de l'accueil (les horaires restent dans la page Prière,
@@ -399,7 +383,7 @@ const Index = () => {
           {/* 🐿️ Pont pour l'écureuil qui se cache dans toute l'appli (saisons/Ecureuil.tsx lit sur l'accueil les
               « .carte-accueil[data-carte-chemin] » pour savoir dans quelles pages il peut se cacher) : les grandes cartes sont
               retirées le 03/12, cette liste invisible garde ces pages (= les cartes ouvertes à cette personne). Rien d'affiché. */}
-          <div hidden aria-hidden="true">
+          <div hidden aria-hidden="true" className="sans-neige">
             {visibleModules.map((m) => (
               <span key={m.id} className="carte-accueil" data-carte-nom={m.title}
                 data-carte-chemin={m.is_builtin && m.builtin_path ? m.builtin_path : `/module/${m.id}`} />
@@ -407,6 +391,7 @@ const Index = () => {
           </div>
           </>
           )}
+          </div>
 
         </div>
       </AppLayout>

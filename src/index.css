@@ -483,24 +483,8 @@
 
 
 /* 📈 Anneaux « Progrès » de l'accueil (2026-11-02, choix de Nadia : 2 + 3 + 5, terminés = 4, tout le temps en douceur) */
-@keyframes prog-hop { 0%, 16%, 100% { transform: translateY(0) scale(1); } 5% { transform: translateY(-4px) scale(1.15); } 10% { transform: translateY(0) scale(.94); } }
-.prog-hop { display: inline-block; animation: prog-hop 6s ease-in-out infinite; }
-@keyframes prog-tour { to { transform: rotate(360deg); } }
-.prog-point { transform-origin: 16px 16px; animation: prog-tour 4.5s linear infinite; }
-@keyframes prog-neon { 0%, 100% { filter: drop-shadow(0 0 1.5px var(--prog-c)); } 50% { filter: drop-shadow(0 0 4px var(--prog-c)); } }
-.prog-neon { animation: prog-neon 3.2s ease-in-out infinite; }
 /* ⚡ 03/12 (audit de fluidité) : même lueur, sans filtre animé : lueur douce fixe sur l'anneau + calque de lueur forte
    dont seule la transparence s'anime (le navigateur ne recalcule plus le flou à chaque image) */
-.prog-neon-base { filter: drop-shadow(0 0 1.5px var(--prog-c)); }
-@keyframes prog-neon-lueur { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-.prog-neon-lueur { filter: drop-shadow(0 0 4px var(--prog-c)); opacity: 0; animation: prog-neon-lueur 3.2s ease-in-out infinite; will-change: opacity; }
-@keyframes prog-scint { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.15) rotate(90deg); } }
-.prog-fini::before, .prog-fini::after { content: "✦"; position: absolute; color: #f59e0b; font-size: 10px; line-height: 1; pointer-events: none; z-index: 1; animation: prog-scint 2.6s ease-in-out infinite; }
-.prog-fini::before { top: -5px; left: -5px; }
-.prog-fini::after { bottom: -4px; right: -4px; font-size: 8px; animation-delay: 1.3s; }
-@keyframes prog-etoile { 0%, 80% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
-.prog-etoile { display: inline-block; animation: prog-etoile 7s linear infinite; }
-@media (prefers-reduced-motion: reduce) { html:not(.anime-toujours) .prog-hop, html:not(.anime-toujours) .prog-point, html:not(.anime-toujours) .prog-neon, html:not(.anime-toujours) .prog-neon-lueur, html:not(.anime-toujours) .prog-etoile, html:not(.anime-toujours) .prog-fini::before, html:not(.anime-toujours) .prog-fini::after { animation: none; } html:not(.anime-toujours) .prog-fini::before, html:not(.anime-toujours) .prog-fini::after { display: none; } html:not(.anime-toujours) .prog-neon-base { filter: none; } }
 
 /* 🍂 Décorations de saison (2026-11-03, maquette validée par Nadia) — composants dans src/components/saisons */
 :root.saison-automne:not(.dark) {
@@ -513,7 +497,6 @@
   --input: 33 48% 80%;
 }
 :root.saison-automne:not(.dark) .carte-accueil { border-color: #dcbf96; box-shadow: 0 2px 0 #ead5b6; }
-:root.saison-automne:not(.dark) .prog-carte { background-image: linear-gradient(90deg, #fbe7c8, #f6dcbc, #f1d2b0); border-color: #e2c08f; }
 .saison-arbre-bouge { transform-box: view-box; transform-origin: 58px 200px; animation: saison-arbre 5s ease-in-out infinite; }
 @keyframes saison-arbre { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.8deg); } }
 .saison-frisson { transform-box: fill-box; transform-origin: 50% 50%; animation: saison-frisson 2.4s ease-in-out infinite; }
@@ -611,16 +594,15 @@
 }
 :root.saison-hiver:not(.dark) .carte-accueil { border-color: #cddff3; box-shadow: 0 2px 0 #cddff3; }
 :root.saison-hiver.saison-soir:not(.dark) .carte-accueil { border-color: #e3d3bb; box-shadow: 0 2px 0 #e3d3bb; }
-:root.saison-hiver:not(.dark) .prog-carte { position: relative; background-image: linear-gradient(90deg, #e3eefb, #f2f7fd, #e8eefa); border-color: #bcd3ee; }
-:root.saison-hiver.saison-soir:not(.dark) .prog-carte { background-image: linear-gradient(90deg, #f6e7cf, #f3ead9, #ece3d6); border-color: #e0c9a4; }
 /* Neige posée sur le haut des cartes, qui déborde et coule en gouttes (elle grossit jusqu'à une limite ; toucher la carte la fait tomber) */
-:root.saison-hiver.hiver-neige-cartes .carte-accueil::before, :root.saison-hiver.hiver-neige-cartes .prog-carte::before {
+/* 04/12 (Nadia) : sur TOUTES les cartes de l'accueil, actuelles et futures (chaque enfant direct de .accueil-cartes ; lib/neigeCartes.ts) */
+:root.saison-hiver.hiver-neige-cartes .accueil-cartes > :not(.sans-neige):not([hidden]):not(:empty) { position: relative; }
+:root.saison-hiver.hiver-neige-cartes .carte-accueil::before, :root.saison-hiver.hiver-neige-cartes .accueil-cartes > :not(.sans-neige):not([hidden]):not(:empty)::before {
   content: ""; position: absolute; left: -3px; right: -3px; height: var(--n, 14px); top: calc(var(--n, 14px) * -0.45); z-index: 1; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%2030'%20preserveAspectRatio='none'%3E%3Cpath%20d='M0%2015C8%205%2030%202%2052%203S150%201%20172%203S197%207%20200%2015V19C197%2026%20189%2025%20185%2020C179%2028%20168%2028%20163%2021C151%2025%20139%2024%20131%2020C123%2029%20111%2029%20106%2021C96%2024%2084%2023%2076%2020C69%2028%2057%2028%2052%2021C40%2025%2028%2024%2020%2020C14%2027%204%2026%200%2019Z'%20fill='%23bcd3ee'/%3E%3Cpath%20d='M0%2013C8%203%2030%200%2052%201S150%20-1%20172%201S197%205%20200%2013V17C197%2023%20189%2022%20185%2018C179%2025%20168%2025%20163%2019C151%2022%20139%2021%20131%2018C123%2026%20111%2026%20106%2019C96%2021%2084%2021%2076%2018C69%2025%2057%2025%2052%2019C40%2022%2028%2021%2020%2018C14%2024%204%2023%200%2017Z'%20fill='%23fbfdff'/%3E%3Cpath%20d='M14%206C40%203%2080%203%20120%203S180%204%20190%207'%20stroke='white'%20stroke-width='2'%20fill='none'%20stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat; transition: height .8s, top .8s; filter: drop-shadow(0 1px 0 rgba(110, 150, 200, .25));
 }
-:root.saison-hiver.hiver-neige-cartes .prog-carte::before { --n: 16px; }
 /* Givre sur toutes les cartes */
-:root.saison-hiver.hiver-givre .carte-accueil::after, :root.saison-hiver.hiver-givre .prog-carte::after, :root.saison-hiver.hiver-givre .carte-givre::after {
+:root.saison-hiver.hiver-givre .carte-accueil::after, :root.saison-hiver.hiver-givre .carte-givre::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
   background: radial-gradient(circle at 0 0, rgba(255,255,255,.75), rgba(214,232,250,.35) 7%, transparent 15%), radial-gradient(circle at 100% 100%, rgba(214,232,250,.45), transparent 12%);
 }
@@ -696,9 +678,7 @@
 :root.saison-printemps.saison-soir:not(.dark) { --background: 70 30% 91%; --border: 70 30% 80%; }
 :root.saison-ete.saison-soir:not(.dark) { --background: 30 70% 93%; --border: 30 60% 82%; }
 :root.saison-printemps:not(.dark) .carte-accueil { border-color: #cfe5b0; box-shadow: 0 2px 0 #cfe5b0; }
-:root.saison-printemps:not(.dark) .prog-carte { background-image: linear-gradient(90deg, #eaf6d9, #f6fbe9, #e3f2cf); border-color: #c5e09a; }
 :root.saison-ete:not(.dark) .carte-accueil { border-color: #f3dd8e; box-shadow: 0 2px 0 #bfe3f7; }
-:root.saison-ete:not(.dark) .prog-carte { background-image: linear-gradient(90deg, #e0f4ff, #fff6d6, #e3f5ff); border-color: #f3d877; }
 /* Petite décoration du logo : une marguerite (printemps), des lunettes de soleil (été) */
 .pe-rayons { transform-box: view-box; transform-origin: 60px 60px; animation: pe-tourne 60s linear infinite; }
 @keyframes pe-tourne { to { transform: rotate(360deg); } }
@@ -877,7 +857,6 @@ html.anniv-fete .titre-logo::after { content: "✨"; position: absolute; right: 
 :root.saison-ramadan:not(.dark) body { background-image: linear-gradient(180deg, #e9eefc 0, #f3f1f4 150px, transparent 320px); }
 :root.saison-ramadan.ramadan-soir:not(.dark) body { background-image: linear-gradient(180deg, #cdd6f5 0, #e4e3ef 170px, transparent 360px); }
 :root.saison-ramadan:not(.dark) .carte-accueil { border-color: #e2c08f; box-shadow: 0 2px 0 #c3cff4; }
-:root.saison-ramadan:not(.dark) .prog-carte { background-image: linear-gradient(90deg, #fbebc8, #fff6e0, #e8edfc); border-color: #e2c08f; }
 /* Lanternes : légèrement allumées le jour, au maximum dès le Maghrib (Nadia) */
 .ram-lueur { opacity: .18; transition: opacity 1.5s; }
 .ramadan-soir .ram-lueur { opacity: .7; animation: ram-respire 3s ease-in-out infinite; }

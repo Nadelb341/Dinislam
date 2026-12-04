@@ -115,7 +115,6 @@ export default function EncadrementCartes() {
                 {mini('devoirs', <span className="block text-center text-rose-700 dark:text-rose-200">📌 Devoirs à faire</span>)}
               </div>
             </Encadre>
-            {mini('progres', '📈 Progrès')}
           </div>
         </div>
         <label className="mx-auto flex w-full max-w-[300px] items-center justify-between gap-3 rounded-xl border-2 border-border bg-card px-3 py-1.5 lg:max-w-none">

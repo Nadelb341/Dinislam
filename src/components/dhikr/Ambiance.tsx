@@ -124,6 +124,8 @@ export function StylesDhikr() {
       .dhk-scintille { animation: dhk-scintille 3.2s ease-in-out infinite; }
       @keyframes dhk-etoile { 0% { transform: translateY(8px) scale(.4) rotate(0); opacity: 0 } 30% { opacity: 1 } 100% { transform: translateY(-46px) scale(1) rotate(40deg); opacity: 0 } }
       .dhk-etoile { animation: dhk-etoile 2.4s ease-out infinite; }
+      @keyframes dhk-clignote { 0%,100% { box-shadow: 0 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(255,228,150,0); opacity: 1 } 50% { box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 0 16px rgba(255,220,130,.95); opacity: .86 } }
+      .dhk-clignote { animation: dhk-clignote 1.8s ease-in-out infinite; }
       @keyframes dhk-halo { 0%,100% { opacity: .4 } 50% { opacity: .95 } }
       .dhk-halo { animation: dhk-halo 2s ease-in-out infinite; }
       @keyframes dhk-apparait { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
@@ -138,7 +140,7 @@ export function StylesDhikr() {
       .dhk-perle-active { animation: dhk-perle 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
       @keyframes dhk-message { from { opacity: 0; transform: translateY(14px) scale(.97) } to { opacity: 1; transform: none } }
       .dhk-message { animation: dhk-message .35s ease-out both; }
-      @media (prefers-reduced-motion: reduce) { .dhk-scintille, .dhk-etoile, .dhk-halo, .dhk-apparait, .dhk-perle-active, .dhk-message { animation: none !important; } }
+      @media (prefers-reduced-motion: reduce) { .dhk-scintille, .dhk-etoile, .dhk-halo, .dhk-apparait, .dhk-perle-active, .dhk-message, .dhk-clignote { animation: none !important; } }
     `}</style>
   );
 }

@@ -33,7 +33,7 @@ export function ApresLaPriere() {
   return (
     <div className="space-y-2 text-[#2b1630]">
       <StylesDhikr />
-      <h2 className="text-lg sm:text-xl font-black">{intro?.titre ?? 'Après la prière'}{intro?.consigne && <span className="font-semibold"> · {intro.consigne}</span>}</h2>
+      <h2 className="text-center text-lg sm:text-xl font-black">{intro?.titre ?? 'Après la prière'}{intro?.consigne && <span className="font-semibold"> · {intro.consigne}</span>}</h2>
       {apres ? (
         <Chapelet key={apres.id} etapes={apres.compteur!} merite={apres.merite} source={apres.source} degre={apres.degre} divergence={apres.degre_divergence} ambiance={ambiance}
           onFini={(n) => void noterDhikr(user?.id, { moment: 'apres_priere', nombre: n, journee: 'quotidien:apres_priere', dhikr: { cle: 'apres_priere', titre: 'Après la prière' } })} />

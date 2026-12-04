@@ -44,7 +44,7 @@ export const EPAISSEURS: { v: Epaisseur; label: string; f: number }[] = [
 ];
 
 // 03/12 : « 🗂️ Cartes des matières » retiré (les grandes cartes de l'accueil n'existent plus, tout est dans le menu du bas)
-export type CarteAccueil = 'carnet' | 'majournee' | 'hadith' | 'sourateJour' | 'cahier' | 'devoirs' | 'progres';
+export type CarteAccueil = 'carnet' | 'majournee' | 'hadith' | 'sourateJour' | 'cahier' | 'devoirs';
 
 /** Les grandes cartes de l'accueil, dans l'ordre de la page */
 export const CARTES_ACCUEIL: { v: CarteAccueil; label: string; prof?: boolean }[] = [
@@ -54,7 +54,6 @@ export const CARTES_ACCUEIL: { v: CarteAccueil; label: string; prof?: boolean }[
   { v: 'sourateJour', label: '📖 Sourate du jour' },
   { v: 'cahier', label: '📚 Cahier de texte' },
   { v: 'devoirs', label: '📌 Devoirs à faire' },
-  { v: 'progres', label: '📈 Progrès' },
 ];
 
 export interface ReglageCarte { cadre: Cadre; couleur: CouleurCadre; epaisseur: Epaisseur }
@@ -70,7 +69,7 @@ const SANS: ReglageCarte = { cadre: 'aucun', couleur: 'origine', epaisseur: 'nor
 export const ENCADREMENTS_DEFAUT: ReglagesEncadrements = {
   cartes: {
     carnet: SANS, majournee: SANS, hadith: SANS, sourateJour: SANS,
-    cahier: SANS, devoirs: { cadre: 'dore', couleur: 'origine', epaisseur: 'normal' }, progres: SANS,
+    cahier: SANS, devoirs: { cadre: 'dore', couleur: 'origine', epaisseur: 'normal' },
   },
   couleursSaison: false,
   haloJourDevoir: true,

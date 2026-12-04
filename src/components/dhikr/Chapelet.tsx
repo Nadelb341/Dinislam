@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pause, Play, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -6,9 +7,11 @@ import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { sonPerle, sonTour } from '@/lib/sonsChapelet';
 import { BoutonRecitationDhikr, cleVoixDhikr } from './BoutonRecitationDhikr';
 import { arreterVoix } from '@/lib/voixFabriquees';
+import { jouerSuite, urlVerset, urlVoix } from '@/lib/lectureSuite';
+import { cheminPart, perleEnCours, perlesParEtape, type PerleEtape } from '@/lib/perlesEtapes';
 import { BoutonMainDhikr } from './BoutonMainDhikr';
 import {
-  avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, estPerleRepere, etatCercle, intervalleAuto, lireReglages, REPERE_TOUTES_LES, reculer,
+  avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, estPerleRepere, etatCercle, intervalleAuto, lireReglages, placePerle, RALENTI_X05, REPERE_TOUTES_LES, reculer,
   type EtatCompteur, type ReglagesChapelet,
 } from '@/lib/dhikr';
 import { ApercuChapelet, DefsPerles, FIL, Perle } from './Perles';
@@ -25,7 +28,63 @@ import type { Couleurs } from './Ambiance';
  */
 export interface EtapeChapelet { titre: string; arabe: string; phonetique: string; sens: string; nombre: number;
   /** Clé du dhikr (dhikr_items.cle) : certains ont leur propre temps en automatique (`intervalleAuto`) */
-  cle?: string | null }
+  cle?: string | null;
+  /** 📖 04/12 : versets récités par Al-'Afâsî pour CETTE étape (ex. Al-Ikhlâs = 112001…112004) : « Avec la récitation » */
+  recitation?: string[];
+  /** Temps d'une perle en automatique à ×1 (ms), ex. la durée de la récitation ; sinon `intervalleAuto` */
+  dureeAuto?: number }
+
+/** Les sons d'une étape : sa récitation (Coran, Al-'Afâsî) sinon sa prononciation fabriquée (jamais de voix de synthèse pour le Coran) */
+export function sonsEtape(e: Pick<EtapeChapelet, 'recitation' | 'cle' | 'arabe'> | undefined): string[] {
+  if (!e) return [];
+  if (e.recitation?.length) return e.recitation.map(urlVerset);
+  const k = cleVoixDhikr(e.cle, e.arabe);
+  return k ? [urlVoix(k)] : [];
+}
+
+/**
+ * ▼ Le menu du ▶ (Nadia, 03/12 puis 04/12 : il s'ouvre JUSTE SOUS le bouton ▶, sans avoir à descendre dans la page) :
+ * « À mon rythme » / « Automatique », et dessous la case « Avec la prononciation » (ou « Avec la récitation » pour le Coran).
+ * Le même partout où il y a un ▶ (chapelets, petit chapelet des gestes, perle des gestes).
+ */
+export function MenuPlay({ mode, onChoisir, avecSon, onAvecSon, libelleSon, nuit }: {
+  mode: 'rythme' | 'auto'; onChoisir: (m: 'rythme' | 'auto') => void;
+  avecSon: boolean; onAvecSon?: (v: boolean) => void; libelleSon?: string | null; nuit?: boolean;
+}) {
+  return (
+    <div role="dialog" aria-label="Comment veux-tu compter ?" data-menu-play
+      className={cn('dhk-apparait w-[14.5rem] rounded-[1.2rem] border-2 border-amber-300 p-1.5 space-y-1 shadow-xl text-left', nuit ? 'bg-[#1d2a66] text-white' : 'bg-white text-slate-800')}>
+      <p className="text-center text-xs font-extrabold">Comment veux-tu compter ?</p>
+      {([['rythme', '👆 À mon rythme'], ['auto', '▶️ Automatique']] as const).map(([m, l]) => (
+        <button key={m} type="button" aria-pressed={mode === m} onClick={() => onChoisir(m)}
+          className={cn('block w-full rounded-full px-2 py-1.5 text-sm font-extrabold transition active:scale-95',
+            mode === m ? 'bg-amber-400 text-amber-950 shadow' : 'bg-amber-50 text-amber-950')}>
+          {l}
+        </button>
+      ))}
+      {libelleSon && onAvecSon && (
+        <label className="flex items-center justify-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold cursor-pointer">
+          <input type="checkbox" checked={avecSon} onChange={(e) => onAvecSon(e.target.checked)} className="h-4 w-4 accent-amber-500" />
+          {libelleSon}
+        </label>
+      )}
+    </div>
+  );
+}
+
+/** Ferme le menu du ▶ quand on touche ailleurs */
+export function useFermerMenuPlay(ouvert: boolean, fermer: () => void) {
+  useEffect(() => {
+    if (!ouvert) return;
+    const f = (ev: PointerEvent) => {
+      const t = ev.target as HTMLElement | null;
+      if (t?.closest?.('[data-menu-play], [data-bouton-play]')) return;
+      fermer();
+    };
+    document.addEventListener('pointerdown', f, true);
+    return () => document.removeEventListener('pointerdown', f, true);
+  }, [ouvert, fermer]);
+}
 
 // ─── Le chapelet en CERCLE (Nadia, 27/11, 2ᵉ demande, d'après sa capture) ───
 // 01/12 (Nadia) : 33 perles en cercle autour du compteur (avant : 11) ; la 11ᵉ, la 22ᵉ et la 33ᵉ sont DORÉES (repères) ;
@@ -35,7 +94,7 @@ const sansAnimation = () => { try { return window.matchMedia('(prefers-reduced-m
 const vibrer = (m: number | number[]) => { try { navigator.vibrate?.(m); } catch { /* pas de vibration (iPhone) */ } };
 
 /** Le cercle de perles dessiné, avec le compteur au centre ; toucher le cercle = une perle de plus */
-export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet = 1, son, onSon, enMarche, onPlay }: {
+export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet = 1, son, onSon, enMarche, onPlay, menu, perlesEtapes, compteTexte }: {
   compte: number; nombre: number; style: ReglagesChapelet['chapelet']; onToucher?: () => void;
   /** « Encore un tour » : 2, 3… (affiché discrètement) */
   tourComplet?: number;
@@ -43,15 +102,25 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
   son?: boolean; onSon?: () => void;
   /** ▶ 28/11 : bouton lecture sous « Tour » (lance / met en pause le mode automatique) */
   enMarche?: boolean; onPlay?: () => void;
+  /** ▼ 04/12 : le menu du ▶, affiché JUSTE SOUS le bouton (par-dessus le bas du chapelet) */
+  menu?: ReactNode;
+  /** 04/12 : une perle par dhikr, coupée en parts (3 sourates × 3, 2 versets…) à la place du cercle de 33 */
+  perlesEtapes?: PerleEtape[];
+  /** Texte du compteur au centre (sinon « compte /nombre ») */
+  compteTexte?: ReactNode;
 }) {
   const uid = useId().replace(/:/g, '');
+  if (perlesEtapes) return <CerclePerlesEtapes uid={uid} perles={perlesEtapes} style={style} onToucher={onToucher} son={son} onSon={onSon} enMarche={enMarche} onPlay={onPlay} menu={menu} compteTexte={compteTexte} />;
   const c = etatCercle(compte, nombre);
   const R = c.parTour === 1 ? 0 : 108;                 // rayon du cercle des perles
-  const r = c.parTour <= 4 ? 24 : c.parTour <= 11 ? 20 : c.parTour <= 20 ? 13 : 9; // rayon d'une perle (33 perles : 9)
+  // 04/12 (Nadia) : un dhikr à dire UNE fois = une GROSSE perle au milieu, avec le ▶ dessus
+  const r = c.parTour === 1 ? 62 : c.parTour <= 4 ? 24 : c.parTour <= 11 ? 20 : c.parTour <= 20 ? 13 : 9; // rayon d'une perle (33 perles : 9)
+  // 04/12 (Nadia) : la perle n° k est à la place k (place 0 = EN HAUT = la dernière du tour) : la 1ʳᵉ est juste après midi
+  const aCompterPlace = placePerle(c.position + 1, c.parTour);
   const anime = !sansAnimation();
   const perles = Array.from({ length: c.parTour }, (_, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / c.parTour;
-    return { i, x: 150 + R * Math.cos(a), y: (c.parTour === 1 ? 46 : 150) + R * Math.sin(a) };
+    return { i, x: 150 + R * Math.cos(a), y: 150 + R * Math.sin(a) };
   });
   return (
     <div className="dhk-cercle relative w-full max-w-[min(300px,30dvh)] lg:max-w-[min(300px,32dvh)] paysage:max-w-[min(250px,45dvh)] mx-auto aspect-square select-none">
@@ -69,13 +138,15 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
         {/* Le fil du chapelet */}
         {c.parTour > 1 && <circle cx="150" cy="150" r={R} stroke={FIL[style]} strokeWidth="2.2" fill="none" opacity=".9" />}
         {/* Le disque crème du compteur, au centre */}
-        <circle cx="150" cy="150" r={c.parTour > 1 ? R - r - 12 : 70} fill={`url(#${uid}-centre)`} stroke="#e8c98a" strokeWidth="1.5" />
+        {c.parTour > 1 && <circle cx="150" cy="150" r={R - r - 12} fill={`url(#${uid}-centre)`} stroke="#e8c98a" strokeWidth="1.5" />}
         {perles.map((p) => {
           // 03/12 (Nadia) : un dhikr à dire UNE seule fois = une perle BLANCHE qui devient dorée une fois dit
           const unique = c.parTour === 1;
-          const aCompter = !unique && !c.fini && p.i === c.position;
-          const passee = c.fini || p.i < c.position;
-          const inutile = p.i >= c.utiles;
+          const aCompter = !unique && !c.fini && p.i === aCompterPlace;
+          // perles déjà comptées dans ce tour : places 1 … position (la place 0 = la dernière du tour)
+          const passee = c.fini || (p.i >= 1 && p.i <= c.position);
+          // dernier tour incomplet (ex. 100 = 3 × 33 + 1) : seules les places 1 … utiles servent
+          const inutile = c.utiles < c.parTour && (p.i === 0 || p.i > c.utiles);
           return (
             <g key={p.i} transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`} opacity={inutile ? 0.28 : 1}>
               {aCompter && <circle r={r + 12} fill={`url(#${uid}-halo)`} className={anime ? 'dhk-halo' : undefined} />}
@@ -100,17 +171,117 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
             {son ? <Volume2 className="h-[55%] w-[55%]" /> : <VolumeX className="h-[55%] w-[55%]" />}
           </button>
         )}
-        <p className="font-black tabular-nums leading-none text-[#2b1630]">
-          <span className={nombre >= 100 ? 'dhk-num-long' : 'dhk-num'}>{compte}</span><span className="dhk-sur text-[#8a5300]"> /{nombre}</span>
-        </p>
+        {c.parTour > 1 && (compteTexte ?? (
+          <p className="font-black tabular-nums leading-none text-[#2b1630]">
+            <span className={nombre >= 100 ? 'dhk-num-long' : 'dhk-num'}>{compte}</span><span className="dhk-sur text-[#8a5300]"> /{nombre}</span>
+          </p>
+        ))}
         {tourComplet > 1 && <p className="dhk-fois mt-1 font-bold text-[#5b3a52]">🔁 {tourComplet}ᵉ fois</p>}
-        {onPlay && (
-          <button type="button" onClick={onPlay} aria-label={enMarche ? 'Mettre en pause' : 'Lancer le chapelet automatique'}
-            className="pointer-events-auto mt-1 grid place-items-center rounded-full bg-gradient-to-b from-[#ffc164] to-[#e2861f] text-[#3d1f00] shadow-[0_2px_8px_rgba(205,120,20,.45)] ring-2 ring-white/80 active:scale-95"
-            style={{ width: 'max(26px, 10cqw)', height: 'max(26px, 10cqw)' }}>
-            {enMarche ? <Pause className="h-[50%] w-[50%]" /> : <Play className="h-[50%] w-[50%] translate-x-[6%]" />}
+        {onPlay && <BoutonPlay enMarche={enMarche} onPlay={onPlay} menu={menu} grand={c.parTour === 1} />}
+      </div>
+    </div>
+  );
+}
+
+/** Largeur visible de l'écran (sans ce qui dépasserait) */
+const largeurEcran = () => Math.min(window.innerWidth, document.documentElement.clientWidth || Infinity, window.visualViewport?.width ?? Infinity, window.screen?.width || Infinity);
+/** Décalage pour qu'un menu de `l` px centré sous `ancre` reste entièrement dans l'écran (8 px de marge) */
+function decalageDansEcran(ancre: HTMLElement | null, l: number) {
+  if (!ancre) return 0;
+  const r = ancre.getBoundingClientRect();
+  const centre = r.left + r.width / 2, large = largeurEcran(), bord = 8;
+  let d = 0;
+  if (centre + l / 2 + d > large - bord) d = large - bord - (centre + l / 2);
+  if (centre - l / 2 + d < bord) d = bord - (centre - l / 2);
+  return d;
+}
+/** Le menu sous le ▶, placé DÈS le 1ᵉʳ affichage pour rester dans l'écran (petit téléphone : le ▶ est près du bord droit) */
+function MenuDansEcran({ ancre, children }: { ancre: React.RefObject<HTMLElement | null>; children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [decalage, setDecalage] = useState(() => decalageDansEcran(ancre.current, 232));
+  useLayoutEffect(() => {
+    const l = ref.current?.getBoundingClientRect().width;
+    if (!l) return;
+    const d = decalageDansEcran(ancre.current, l);
+    if (Math.abs(d - decalage) > 0.5) setDecalage(d);
+  }, [ancre, decalage]);
+  return (
+    <span ref={ref} className="absolute left-1/2 top-full z-40 mt-1.5" style={{ transform: `translateX(calc(-50% + ${decalage}px))` }}>{children}</span>
+  );
+}
+
+/** ▶ au milieu du chapelet ; le menu s'ouvre JUSTE EN DESSOUS (04/12) */
+export function BoutonPlay({ enMarche, onPlay, menu, grand, taille }: { enMarche?: boolean; onPlay: () => void; menu?: ReactNode; grand?: boolean; taille?: string }) {
+  const t = taille ?? (grand ? 'max(34px, 14cqw)' : 'max(26px, 10cqw)');
+  const ancre = useRef<HTMLButtonElement | null>(null);
+  return (
+    <span className="pointer-events-auto relative mt-1 inline-block">
+      <button ref={ancre} type="button" onClick={onPlay} data-bouton-play aria-label={enMarche ? 'Mettre en pause' : 'Lancer le chapelet'} aria-expanded={!!menu}
+        className="grid place-items-center rounded-full bg-gradient-to-b from-[#ffc164] to-[#e2861f] text-[#3d1f00] shadow-[0_2px_8px_rgba(205,120,20,.45)] ring-2 ring-white/80 active:scale-95"
+        style={{ width: t, height: t }}>
+        {enMarche ? <Pause className="h-[50%] w-[50%]" /> : <Play className="h-[50%] w-[50%] translate-x-[6%]" />}
+      </button>
+      {menu && <MenuDansEcran ancre={ancre}>{menu}</MenuDansEcran>}
+    </span>
+  );
+}
+
+/** 📿 Une perle par dhikr, coupée en parts dorées une à une (04/12) */
+function CerclePerlesEtapes({ uid, perles, style, onToucher, son, onSon, enMarche, onPlay, menu, compteTexte }: {
+  uid: string; perles: PerleEtape[]; style: ReglagesChapelet['chapelet']; onToucher?: () => void;
+  son?: boolean; onSon?: () => void; enMarche?: boolean; onPlay?: () => void; menu?: ReactNode; compteTexte?: ReactNode;
+}) {
+  const n = perles.length;
+  const R = n === 1 ? 0 : 104;
+  const r = n <= 3 ? 30 : 24;
+  const enCours = perleEnCours(perles);
+  const anime = !sansAnimation();
+  return (
+    <div className="dhk-cercle relative w-full max-w-[min(300px,30dvh)] lg:max-w-[min(300px,32dvh)] paysage:max-w-[min(250px,45dvh)] mx-auto aspect-square select-none">
+      <svg viewBox="0 0 300 300" className={cn('absolute inset-0 w-full h-full touch-manipulation', onToucher && 'cursor-pointer')}
+        role={onToucher ? 'button' : 'img'} tabIndex={onToucher ? 0 : undefined}
+        aria-label={onToucher ? 'Toucher le chapelet pour compter' : 'Chapelet'}
+        onClick={onToucher} onKeyDown={(e) => { if (onToucher && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onToucher(); } }}>
+        <DefsPerles uid={uid} style={style} />
+        <DefsPerles uid={`${uid}or`} style="dore" />
+        <defs>
+          <radialGradient id={`${uid}-halo`}><stop offset="0" stopColor="#fff4c4" stopOpacity=".95" /><stop offset=".55" stopColor="#f5c542" stopOpacity=".5" /><stop offset="1" stopColor="#f5c542" stopOpacity="0" /></radialGradient>
+          <radialGradient id={`${uid}-centre`} cx="50%" cy="45%" r="60%"><stop offset="0" stopColor="#fffdf8" stopOpacity=".96" /><stop offset="1" stopColor="#fbeedd" stopOpacity=".9" /></radialGradient>
+          <filter id={`${uid}-ombre`} x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2.2" stdDeviation="2.4" floodColor="#7a4b1e" floodOpacity=".28" /></filter>
+        </defs>
+        {n > 1 && <circle cx="150" cy="150" r={R} stroke={FIL[style]} strokeWidth="2.2" fill="none" opacity=".9" />}
+        {n > 1 && <circle cx="150" cy="150" r={R - r - 12} fill={`url(#${uid}-centre)`} stroke="#e8c98a" strokeWidth="1.5" />}
+        {perles.map((p, i) => {
+          const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+          const x = 150 + R * Math.cos(a), y = 150 + R * Math.sin(a);
+          const pleine = p.faits >= p.segments;
+          const active = i === enCours;
+          return (
+            <g key={i} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
+              {active && <circle r={r + 12} fill={`url(#${uid}-halo)`} className={anime ? 'dhk-halo' : undefined} />}
+              <g filter={`url(#${uid}-ombre)`}>
+                {pleine ? <Perle uid={`${uid}or`} style="dore" r={r + 1} n={i} /> : <Perle uid={uid} style={style} r={r} n={i} />}
+                {!pleine && Array.from({ length: p.faits }, (_, k) => <path key={k} d={cheminPart(k, p.segments, r)} fill={`url(#${uid}or-p)`} />)}
+                {!pleine && p.segments > 1 && Array.from({ length: p.segments }, (_, k) => {
+                  const b = -Math.PI / 2 + (k * 2 * Math.PI) / p.segments;
+                  return <line key={k} x1="0" y1="0" x2={(r * Math.cos(b)).toFixed(2)} y2={(r * Math.sin(b)).toFixed(2)} stroke="#c99a3e" strokeWidth="1.4" opacity=".75" />;
+                })}
+              </g>
+              {active && <circle r={r + 5} fill="none" stroke="#d8a531" strokeWidth="2.4" />}
+            </g>
+          );
+        })}
+      </svg>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center" aria-live="polite">
+        {onSon && (
+          <button type="button" onClick={onSon} aria-pressed={!!son} aria-label={son ? 'Couper le son des perles' : 'Remettre le son des perles'}
+            className="pointer-events-auto mb-1 grid place-items-center rounded-full border border-[#e3c48a] bg-white/90 text-[#6b4200] shadow-sm active:scale-95"
+            style={{ width: 'max(24px, 8cqw)', height: 'max(24px, 8cqw)' }}>
+            {son ? <Volume2 className="h-[55%] w-[55%]" /> : <VolumeX className="h-[55%] w-[55%]" />}
           </button>
         )}
+        {compteTexte}
+        {onPlay && <BoutonPlay enMarche={enMarche} onPlay={onPlay} menu={menu} />}
       </div>
     </div>
   );
@@ -152,7 +323,7 @@ export function ChoixChapelet({ ouvert, onFermer, valeur, onChoisir }: { ouvert:
 }
 
 
-export function Chapelet({ etapes, merite, source, degre, divergence, onFini, ambiance, onTerminer, libelleTerminer = '✅ Terminer', choixDhikr }: {
+export function Chapelet({ etapes, merite, source, degre, divergence, onFini, ambiance, onTerminer, libelleTerminer = '✅ Terminer', choixDhikr, perles, cycle }: {
   etapes: EtapeChapelet[]; merite?: string | null; source?: string | null;
   /** 🕌 27/11 : degré d'authenticité de la source (vide = deviné d'après la source) */
   degre?: string | null; divergence?: string | null;
@@ -162,8 +333,12 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
   /** Bouton de fin (ex. « Geste suivant ») ; absent = seulement « Encore un tour » */
   onTerminer?: () => void;
   libelleTerminer?: string;
-  /** 28/11 (Nadia) : le bouton « Tous les dhikrs » (menu déroulant), en haut de la colonne de gauche */
+  /** 28/11 (Nadia) : un bouton en haut de la colonne de gauche (ex. « Écouter (Al-'Afâsî) ») */
   choixDhikr?: ReactNode;
+  /** 04/12 : une perle par dhikr, coupée en parts (au lieu du cercle de 33) */
+  perles?: boolean;
+  /** 04/12 : la suite des étapes se répète par tours de `cycle` (soir : les 3 sourates, 3 fois) ; cases = les `cycle` premières */
+  cycle?: number;
 }) {
   const [reglages, setReglages] = useState<ReglagesChapelet>(() => lireReglages());
   const changer = (r: Partial<ReglagesChapelet>) => setReglages((v) => { const n = { ...v, ...r }; ecrireLocal(CLE_REGLAGES, n); return n; });
@@ -172,17 +347,25 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
   const [enMarche, setEnMarche] = useState(false);
   const [passage, setPassage] = useState<string | null>(null);
   const [choix, setChoix] = useState(false);
+  // 🎯 04/12 (Nadia) : l'élève peut ne faire QU'UN dhikr de la série (toucher sa case) : le compte s'arrête à sa fin
+  const [seul, setSeul] = useState<number | null>(null);
+  const seulRef = useRef<number | null>(null);
+  seulRef.current = seul;
   const onFiniRef = useRef(onFini);
   onFiniRef.current = onFini;
   const etapesRef = useRef(etapes);
   etapesRef.current = etapes;
-  const totalTour = useMemo(() => etapes.reduce((s, e) => s + Math.max(1, e.nombre), 0), [etapes]);
+  const totalSerie = useMemo(() => etapes.reduce((s, e) => s + Math.max(1, e.nombre), 0), [etapes]);
+  const totalTour = seul !== null ? Math.max(1, etapes[seul]?.nombre ?? 1) : totalSerie;
 
   const sonRef = useRef(reglages.son);
   sonRef.current = reglages.son;
   const compter = useCallback(() => {
-    const r = avancer(etatRef.current, etapesRef.current);
+    let r = avancer(etatRef.current, etapesRef.current);
     if (r.evt === 'rien') return;
+    // Un seul dhikr choisi : sa fin = la fin (on ne passe pas au suivant)
+    const sl = seulRef.current;
+    if (sl !== null && r.evt === 'etape') r = { etat: { ...r.etat, etape: sl, compte: Math.max(1, etapesRef.current[sl]?.nombre ?? 1), fini: true }, evt: 'fini' };
     etatRef.current = r.etat; setEtat(r.etat);
     // 🔔 28/11 : son doux à chaque perle ; son différent à chaque tour de 11 (et à la fin d'une étape / du dhikr)
     if (sonRef.current) {
@@ -198,7 +381,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
     if (r.evt === 'fini') {
       vibrer([90, 60, 180]);
       setEnMarche(false);
-      onFiniRef.current?.(etapesRef.current.reduce((s, e) => s + Math.max(1, e.nombre), 0));
+      onFiniRef.current?.(sl !== null ? Math.max(1, etapesRef.current[sl]?.nombre ?? 1) : etapesRef.current.reduce((s, e) => s + Math.max(1, e.nombre), 0));
     } else if (r.evt === 'etape') {
       vibrer([30, 40, 30]);
       const fait = etapesRef.current[r.etat.etape - 1], suite = etapesRef.current[r.etat.etape];
@@ -208,88 +391,144 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
   const annulerPerle = () => {
     const e = reculer(etatRef.current, etapesRef.current);
     if (e === etatRef.current) return;
+    if (seulRef.current !== null && e.etape < seulRef.current) return;
     etatRef.current = e; setEtat(e);
   };
+  const depart = (etape: number, tour: number): EtatCompteur => ({ etape, compte: 0, tour, fini: false });
   const encoreUnTour = () => {
-    const e = { etape: 0, compte: 0, tour: etatRef.current.tour + 1, fini: false };
+    const e = depart(seul ?? 0, etatRef.current.tour + 1);
     etatRef.current = e; setEtat(e);
     if (reglages.mode === 'auto') setEnMarche(true);
   };
-  const recommencer = () => { const e = compteurDepart(); etatRef.current = e; setEtat(e); setEnMarche(false); };
+  const recommencer = () => { const e = depart(seul ?? 0, 1); etatRef.current = e; setEtat(e); setEnMarche(false); };
 
   // Le message « ✓ … — maintenant : … » s'efface tout seul
   useEffect(() => { if (!passage) return; const t = setTimeout(() => setPassage(null), 2200); return () => clearTimeout(t); }, [passage]);
 
-  // ▶️ Mode automatique : une perle toutes les 1,6 s (×1) ou 3,2 s (×0,5) — 15 s / 30 s pour le tahlil ×100 ;
-  // s'arrête si l'appli passe en arrière-plan
-  const cleEtape = etapes[Math.min(etat.etape, etapes.length - 1)]?.cle ?? null;
-  // 🔊 03/12 (Nadia) : « faire partir le dhikr avec la prononciation » : en automatique, la voix dit le dhikr et le compte avance
-  // À LA FIN de chaque prononciation (toujours synchronisé : de 1,4 s pour Al-hamdou lillâh à 22 s pour un long texte) ;
-  // à mon rythme, chaque perle touchée fait entendre la prononciation. Seulement si ce dhikr a sa voix (jamais le Coran).
+  const etapeCourante = etapes[Math.min(etat.etape, etapes.length - 1)];
+  const cleEtape = etapeCourante?.cle ?? null;
+  const tempsPerle = etapeCourante?.dureeAuto
+    ? Math.round(etapeCourante.dureeAuto * (reglages.vitesse === 1 ? 1 : RALENTI_X05))
+    : intervalleAuto(reglages.vitesse, cleEtape);
+  // 🔊 03/12 puis 04/12 (Nadia) : « faire partir le dhikr avec la prononciation » (ou la RÉCITATION d'Al-'Afâsî pour le Coran) :
+  // en automatique, le compte avance À LA FIN de chaque son → toujours synchronisé ; à mon rythme, chaque perle le fait entendre.
   const [avecVoix, setAvecVoix] = useState(false);
   const [menuPlay, setMenuPlay] = useState(false);
-  const etapeCourante = etapes[Math.min(etat.etape, etapes.length - 1)];
-  const voixEtape = etapeCourante ? cleVoixDhikr(etapeCourante.cle, etapeCourante.arabe) : null;
-  const voixPossible = etapes.some((e) => cleVoixDhikr(e.cle, e.arabe));
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const couperVoix = useCallback(() => { try { audioRef.current?.pause(); } catch { /* rien */ } audioRef.current = null; }, []);
+  const fermerMenu = useCallback(() => setMenuPlay(false), []);
+  useFermerMenuPlay(menuPlay, fermerMenu);
+  const sonsCourants = useMemo(() => sonsEtape(etapeCourante), [etapeCourante]);
+  const cleSons = sonsCourants.join('|');
+  const recitationPossible = etapes.some((e) => e.recitation?.length);
+  const voixPossible = etapes.some((e) => sonsEtape(e).length > 0);
+  const stopRef = useRef<(() => void) | null>(null);
+  const couperVoix = useCallback(() => { stopRef.current?.(); stopRef.current = null; }, []);
   useEffect(() => () => couperVoix(), [couperVoix]);
-  const voixGuidee = avecVoix && !!voixEtape && reglages.mode === 'auto';
+  const voixGuidee = avecVoix && sonsCourants.length > 0 && reglages.mode === 'auto';
   useEffect(() => {
     if (reglages.mode !== 'auto' || !enMarche || etat.fini || voixGuidee) return;
-    const t = setInterval(() => { if (document.visibilityState === 'visible') compter(); }, intervalleAuto(reglages.vitesse, cleEtape));
+    const t = setInterval(() => { if (document.visibilityState === 'visible') compter(); }, tempsPerle);
     return () => clearInterval(t);
-  }, [reglages.mode, reglages.vitesse, enMarche, etat.fini, compter, cleEtape, voixGuidee]);
-  // La voix qui guide : une prononciation → une perle → la suivante (petit silence entre deux, plus long à ×0,5)
+  }, [reglages.mode, enMarche, etat.fini, compter, tempsPerle, voixGuidee]);
+  // Le son qui guide : un son → une perle → le suivant (petit silence entre deux, plus long à ×0,5)
   useEffect(() => {
-    if (!voixGuidee || !enMarche || etat.fini || !voixEtape) return;
+    if (!voixGuidee || !enMarche || etat.fini || !cleSons) return;
     let fini = false;
     let t: number | undefined;
     arreterVoix(); couperVoix();
-    const a = new Audio(`/sons/voix/dhikr/${voixEtape}.m4a`);
-    audioRef.current = a;
-    const suite = () => { if (fini) return; t = window.setTimeout(() => { if (!fini && document.visibilityState === 'visible') compter(); }, reglages.vitesse === 1 ? 250 : 900); };
-    a.addEventListener('ended', suite, { once: true });
-    // Hors ligne et jamais écoutée : pas de voix → on garde le rythme habituel pour cette perle
-    a.addEventListener('error', () => { if (!fini) t = window.setTimeout(compter, intervalleAuto(reglages.vitesse, cleEtape)); }, { once: true });
-    void a.play().catch(() => { if (!fini) t = window.setTimeout(compter, intervalleAuto(reglages.vitesse, cleEtape)); });
-    return () => { fini = true; if (t) window.clearTimeout(t); try { a.pause(); } catch { /* rien */ } };
-  }, [voixGuidee, enMarche, etat.fini, etat.compte, etat.etape, voixEtape, compter, couperVoix, reglages.vitesse, cleEtape]);
-  // À mon rythme + voix : chaque perle touchée fait entendre la prononciation
+    const stop = jouerSuite(cleSons.split('|'),
+      () => { if (!fini) t = window.setTimeout(() => { if (!fini && document.visibilityState === 'visible') compter(); }, reglages.vitesse === 1 ? 250 : 900); },
+      // Hors ligne et jamais écouté : pas de son → on garde le rythme habituel pour cette perle
+      () => { if (!fini) t = window.setTimeout(compter, tempsPerle); });
+    stopRef.current = stop;
+    return () => { fini = true; if (t) window.clearTimeout(t); stop(); };
+  }, [voixGuidee, enMarche, etat.fini, etat.compte, etat.etape, cleSons, compter, couperVoix, reglages.vitesse, tempsPerle]);
+  // À mon rythme + son : chaque perle touchée le fait entendre
   const compterAuDoigt = useCallback(() => {
-    if (avecVoix && voixEtape && reglages.mode === 'rythme') {
+    if (avecVoix && cleSons && reglages.mode === 'rythme') {
       arreterVoix(); couperVoix();
-      const a = new Audio(`/sons/voix/dhikr/${voixEtape}.m4a`); audioRef.current = a; void a.play().catch(() => {});
+      stopRef.current = jouerSuite(cleSons.split('|'), () => {}, () => {});
     }
     compter();
-  }, [avecVoix, voixEtape, reglages.mode, compter, couperVoix]);
+  }, [avecVoix, cleSons, reglages.mode, compter, couperVoix]);
 
-  const etape = etapes[Math.min(etat.etape, etapes.length - 1)] ?? { titre: '', arabe: '', phonetique: '', sens: '', nombre: 1 };
+  // 🎯 Toucher une case = ne faire que ce dhikr
+  const choisirSeul = (i: number) => {
+    couperVoix(); setEnMarche(false); setMenuPlay(false);
+    setSeul(i);
+    const e = depart(i, etatRef.current.tour); etatRef.current = e; setEtat(e);
+  };
+  const toutLaSerie = () => {
+    couperVoix(); setEnMarche(false); setSeul(null);
+    const e = depart(0, etatRef.current.tour); etatRef.current = e; setEtat(e);
+  };
+
+  const etape = etapeCourante ?? { titre: '', arabe: '', phonetique: '', sens: '', nombre: 1 };
   const nuit = ambiance.nom === 'nuit';
   const pastille = nuit ? 'bg-white/10 border-white/25' : 'bg-white/80 border-white';
   const nomChapelet = CHAPELETS.find((c) => c.cle === reglages.chapelet)?.titre ?? '';
 
+  // 📿 Perles coupées (04/12) et compteur du centre
+  const perlesEtapes = perles ? perlesParEtape(etapes.map((e) => e.nombre), etat.etape, etat.compte, etat.fini, cycle) : undefined;
+  const tousUneFois = etapes.every((e) => Math.max(1, e.nombre) === 1);
+  const compteTexte = perlesEtapes ? (
+    <p className="font-black tabular-nums leading-none text-[#2b1630]">
+      {cycle ? (
+        <><span className="dhk-num">{perlesEtapes.filter((p) => p.faits >= p.segments).length}</span><span className="dhk-sur text-[#8a5300]"> /{perlesEtapes.length}</span><span className="block text-[11px] font-bold text-[#8a5300]">tours</span></>
+      ) : tousUneFois ? (
+        <><span className="dhk-num">{etat.fini ? etapes.length : etat.etape}</span><span className="dhk-sur text-[#8a5300]"> /{etapes.length}</span></>
+      ) : (
+        <><span className="dhk-num">{etat.compte}</span><span className="dhk-sur text-[#8a5300]"> /{Math.max(1, etape.nombre)}</span></>
+      )}
+    </p>
+  ) : undefined;
+
+  // Les cases (Dhikr du jour : 4 ; 3 sourates ; 2 versets…) : en cours = BLANCHE qui clignote doucement, faite = VERTE
+  const tuiles = cycle ? etapes.slice(0, cycle) : etapes;
+  const etatTuile = (i: number): 'faite' | 'encours' | 'attente' => {
+    if (cycle) { const j = etat.etape % cycle; return etat.fini || i < j ? 'faite' : i === j ? 'encours' : 'attente'; }
+    if (seul !== null) return i !== seul ? 'attente' : etat.fini ? 'faite' : 'encours';
+    if (etat.fini) return i <= etat.etape ? 'faite' : 'attente';
+    return i < etat.etape ? 'faite' : i === etat.etape ? 'encours' : 'attente';
+  };
+  const tourCycle = cycle ? Math.min(Math.floor(etat.etape / cycle) + 1, Math.ceil(etapes.length / cycle)) : 0;
+
   return (
     <div className="space-y-2" style={{ color: ambiance.texte }}>
-      {/* Barre des étapes (après la prière : 4 étapes ; soir : 3) */}
-      {etapes.length > 1 && (
-        <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${etapes.length}, minmax(0, 1fr))` }} aria-label="Les étapes">
-          {etapes.map((e, i) => {
-            const faite = i < etat.etape || (etat.fini && i === etat.etape);
-            const enCours = i === etat.etape && !etat.fini;
-            return (
-              <li key={i} className={cn('rounded-xl px-1 py-1.5 text-center border text-[11px] sm:text-xs font-bold leading-tight [overflow-wrap:anywhere]',
-                faite ? 'bg-amber-400 border-amber-500 text-amber-950' : enCours ? (nuit ? 'bg-white/20 border-amber-300 text-white' : 'bg-white border-amber-400 text-slate-900') : (nuit ? 'bg-white/5 border-white/15 text-white/70' : 'bg-white/50 border-white text-slate-600'))}>
-                <span className="block text-[10px] opacity-80">{faite ? '✓' : `${i + 1}`} · {e.nombre}</span>{e.titre}
-              </li>
-            );
-          })}
-        </ol>
+      {tuiles.length > 1 && (
+        <div className="space-y-1">
+          <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${tuiles.length}, minmax(0, 1fr))` }} aria-label="Les dhikr de la série">
+            {tuiles.map((e, i) => {
+              const et = etatTuile(i);
+              return (
+                <li key={i} className="min-w-0">
+                  <button type="button" disabled={!!cycle} onClick={() => choisirSeul(i)} aria-pressed={seul === i}
+                    aria-label={cycle ? e.titre : `Ne faire que : ${e.titre}`}
+                    className={cn('w-full h-full rounded-xl px-1 py-1.5 text-center border-2 text-[11px] sm:text-xs font-bold leading-tight [overflow-wrap:anywhere] transition',
+                      et === 'faite' ? 'bg-emerald-500 border-emerald-600 text-white'
+                        : et === 'encours' ? 'dhk-clignote bg-white border-amber-400 text-slate-900'
+                        : nuit ? 'bg-white/5 border-white/15 text-white/70' : 'bg-white/45 border-white text-slate-600',
+                      !cycle && 'active:scale-95')}>
+                    <span className="block text-[10px] opacity-80">{et === 'faite' ? '✓' : `${i + 1}`} · {cycle ? '1' : e.nombre}</span>{e.titre}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {cycle ? (
+            <p className="text-center text-xs font-bold">🔁 Tour {tourCycle} sur {Math.ceil(etapes.length / cycle)}</p>
+          ) : seul !== null ? (
+            <div className="flex justify-center">
+              <button type="button" onClick={toutLaSerie} className={cn('rounded-full border px-3 py-1 text-xs font-bold', pastille, nuit ? 'text-white' : 'text-slate-800')}>📿 Toute la série</button>
+            </div>
+          ) : etat.etape === 0 && etat.compte === 0 && !etat.fini ? (
+            <p className="text-center text-[11px] font-semibold opacity-80">👆 Touche un dhikr pour ne faire que lui</p>
+          ) : null}
+        </div>
       )}
 
       {/* 03/12 (Nadia : « simplifier ») : le texte à dire À GAUCHE du chapelet (on a l'œil sur les deux en même temps) ;
           sous le chapelet : 🎨 (palette seule), ×0,5 / ×1, Prononciation, la main ; plus de bouton « Commencer » (le ▶ est
-          dans le chapelet) ; « À mon rythme / Automatique » n'apparaît qu'après un appui sur ▶. */}
+          dans le chapelet) ; « À mon rythme / Automatique » n'apparaît qu'après un appui sur ▶ (menu JUSTE SOUS le ▶, 04/12). */}
       {choixDhikr && <div className="max-w-sm">{choixDhikr}</div>}
       {passage && <p className="dhk-apparait mx-auto w-fit rounded-full bg-amber-400 text-amber-950 px-3 py-1 text-xs sm:text-sm font-extrabold text-center [overflow-wrap:anywhere]">{passage}</p>}
       <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-4 items-start lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -311,12 +550,18 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
         {/* Le chapelet et, dessous, ses réglages */}
         <div className="relative min-w-0 flex flex-col items-center gap-2">
           <CercleChapelet compte={etat.compte} nombre={etape.nombre} style={reglages.chapelet} tourComplet={etat.tour}
+            perlesEtapes={perlesEtapes} compteTexte={compteTexte}
             onToucher={!etat.fini && reglages.mode === 'rythme' ? compterAuDoigt : undefined}
             son={reglages.son} onSon={() => changer({ son: !reglages.son })}
             enMarche={reglages.mode === 'auto' && enMarche}
+            menu={menuPlay && !etat.fini ? (
+              <MenuPlay mode={reglages.mode} nuit={nuit}
+                onChoisir={(m) => { changer({ mode: m }); setEnMarche(m === 'auto'); setMenuPlay(false); if (m === 'rythme') couperVoix(); }}
+                avecSon={avecVoix} onAvecSon={(v) => { setAvecVoix(v); if (!v) couperVoix(); }}
+                libelleSon={voixPossible ? (recitationPossible ? "🔊 Avec la récitation (Al-'Afâsî)" : '🔊 Avec la prononciation') : null} />
+            ) : null}
             onPlay={etat.fini ? undefined : () => {
-              // ▶ au milieu du chapelet : en marche → pause ; sinon (03/12, Nadia) un petit menu déroulant pour CHOISIR
-              // « À mon rythme » ou « Automatique », avec en dessous « 🔊 avec la prononciation »
+              // ▶ au milieu du chapelet : en marche → pause ; sinon (03/12, Nadia) le petit menu déroulant pour CHOISIR
               if (reglages.mode === 'auto' && enMarche) { setEnMarche(false); couperVoix(); }
               else setMenuPlay((o) => !o);
             }} />
@@ -331,26 +576,6 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
               </button>
             ))}
           </div>
-          {/* ▼ Le menu du ▶ (Nadia, 03/12) : choisir sa façon de compter, et la voix si on ne connaît pas encore les mots */}
-          {menuPlay && !etat.fini && (
-            <div role="dialog" aria-label="Comment veux-tu compter ?" className={cn('dhk-apparait w-full max-w-[15rem] rounded-[1.2rem] border-2 border-amber-300 p-1.5 space-y-1 shadow-lg', nuit ? 'bg-[#1d2a66]/95 text-white' : 'bg-white/95 text-slate-800')}>
-              <p className="text-center text-xs font-extrabold">Comment veux-tu compter ?</p>
-              {([['rythme', '👆 À mon rythme'], ['auto', '▶️ Automatique']] as const).map(([m, l]) => (
-                <button key={m} type="button" aria-pressed={reglages.mode === m}
-                  onClick={() => { changer({ mode: m }); setEnMarche(m === 'auto'); setMenuPlay(false); if (m === 'rythme') couperVoix(); }}
-                  className={cn('block w-full rounded-full px-2 py-1.5 text-sm font-extrabold transition active:scale-95',
-                    reglages.mode === m ? 'bg-amber-400 text-amber-950 shadow' : 'bg-amber-50 text-amber-950')}>
-                  {l}
-                </button>
-              ))}
-              {voixPossible && (
-                <label className="flex items-center justify-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold cursor-pointer">
-                  <input type="checkbox" checked={avecVoix} onChange={(e) => { setAvecVoix(e.target.checked); if (!e.target.checked) couperVoix(); }} className="h-4 w-4 accent-amber-500" />
-                  🔊 Avec la prononciation
-                </label>
-              )}
-            </div>
-          )}
           {/* 🔊 Prononciation (28/11, ex-« Récitation ») et ✋ la main (seulement pour 33 fois ou plus, 02/12) */}
           <div className="flex w-full flex-wrap items-center justify-center gap-2">
             <BoutonRecitationDhikr cle={etape.cle} arabe={etape.arabe} />
@@ -367,6 +592,7 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
           <p className="relative text-sm" style={{ color: ambiance.doux }}>{totalTour} dhikr ce tour-ci</p>
           <div className="relative flex flex-wrap justify-center gap-2">
             <button type="button" onClick={encoreUnTour} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 font-bold shadow-sm active:scale-95">🔁 Encore un tour</button>
+            {seul !== null && <button type="button" onClick={toutLaSerie} className="rounded-full border-2 border-amber-400 bg-white text-slate-900 px-4 py-2 font-bold shadow-sm active:scale-95">📿 Toute la série</button>}
             {onTerminer && <button type="button" onClick={onTerminer} className="rounded-full bg-amber-500 hover:bg-amber-600 text-amber-950 px-4 py-2 font-extrabold shadow active:scale-95">{libelleTerminer}</button>}
           </div>
         </div>
@@ -376,9 +602,9 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
           👆 Touchez pour compter
         </button>
       )}
-      {(!etat.fini && (etat.compte > 0 || etat.etape > 0)) || etat.tour > 1 ? (
+      {(!etat.fini && (etat.compte > 0 || etat.etape > (seul ?? 0))) || etat.tour > 1 ? (
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-          {!etat.fini && (etat.compte > 0 || etat.etape > 0) && (
+          {!etat.fini && (etat.compte > 0 || etat.etape > (seul ?? 0)) && (
             <button type="button" onClick={annulerPerle} className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-bold', pastille, nuit ? 'text-white' : 'text-slate-800')}>
               <Undo2 className="h-3.5 w-3.5" /> Une perle en arrière
             </button>

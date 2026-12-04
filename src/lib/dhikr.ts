@@ -47,7 +47,13 @@ export const totalCompte = (e: EtatCompteur, etapes: EtapeCompte[]) =>
 export const PERLES_PAR_TOUR = 33;
 /** Les perles repères (dorées) : toutes les 11 perles, seulement sur le grand chapelet de 33 */
 export const REPERE_TOUTES_LES = 11;
-export const estPerleRepere = (i: number, parTour: number) => parTour === PERLES_PAR_TOUR && (i + 1) % REPERE_TOUTES_LES === 0;
+/**
+ * 04/12 (Nadia) : la perle EN HAUT (« midi » sur une montre) est la 33ᵉ, et la 1ʳᵉ est juste après elle (sens des aiguilles).
+ * La perle n° k est donc à la place k % parTour (place 0 = en haut). Repères dorés : places 0, 11, 22 = la 33ᵉ, la 11ᵉ, la 22ᵉ
+ * (avant, la 1ʳᵉ était en haut et Nadia voyait dorées « la 10ᵉ, la 21ᵉ et la 32ᵉ » en comptant depuis midi).
+ */
+export const placePerle = (numero: number, parTour: number) => ((numero % parTour) + parTour) % parTour;
+export const estPerleRepere = (place: number, parTour: number) => parTour === PERLES_PAR_TOUR && place % REPERE_TOUTES_LES === 0;
 
 /** Où en est le cercle : nombre de perles du cercle, tour en cours, perle à compter, perles utiles dans ce tour */
 export function etatCercle(compte: number, nombre: number) {
@@ -85,8 +91,7 @@ export const INTERVALLE_AUTO_DEFAUT = 1600;
 export const INTERVALLES_AUTO_PAR_DHIKR: Record<string, number> = {
   tahlil_100: 12000, tahlil_10: 12000,
   subhanallah_wabihamdihi: 3000, hawqala: 3000, hasbunallah: 3000,
-  // 01/12 (Nadia) : les 3 sourates (Al-Ikhlâs, Al-Falaq, An-Nâs) des séries du matin et du soir = 20 s entre 2 perles
-  matin_trois_qoul: 20000, soir_trois_qoul: 20000,
+  // 04/12 : les 3 sourates des séries ont chacune leur perle et le temps de leur récitation (lib/gestesSeries.ts › gesteEnEtapes)
 };
 export const RALENTI_X05 = 1.5;
 export const intervalleAuto = (vitesse: 0.5 | 1, cle?: string | null) => {

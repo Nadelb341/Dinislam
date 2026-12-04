@@ -2,7 +2,7 @@ import type { UserProgress } from '@/hooks/useUserProgress';
 
 /**
  * 📈 Progrès de chaque carte (03/12 (Nadia) : sorti d'Index.tsx pour servir à DEUX endroits) :
- * la ligne des progrès de l'accueil (`ProgressionCompacte`) ET le petit cercle des cases du menu du bas (`BottomNav`).
+ * le petit cercle des cases du menu du bas (`BottomNav`).
  * Une seule règle → les deux affichent toujours le même chiffre.
  */
 export interface ProgresCarte { label: string; court: string; valeur: number; total: number | null }

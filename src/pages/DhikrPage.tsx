@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Pencil } from 'lucide-react';
 import AppLayout from '@/components/layout/AppLayout';
@@ -70,6 +70,17 @@ export default function DhikrPage() {
   const tuile: TuileDhikr | undefined = TUILES_ACCUEIL_DHIKR.find((t) => t.cle === cleTuile);
   const vue: Vue = ongletUrl === 'reglages' && isAdmin ? 'reglages' : ongletUrl === 'gestion' && isAdmin ? 'gestion' : tuile ? 'tuile' : 'accueil';
   const ouvrir = (t: TuileDhikr) => { setEnCours(null); setParams({ onglet: 'tuile', t: t.cle }); window.scrollTo({ top: 0 }); };
+  // ⬅️ 04/12 (Nadia) : en revenant d'un dhikr (« Retour »), on retombe DIRECTEMENT sur les tuiles (pas sur l'image) ;
+  // en arrivant depuis l'accueil de l'appli, on voit d'abord l'image (la page s'ouvre en haut, comme toujours).
+  const tuilesRef = useRef<HTMLElement | null>(null);
+  const vueAvant = useRef(vue);
+  useEffect(() => {
+    const avant = vueAvant.current;
+    vueAvant.current = vue;
+    if (vue === 'accueil' && avant !== 'accueil') {
+      requestAnimationFrame(() => tuilesRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior }));
+    }
+  }, [vue]);
 
   const apres = gestes.find((g) => g.serie === 'apres_priere' && g.genre === 'geste' && g.visible && g.compteur?.length);
   const itemDe = (cle?: string) => itemsVus.find((i) => i.cle === cle);
@@ -123,7 +134,7 @@ export default function DhikrPage() {
       return enCours ? (
         <div className="space-y-2">
           <button type="button" onClick={() => setEnCours(null)} className={cn('rounded-full border px-3 py-1.5 text-sm font-bold', pastille)}>‹ {t.titre}</button>
-          <h3 className="text-lg font-black [overflow-wrap:anywhere]">{enCours.titre}</h3>
+          <h3 className="text-center text-lg font-black [overflow-wrap:anywhere]">{enCours.titre}</h3>
           <Chapelet key={enCours.cle ?? enCours.titre} etapes={enCours.etapes} merite={enCours.merite} source={enCours.source} degre={enCours.degre} divergence={enCours.divergence} ambiance={ambiance}
             onFini={(n) => void fini(enCours.cle, 'libre', n)} onTerminer={() => setEnCours(null)} />
         </div>
@@ -157,7 +168,8 @@ export default function DhikrPage() {
           {vue !== 'accueil' && (
             <div className="flex flex-wrap items-center gap-2">
               {/* 03/12 : le « Retour » fixe commun (en haut à gauche) ramène à l'accueil de la carte : pas de 2ᵉ bouton ici */}
-              <h2 className="flex-1 min-w-0 text-lg sm:text-xl font-black [overflow-wrap:anywhere]">
+              {/* 04/12 (Nadia) : titres CENTRÉS */}
+              <h2 className="flex-1 min-w-0 text-center text-lg sm:text-xl font-black [overflow-wrap:anywhere]">
                 {vue === 'tuile' && tuile ? `${tuile.emoji} ${tuile.titre}` : vue === 'reglages' ? '⚙️ Réglages' : '✏️ Tous les dhikr'}
               </h2>
             </div>
@@ -165,11 +177,12 @@ export default function DhikrPage() {
 
           {vue === 'accueil' && (
             <>
-              {/* 🕌 03/12 (Nadia) : l'image au-dessus des tuiles */}
+              {/* 🕌 03/12 (Nadia) : l'image au-dessus des tuiles ; 04/12 : RÉTRÉCIE (≈ 2/3 de la largeur, d'après le rectangle de Nadia),
+                  au même endroit, centrée */}
               <img src={IMAGE_INVOCATION} alt="Le Prophète ﷺ a dit : « L'invocation, c'est l'adoration. » At-Tirmidhî 2969, hasan sahih."
-                className="w-full max-w-2xl mx-auto rounded-3xl border-2 border-[#e3c48a] shadow-md" />
+                className="block w-[66%] max-w-md mx-auto rounded-2xl border-2 border-[#e3c48a] shadow-md" />
               {/* Les tuiles : 2 par ligne sur téléphone, 3 sur tablette / ordinateur */}
-              <nav aria-label="Les dhikr" className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-w-3xl mx-auto">
+              <nav ref={tuilesRef} aria-label="Les dhikr" className="scroll-mt-20 grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-w-3xl mx-auto">
                 {TUILES_ACCUEIL_DHIKR.map((t) => (
                   <button key={t.cle} type="button" onClick={() => ouvrir(t)}
                     className={cn('min-w-0 rounded-3xl border-2 border-white/80 bg-gradient-to-br p-2.5 text-slate-900 shadow-[0_3px_12px_rgba(120,80,30,.2)] flex flex-col items-center justify-center gap-1 min-h-[112px] text-center transition active:scale-95', t.couleur)}>

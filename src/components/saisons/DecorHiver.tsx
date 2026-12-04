@@ -1,4 +1,5 @@
 import { habitSvg, PAUSE_MS, toucherCompagnon, useHabitDuJour, useTailleCompagnon } from './compagnonEvenement';
+import { SELECTEUR_CARTES_NEIGE } from '@/lib/neigeCartes';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
@@ -118,7 +119,7 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
     let t = 0;
     const tour = () => {
       let reste = false, cartes = 0;
-      document.querySelectorAll<HTMLElement>('.carte-accueil').forEach((m) => {
+      document.querySelectorAll<HTMLElement>(SELECTEUR_CARTES_NEIGE).forEach((m) => {
         cartes++;
         const v = m.style.getPropertyValue('--n'); const n = v ? parseFloat(v) : NEIGE_DEPART;
         if (n < NEIGE_MAX) { m.style.setProperty('--n', `${Math.min(NEIGE_MAX, n + 0.5)}px`); reste = true; }
@@ -335,7 +336,7 @@ export function DecorHiver({ r, soir, matin, userId }: { r: ReglagesSaisons; soi
           return;
         }
       }
-      const carte = h.neigeCartes ? (ev.target as HTMLElement | null)?.closest?.<HTMLElement>('.carte-accueil') : null;
+      const carte = h.neigeCartes ? (ev.target as HTMLElement | null)?.closest?.<HTMLElement>(SELECTEUR_CARTES_NEIGE) : null;
       if (carte) {
         const v = carte.style.getPropertyValue('--n'); const nn = v ? parseFloat(v) : NEIGE_DEPART;
         const b = carte.getBoundingClientRect();
