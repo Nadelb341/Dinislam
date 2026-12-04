@@ -595,9 +595,33 @@
 :root.saison-hiver:not(.dark) .carte-accueil { border-color: #cddff3; box-shadow: 0 2px 0 #cddff3; }
 :root.saison-hiver.saison-soir:not(.dark) .carte-accueil { border-color: #e3d3bb; box-shadow: 0 2px 0 #e3d3bb; }
 /* Neige posée sur le haut des cartes, qui déborde et coule en gouttes (elle grossit jusqu'à une limite ; toucher la carte la fait tomber) */
+/* Enveloppe des cartes de l'accueil (AccueilCartes.tsx) : sans boîte tant qu'elle ne contient pas une vraie carte */
+.carte-habillee { display: contents; }
+.carte-habillee[data-habillee] { display: block; position: relative; }
+/* 🐿️ 04/12 (Nadia) : petites images de saison en haut à droite de TOUTES les cartes de l'accueil (à tour de rôle, 10 images ;
+   variables posées par Index.tsx, imagesCartesAccueil.ts). Posées surtout dans l'espace AU-DESSUS de la carte : elles ne cachent rien. */
+.accueil-cartes.avec-stickers > [data-habillee] { position: relative; }
+.accueil-cartes.avec-stickers > [data-habillee]::after { content: ""; position: absolute; top: -26px; right: 10px; width: 34px; height: 34px; background: center / contain no-repeat; pointer-events: none; z-index: 15; transform: rotate(8deg); filter: drop-shadow(0 1.5px 1px rgba(60, 30, 10, .22)); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+1)::after { background-image: var(--sticker-1); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+2)::after { background-image: var(--sticker-2); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+3)::after { background-image: var(--sticker-3); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+4)::after { background-image: var(--sticker-4); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+5)::after { background-image: var(--sticker-5); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+6)::after { background-image: var(--sticker-6); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+7)::after { background-image: var(--sticker-7); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+8)::after { background-image: var(--sticker-8); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+9)::after { background-image: var(--sticker-9); }
+.accueil-cartes.avec-stickers > [data-habillee]:nth-child(10n+10)::after { background-image: var(--sticker-10); }
+/* 04/12 (Nadia) : la carte « Présence en classe » reprend le fond de l'ancienne carte « Progrès » (retirée), selon la saison */
+:root.saison-automne:not(.dark) .fond-progres { background-image: linear-gradient(90deg, #fbe7c8, #f6dcbc, #f1d2b0); border-color: #e2c08f; }
+:root.saison-hiver:not(.dark) .fond-progres { background-image: linear-gradient(90deg, #e3eefb, #f2f7fd, #e8eefa); border-color: #bcd3ee; }
+:root.saison-hiver.saison-soir:not(.dark) .fond-progres { background-image: linear-gradient(90deg, #f6e7cf, #f3ead9, #ece3d6); border-color: #e0c9a4; }
+:root.saison-printemps:not(.dark) .fond-progres { background-image: linear-gradient(90deg, #eaf6d9, #f6fbe9, #e3f2cf); border-color: #c5e09a; }
+:root.saison-ete:not(.dark) .fond-progres { background-image: linear-gradient(90deg, #e0f4ff, #fff6d6, #e3f5ff); border-color: #f3d877; }
+:root.saison-ramadan:not(.dark) .fond-progres { background-image: linear-gradient(90deg, #fbebc8, #fff6e0, #e8edfc); border-color: #e2c08f; }
 /* 04/12 (Nadia) : sur TOUTES les cartes de l'accueil, actuelles et futures (chaque enfant direct de .accueil-cartes ; lib/neigeCartes.ts) */
-:root.saison-hiver.hiver-neige-cartes .accueil-cartes > :not(.sans-neige):not([hidden]):not(:empty) { position: relative; }
-:root.saison-hiver.hiver-neige-cartes .carte-accueil::before, :root.saison-hiver.hiver-neige-cartes .accueil-cartes > :not(.sans-neige):not([hidden]):not(:empty)::before {
+:root.saison-hiver.hiver-neige-cartes .accueil-cartes > [data-habillee] { position: relative; }
+:root.saison-hiver.hiver-neige-cartes .carte-accueil::before, :root.saison-hiver.hiver-neige-cartes .accueil-cartes > [data-habillee]::before {
   content: ""; position: absolute; left: -3px; right: -3px; height: var(--n, 14px); top: calc(var(--n, 14px) * -0.45); z-index: 1; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20200%2030'%20preserveAspectRatio='none'%3E%3Cpath%20d='M0%2015C8%205%2030%202%2052%203S150%201%20172%203S197%207%20200%2015V19C197%2026%20189%2025%20185%2020C179%2028%20168%2028%20163%2021C151%2025%20139%2024%20131%2020C123%2029%20111%2029%20106%2021C96%2024%2084%2023%2076%2020C69%2028%2057%2028%2052%2021C40%2025%2028%2024%2020%2020C14%2027%204%2026%200%2019Z'%20fill='%23bcd3ee'/%3E%3Cpath%20d='M0%2013C8%203%2030%200%2052%201S150%20-1%20172%201S197%205%20200%2013V17C197%2023%20189%2022%20185%2018C179%2025%20168%2025%20163%2019C151%2022%20139%2021%20131%2018C123%2026%20111%2026%20106%2019C96%2021%2084%2021%2076%2018C69%2025%2057%2025%2052%2019C40%2022%2028%2021%2020%2018C14%2024%204%2023%200%2017Z'%20fill='%23fbfdff'/%3E%3Cpath%20d='M14%206C40%203%2080%203%20120%203S180%204%20190%207'%20stroke='white'%20stroke-width='2'%20fill='none'%20stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat; transition: height .8s, top .8s; filter: drop-shadow(0 1px 0 rgba(110, 150, 200, .25));
 }

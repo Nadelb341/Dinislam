@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { noterDhikr, useDhikrGestes, useDhikrItems } from '@/hooks/useDhikr';
 import { COULEURS_DHIKR, StylesDhikr } from './Ambiance';
 import { Chapelet } from './Chapelet';
+import { TitreDhikr } from './TitreDhikr';
 import { TexteDhikr } from './Series';
 import { MessageApresPriere, messageApresAMontrer } from './MessageApresPriere';
 import { CHAMPS_GESTE, EditeurFiche } from './EditeurDhikr';
@@ -33,7 +34,9 @@ export function ApresLaPriere() {
   return (
     <div className="space-y-2 text-[#2b1630]">
       <StylesDhikr />
-      <h2 className="text-center text-lg sm:text-xl font-black">{intro?.titre ?? 'Après la prière'}{intro?.consigne && <span className="font-semibold"> · {intro.consigne}</span>}</h2>
+      {/* 04/12 (Nadia) : même titre que la carte Dhikr (cartouche crème + arabe doré au-dessus), consigne dessous */}
+      <TitreDhikr arabe="التَّسْبِيحُ بَعْدَ الصَّلَاةِ">{intro?.titre ?? 'Après la prière'}</TitreDhikr>
+      {intro?.consigne && <p className="text-center text-sm font-semibold">{intro.consigne}</p>}
       {apres ? (
         <Chapelet key={apres.id} etapes={apres.compteur!} merite={apres.merite} source={apres.source} degre={apres.degre} divergence={apres.degre_divergence} ambiance={ambiance}
           onFini={(n) => void noterDhikr(user?.id, { moment: 'apres_priere', nombre: n, journee: 'quotidien:apres_priere', dhikr: { cle: 'apres_priere', titre: 'Après la prière' } })} />

@@ -6,7 +6,7 @@ import { useVillePriere } from '@/hooks/useVillePriere';
 import { carteOuverte, slugCarte } from '@/hooks/useCartesVisibles';
 import { accesDe } from '@/lib/cartesAcces';
 import { useModulesAccueil } from '@/hooks/useGestionCartes';
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 // ⚡ 03/12 (audit de fluidité) : ce qui est réservé à l'enseignante ou ne s'ouvre qu'au toucher est chargé à la demande
 const AdminTodoCard = lazy(() => import('@/components/home/AdminTodoCard').then((m) => ({ default: m.AdminTodoCard })));
 const ConvocationsDialog = lazy(() => import('@/components/convocations/ConvocationsDialog').then((m) => ({ default: m.ConvocationsDialog })));
@@ -33,6 +33,8 @@ import { AnnonceBilan } from '@/components/home/AnnonceBilan';
 import { AbsencesSignalees } from '@/components/attendance/AbsencesSignalees';
 import { ConvocationEleve } from '@/components/convocations/ConvocationEleve';
 import { useSaisonActive } from '@/lib/saisons';
+import { stickersSaison } from '@/components/saisons/imagesCartesAccueil';
+import { AccueilCartes } from '@/components/home/AccueilCartes';
 import { MODULE_EMOJI_FALLBACK } from '@/lib/emojiCartes';
 const DecorAutomne = lazy(() => import('@/components/saisons/DecorAutomne').then((m) => ({ default: m.DecorAutomne })));
 const DecorClair = lazy(() => import('@/components/saisons/DecorClair').then((m) => ({ default: m.DecorClair })));
@@ -86,6 +88,9 @@ const Index = () => {
   const ramadan = saison === 'ramadan';
   const hiver = saison === 'hiver';
   const clair = saison === 'printemps' || saison === 'ete' ? saison : null;
+  // 🐿️ 04/12 : petites images de saison en haut à droite de TOUTES les cartes de l'accueil (réglage « Images en haut à droite des cartes »)
+  const imagesCartes = (automne && reglagesSaison.automne.images) || (hiver && reglagesSaison.hiver.images) || (clair && reglagesSaison[clair].images) || (ramadan && reglagesSaison.ramadan.images);
+  const stickers = useMemo(() => (imagesCartes && saison ? stickersSaison(saison as 'automne' | 'hiver' | 'printemps' | 'ete' | 'ramadan') : null), [imagesCartes, saison]);
   const [maintenant, setMaintenant] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setMaintenant(Date.now()), 60_000); return () => clearInterval(t); }, []);
   const soir = prayerTimes
@@ -249,7 +254,7 @@ const Index = () => {
           {/* ❄️ 04/12 (Nadia) : TOUTES les cartes de l'accueil, actuelles et futures, sont « habillées » selon la saison (hiver = neige
               posée dessus). La règle CSS vise chaque enfant direct de « .accueil-cartes » (lib/neigeCartes.ts) : une nouvelle
               carte ajoutée ici reçoit la neige toute seule. « sans-neige » pour une rangée qui n'est pas une carte. */}
-          <div className="accueil-cartes space-y-6">
+          <AccueilCartes className={stickers ? 'avec-stickers' : undefined} style={stickers ?? undefined}>
           {/* 📿 Dhikr du moment (2026-11-27, idée 5) : seulement si la carte Dhikr est ouverte à cette personne
               (élève : mêmes règles que la grille ; enseignante : carte pas réglée « Personne »). Calcul sans hook (ordre des hooks inchangé).
               01/12 (Nadia : « je ne vois pas la carte Dhikr du jour ») : tout en haut, juste sous le titre, comme en automne
@@ -391,7 +396,7 @@ const Index = () => {
           </div>
           </>
           )}
-          </div>
+          </AccueilCartes>
 
         </div>
       </AppLayout>

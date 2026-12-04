@@ -52,8 +52,9 @@ describe('Dhikr du matin et du soir', () => {
     expect(m.etapes[2].arabe).toContain('النَّاسِ');
     expect(m.cycle).toBeUndefined();
     const soir = gesteEnEtapes(DHIKR_GESTES_SECOURS.find((g) => g.cle === 'soir_trois_qoul')!)!;
-    expect(soir.cycle).toBe(3);
-    expect(soir.etapes.map((e) => e.titre)).toEqual(['Al-Ikhlâs', 'Al-Falaq', 'An-Nâs', 'Al-Ikhlâs', 'Al-Falaq', 'An-Nâs', 'Al-Ikhlâs', 'Al-Falaq', 'An-Nâs']);
+    // 04/12 (Nadia) : le soir comme le matin, 3 fois chaque sourate
+    expect(soir.cycle).toBeUndefined();
+    expect(soir.etapes.map((e) => [e.titre, e.nombre])).toEqual([['Al-Ikhlâs', 3], ['Al-Falaq', 3], ['An-Nâs', 3]]);
     const baqara = gesteEnEtapes(DHIKR_GESTES_SECOURS.find((g) => g.cle === 'soir_baqara')!)!;
     expect(baqara.etapes.map((e) => e.recitation)).toEqual([['002285'], ['002286']]);
     expect(baqara.etapes[0].arabe).toContain('﴿٢٨٥﴾');

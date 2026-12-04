@@ -8,6 +8,7 @@ import { noterDhikr, useAvancee } from '@/hooks/useDhikr';
 import { useConfetti } from '@/hooks/useConfetti';
 import type { DhikrGeste } from '@/data/dhikrContenu';
 import { BoutonPlay, Chapelet, MenuPlay, useFermerMenuPlay } from './Chapelet';
+import { TexteADire } from './TexteADire';
 import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { BoutonRecitation, RappelIstiadha, RECITATIONS } from './BoutonRecitation';
 import { BoutonRecitationDhikr, cleVoixDhikr } from './BoutonRecitationDhikr';
@@ -107,27 +108,9 @@ function PerleMinuterie({ p, className = 'h-24 w-24 sm:h-28 sm:w-28', onToucher 
   );
 }
 
-/**
- * 📜 Le texte à dire, bien en évidence (02/12, Nadia) : même encadré beige que sous le chapelet, partout dans les dhikr du
- * matin et du soir — l'arabe doré, la phonétique en gras, le sens, puis le mérite et sa source.
- */
-function BoiteTexte({ g, ambiance, compact }: { g: DhikrGeste; ambiance: Couleurs; compact?: boolean }) {
-  const lignes = (t: string | null | undefined) => (t ?? '').split('\n').filter(Boolean);
-  if (!g.arabe && !g.phonetique && !g.sens) return null;
-  return (
-    <div className={cn('rounded-2xl border border-[#e3cfa6] bg-[#f6ecd9] shadow-sm text-center space-y-1.5 text-[#2b1630]', compact ? 'px-2 py-2' : 'px-3 py-2.5')}>
-      {/* 04/12 : `compact` = à gauche du petit chapelet (colonne étroite sur téléphone) : texte un peu plus petit */}
-      {lignes(g.arabe).map((l, i) => <p key={`a${i}`} dir="rtl" lang="ar" className={cn('font-arabic font-bold [overflow-wrap:anywhere]', compact ? 'text-lg sm:text-2xl leading-[1.7]' : 'text-2xl sm:text-3xl leading-[1.8]')} style={{ color: '#8a5300' }}>{l}</p>)}
-      {lignes(g.phonetique).map((l, i) => <p key={`p${i}`} className={cn('italic font-black leading-snug [overflow-wrap:anywhere]', compact ? 'text-sm sm:text-base' : 'text-base sm:text-lg')}>{l}</p>)}
-      {g.sens && <p className={cn('font-bold [overflow-wrap:anywhere]', compact ? 'text-xs sm:text-sm' : 'text-sm')}>{g.sens}</p>}
-      {g.merite && (
-        <p className="border-t border-[#e3cfa6] pt-1.5 text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>
-          ✨ {g.merite}{g.source && <span className="whitespace-nowrap"> — {g.source}</span>}
-          {g.source && <PastilleSource source={g.source} degre={g.degre} divergence={g.degre_divergence} compact className="ml-1" />}
-        </p>
-      )}
-    </div>
-  );
+/** 📜 Le texte à dire d'un geste : même encadré que les chapelets (04/12 : arabe + phonétique, badge, « En savoir plus » → 3 onglets) */
+function BoiteTexte({ g, compact }: { g: DhikrGeste; ambiance?: Couleurs; compact?: boolean }) {
+  return <TexteADire arabe={g.arabe} phonetique={g.phonetique} sens={g.sens} merite={g.merite} source={g.source} degre={g.degre} divergence={g.degre_divergence} compact={compact} grand={!compact} />;
 }
 
 const sommeCompteur = (g: DhikrGeste) => (g.compteur?.length ? g.compteur.reduce((s, e) => s + e.nombre, 0) : 1);

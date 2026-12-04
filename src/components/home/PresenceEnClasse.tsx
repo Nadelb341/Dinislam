@@ -64,7 +64,8 @@ export default function PresenceEnClasse({ eleveId, onOuvrir, vide }: { eleveId?
   return (
     <Boite {...(simple ? {} : { type: 'button' as const, onClick: () => (onOuvrir ? onOuvrir() : navigate('/attendance')),
       'aria-label': onOuvrir ? 'Présence en classe : ouvrir' : 'Présence en classe : ouvrir la page Présence' })}
-      className="w-full rounded-2xl border border-border bg-card px-3 py-2 text-left shadow-sm transition active:scale-[0.99]">
+      className="fond-progres w-full rounded-2xl border border-amber-100 bg-gradient-to-r from-amber-50/80 via-sky-50/80 to-violet-50/80 px-3 py-2 text-left shadow-sm transition active:scale-[0.99] dark:border-border dark:from-amber-950/20 dark:via-sky-950/20 dark:to-violet-950/20">
+      {/* 04/12 (Nadia) : le fond de l'ancienne carte « Progrès » (retirée), avec ses couleurs de saison (classe fond-progres) */}
       <p className="text-sm font-extrabold text-foreground">📋 Présence en classe</p>
       <div ref={boite} className="mt-1 overflow-hidden">
         <div className="flex">

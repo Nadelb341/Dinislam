@@ -75,6 +75,47 @@ export function DegreAuthenticite({ degre, divergence, compact = false, interact
 }
 
 /**
+ * 🏷️ Le BADGE du hadith (Nadia, 04/12, carte Dhikr) : en un coup d'œil, le degré ET la source, ex. « ✅ Sahih · Boukhari 6306 ».
+ * Couleur du degré (vert sahih, bleu hasan, orange da'if, rouge mawdou', violet Coran). Toucher = la même explication que la pastille.
+ * Rien de connu (recueil sans degré) → la source seule, sans degré (on n'invente pas).
+ */
+const EMOJI_BADGE: Record<Degre, string> = { sahih: '✅', hasan: '🔵', daif: '🟠', mawdou: '🔴', coran: '📖' };
+const NOM_BADGE: Record<Degre, string> = { sahih: 'Sahih', hasan: 'Hasan', daif: "Da'if", mawdou: "Mawdou'", coran: 'Coran' };
+export function BadgeSource({ source, degre, divergence, className }: { source?: string | null; degre?: string | null; divergence?: string | null; className?: string }) {
+  const src = (source || '').trim();
+  if (!src) return null;
+  const a = degreAffiche(src, degre);
+  const d = a.degre;
+  const div = divergence || (a.divergenceSource ? 'Les spécialistes du hadith ne lui donnent pas tous le même degré (voir la source).' : null);
+  const pilule = (
+    <span className={cn('inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold leading-tight ring-1 shadow-sm [overflow-wrap:anywhere] text-left',
+      d ? DEGRES[d].classe : 'bg-white text-slate-800 ring-slate-300')}>
+      {d ? `${a.coranAussi && d !== 'coran' ? '📖 Coran · ' : ''}${EMOJI_BADGE[d]} ${NOM_BADGE[d]} · ${src}` : `📚 ${src}`}
+      {div && <span aria-hidden> · ⚖️</span>}
+    </span>
+  );
+  if (!d) return <span className={className}>{pilule}</span>;
+  const info = DEGRES[d];
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" onClick={(e) => e.stopPropagation()} aria-label={`${info.nom}, ${info.fr}, ${src}${div ? ', avis divergents' : ''}. Toucher pour l'explication.`}
+          className={cn('inline-flex max-w-full rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary', className)}>
+          {pilule}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 max-w-[calc(100vw-2rem)] p-3 text-sm space-y-1.5" onClick={(e) => e.stopPropagation()}>
+        <p className="font-extrabold">{info.emoji} {info.nom} <span className="font-arabic" dir="rtl">{info.ar}</span> · {info.fr}</p>
+        <p className="[overflow-wrap:anywhere]">{info.sens}</p>
+        <p className="[overflow-wrap:anywhere]">📚 <b>{src}</b></p>
+        {div && <p className="rounded-lg bg-muted p-2 [overflow-wrap:anywhere]">⚖️ <b>Avis divergents :</b> {div}</p>}
+        <Link to="/module/hadiths?onglet=niveaux" className="inline-block text-xs font-bold text-primary underline">📊 Les niveaux d'authenticité ›</Link>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
  * La pastille d'une CITATION : degré donné en base (`degre`), sinon deviné d'après la source écrite.
  * Verset + hadith dans la même source → 2 pastilles (CORAN + degré du hadith).
  * Rien de connu (ex. « Abou Dâwoud 5082 » sans degré) → rien (on n'invente pas) ; `aVerifier` le montre à l'enseignante.

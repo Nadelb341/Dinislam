@@ -34,8 +34,8 @@ export const VOIX_GESTE: Record<string, string> = {
  * puis verte), une perle par dhikr dans le chapelet, et la récitation d'Al-'Afâsî qui suit le compte si l'élève la demande.
  * - matin_trois_qoul : Al-Ikhlâs, Al-Falaq, An-Nâs, 3 FOIS CHACUNE avant de passer à la suivante (demande de Nadia ; le hadith
  *   d'Abou Dâwoud 5082 dit « 3 fois » sans préciser l'ordre) → 3 perles coupées en 3.
- * - soir_trois_qoul : Al-Boukhârî 5017 = le Prophète ﷺ récitait les 3 sourates, soufflait et passait ses mains, et refaisait
- *   cela 3 fois → la SUITE des 3 sourates répétée 3 fois (`cycle` 3) : une perle par tour, coupée en 3 (une part par sourate).
+ * - soir_trois_qoul : PAREIL que le matin (choix de Nadia du 04/12, après lui avoir signalé qu'Al-Boukhârî 5017 décrit la suite
+ *   des 3 sourates refaite 3 fois). Le mode `cycle` (une perle par tour) reste disponible dans le chapelet.
  * - soir_baqara : verset 285, puis verset 286 (1 fois chacun) → 2 perles.
  * Le texte vient du geste (modifiable au ✏️), découpé ; durées = celles des récitations d'Al-'Afâsî (mesurées le 04/12).
  */
@@ -61,8 +61,8 @@ export function gesteEnEtapes(g: { cle: string | null; arabe: string | null; pho
       titre: SOURATES_PROTECTION[i].titre, arabe: ar[i], phonetique: ph[i], sens: fr[i], nombre, cle: g.cle!,
       recitation: SOURATES_PROTECTION[i].versets, dureeAuto: SOURATES_PROTECTION[i].duree,
     });
-    if (g.cle === 'matin_trois_qoul') return { etapes: [0, 1, 2].map((i) => une(i, 3)) };
-    return { etapes: [0, 1, 2, 0, 1, 2, 0, 1, 2].map((i) => une(i, 1)), cycle: 3 };
+    // 04/12 (Nadia, après avoir lu Al-Boukhârî 5017) : le soir AUSSI, 3 fois chaque sourate avant la suivante, comme le matin
+    return { etapes: [0, 1, 2].map((i) => une(i, 3)) };
   }
   if (g.cle === 'soir_baqara') {
     const coupe = (t: string | null | undefined, avant: string): [string, string] => {

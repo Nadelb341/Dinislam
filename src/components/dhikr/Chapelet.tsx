@@ -3,13 +3,13 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Pause, Play, RotateCcw, Undo2, Volume2, VolumeX } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { sonPerle, sonTour } from '@/lib/sonsChapelet';
 import { BoutonRecitationDhikr, cleVoixDhikr } from './BoutonRecitationDhikr';
 import { arreterVoix } from '@/lib/voixFabriquees';
 import { jouerSuite, urlVerset, urlVoix } from '@/lib/lectureSuite';
 import { cheminPart, perleEnCours, perlesParEtape, type PerleEtape } from '@/lib/perlesEtapes';
 import { BoutonMainDhikr } from './BoutonMainDhikr';
+import { TexteADire } from './TexteADire';
 import {
   avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, estPerleRepere, etatCercle, intervalleAuto, lireReglages, placePerle, RALENTI_X05, REPERE_TOUTES_LES, reculer,
   type EtatCompteur, type ReglagesChapelet,
@@ -532,19 +532,10 @@ export function Chapelet({ etapes, merite, source, degre, divergence, onFini, am
       {choixDhikr && <div className="max-w-sm">{choixDhikr}</div>}
       {passage && <p className="dhk-apparait mx-auto w-fit rounded-full bg-amber-400 text-amber-950 px-3 py-1 text-xs sm:text-sm font-extrabold text-center [overflow-wrap:anywhere]">{passage}</p>}
       <div className="grid grid-cols-2 gap-x-2 gap-y-2 sm:gap-x-4 items-start lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        {/* Le texte à dire : encadré BEIGE CLAIR (28/11 soir) — l'arabe, la phonétique, le sens, puis le mérite et sa source */}
-        <div className="min-w-0 self-start rounded-2xl border border-[#e3cfa6] bg-[#f6ecd9] px-2.5 py-2 shadow-sm text-center leading-tight space-y-1">
-          <p dir="rtl" lang="ar" className={cn('font-arabic leading-[1.6] font-bold [overflow-wrap:anywhere]', etape.arabe.length > 90 ? 'text-lg sm:text-2xl' : 'text-xl sm:text-3xl')} style={{ color: ambiance.or }}>
-            {etape.arabe}
-          </p>
-          <p className="italic text-sm sm:text-lg font-black [overflow-wrap:anywhere]">{etape.phonetique}</p>
-          <p className="text-xs sm:text-sm font-bold [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>{etape.sens}</p>
-          {merite && (
-            <p className="border-t border-[#e3cfa6] pt-1.5 text-[11px] sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]" style={{ color: ambiance.texte }}>
-              ✨ {merite}{source && <span className="font-bold"> — {source}</span>}
-              {source && <PastilleSource source={source} degre={degre} divergence={divergence} compact className="ml-1" />}
-            </p>
-          )}
+        {/* Le texte à dire (04/12, choix 1 de Nadia) : arabe + phonétique, badge du hadith, « En savoir plus » → À dire / Sens / Mérite */}
+        <div className="min-w-0 self-start">
+          <TexteADire arabe={etape.arabe} phonetique={etape.phonetique} sens={etape.sens} merite={merite} source={source} degre={degre} divergence={divergence}
+            couleurOr={ambiance.or} compact />
         </div>
 
         {/* Le chapelet et, dessous, ses réglages */}

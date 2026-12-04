@@ -10,6 +10,7 @@ import { ZonesContenu } from '@/components/shared/ZonesContenu';
 import { FondDhikr, IMAGE_FOND_DHIKR, StylesDhikr, useAmbiance } from '@/components/dhikr/Ambiance';
 import { Chapelet, type EtapeChapelet } from '@/components/dhikr/Chapelet';
 import { SerieGestes } from '@/components/dhikr/Series';
+import { TitreDhikr } from '@/components/dhikr/TitreDhikr';
 import { Bibliotheque } from '@/components/dhikr/Bibliotheque';
 import { ReglagesDhikr } from '@/components/dhikr/ReglagesDhikr';
 import { DhikrPetits } from '@/components/dhikr/DhikrPetits';
@@ -134,7 +135,7 @@ export default function DhikrPage() {
       return enCours ? (
         <div className="space-y-2">
           <button type="button" onClick={() => setEnCours(null)} className={cn('rounded-full border px-3 py-1.5 text-sm font-bold', pastille)}>‹ {t.titre}</button>
-          <h3 className="text-center text-lg font-black [overflow-wrap:anywhere]">{enCours.titre}</h3>
+          <TitreDhikr niveau={3} arabe={enCours.etapes[0]?.arabe && enCours.etapes[0].arabe.length <= 40 ? enCours.etapes[0].arabe : null}>{enCours.titre}</TitreDhikr>
           <Chapelet key={enCours.cle ?? enCours.titre} etapes={enCours.etapes} merite={enCours.merite} source={enCours.source} degre={enCours.degre} divergence={enCours.divergence} ambiance={ambiance}
             onFini={(n) => void fini(enCours.cle, 'libre', n)} onTerminer={() => setEnCours(null)} />
         </div>
@@ -166,13 +167,11 @@ export default function DhikrPage() {
 
 
           {vue !== 'accueil' && (
-            <div className="flex flex-wrap items-center gap-2">
-              {/* 03/12 : le « Retour » fixe commun (en haut à gauche) ramène à l'accueil de la carte : pas de 2ᵉ bouton ici */}
-              {/* 04/12 (Nadia) : titres CENTRÉS */}
-              <h2 className="flex-1 min-w-0 text-center text-lg sm:text-xl font-black [overflow-wrap:anywhere]">
-                {vue === 'tuile' && tuile ? `${tuile.emoji} ${tuile.titre}` : vue === 'reglages' ? '⚙️ Réglages' : '✏️ Tous les dhikr'}
-              </h2>
-            </div>
+            /* 04/12 (Nadia) : titre centré, « cartouche crème » + le nom en arabe doré au-dessus (choix 1 + 8) ;
+               03/12 : le « Retour » fixe commun (en haut à gauche) ramène à l'accueil de la carte */
+            <TitreDhikr arabe={vue === 'tuile' ? tuile?.arabe : null}>
+              {vue === 'tuile' && tuile ? `${tuile.emoji} ${tuile.titre}` : vue === 'reglages' ? '⚙️ Réglages' : '✏️ Tous les dhikr'}
+            </TitreDhikr>
           )}
 
           {vue === 'accueil' && (

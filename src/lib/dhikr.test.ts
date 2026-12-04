@@ -182,7 +182,8 @@ describe('🕌 contenu de secours (règle n°1)', () => {
     expect(vis('matin').length).toBeGreaterThanOrEqual(3);
     expect(vis('reveil')).toHaveLength(3);
     const soir = DHIKR_GESTES_SECOURS.find((g) => g.cle === 'soir_tasbih')!;
-    expect(soir.compteur!.map((c) => c.nombre)).toEqual([33, 33, 34]);
+    // 04/12 (Nadia) : comme le Dhikr du jour, 33 · 33 · 33 + 1
+    expect(soir.compteur!.map((c) => c.nombre)).toEqual([33, 33, 33, 1]);
     const apres = DHIKR_GESTES_SECOURS.find((g) => g.cle === 'apres_tasbih')!;
     expect(apres.compteur!.reduce((s, c) => s + c.nombre, 0)).toBe(100);
   });
