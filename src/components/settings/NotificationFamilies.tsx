@@ -22,7 +22,7 @@ type PrefKey =
   | 'notif_par_bilan' | 'notif_par_abs' | 'notif_par_dev' | 'notif_par_rap' | 'notif_adm_abs' | 'notif_adm_par'
   | 'notif_act' | 'notif_sched' | 'notif_adm_msg' | 'notif_adm_hw' | 'notif_adm_valid' | 'notif_adm_reg' | 'notif_adm_task' | 'notif_prog_week' | 'notif_adm_recap' | 'notif_adm_crash'
   | 'fajr_reminder' | 'dhuhr_reminder' | 'asr_reminder' | 'maghrib_reminder' | 'isha_reminder' | 'ramadan_activities'
-  | 'notif_dhikr_matin' | 'notif_dhikr_soir' | 'notif_dhikr_nuit';
+  | 'notif_dhikr_matin' | 'notif_dhikr_soir' | 'notif_dhikr_nuit' | 'notif_dhikr_vendredi';
 
 interface Family {
   id: string;
@@ -100,6 +100,7 @@ const FAMILIES: Family[] = [
       { key: 'notif_dhikr_matin', label: 'Rappel du matin 📿', hint: 'La série du matin, si elle n\'est pas faite' },
       { key: 'notif_dhikr_soir', label: 'Rappel du soir 🌇', hint: 'Un petit dhikr avant la nuit' },
       { key: 'notif_dhikr_nuit', label: 'Avant de dormir 🌙', hint: 'La série du soir, si elle n\'est pas faite' },
+      { key: 'notif_dhikr_vendredi', label: 'Le vendredi matin 🕌', hint: 'Al-Kahf, le ghousl, la prière sur le Prophète ﷺ' },
     ],
   },
   {

@@ -64,7 +64,7 @@ describe('Dhikr du matin et du soir', () => {
     expect(gesteEnEtapes({ cle: 'matin_sayyid', arabe: '', phonetique: '', sens: '' })).toBeNull();
   });
   it('Al-\'Afâsî reste sur les gestes du Coran ; \'Abd al-Bâsit est retiré partout', () => {
-    expect(Object.keys(RECITATIONS).sort()).toEqual(['matin_trois_qoul', 'soir_ayat_kursi', 'soir_baqara', 'soir_trois_qoul']);
+    expect(Object.keys(RECITATIONS).sort()).toEqual(['joumoua_62', 'matin_trois_qoul', 'soir_ayat_kursi', 'soir_baqara', 'soir_trois_qoul']);
     for (const v of Object.values(RECITATIONS).flat()) expect(existsSync(`public/sons/voix/recitations/afasy/${v}.m4a`), v).toBe(true);
     expect(existsSync('public/sons/voix/recitations/abdelbasset')).toBe(false);
     expect(readFileSync('src/components/dhikr/BoutonRecitation.tsx', 'utf8')).not.toContain('abdelbasset');

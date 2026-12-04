@@ -28,8 +28,10 @@ import { EditeurQuestionsQuiz } from '@/components/shared/EditeurQuestionsQuiz';
  */
 interface QuizRow { id: string; cible: string; questions: QuestionVideo[]; statut: 'brouillon' | 'valide'; source: string | null }
 
-export function QuizVideo({ cible, sujet, video, isAdmin, petits = false }: {
+export function QuizVideo({ cible, sujet, video, isAdmin, petits = false, titre }: {
   cible: string; sujet: string; video?: string | null; isAdmin: boolean; petits?: boolean;
+  /** 04/12 : quiz qui n'est pas celui d'une vidéo (ex. « Le quiz du vendredi », écrit d'après les sources, `source` = 'sources') */
+  titre?: string;
 }) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -90,7 +92,7 @@ export function QuizVideo({ cible, sujet, video, isAdmin, petits = false }: {
         <button type="button" onClick={() => setJeu(true)}
           className="w-full rounded-2xl bg-gradient-to-r from-violet-500 to-fuchsia-500 px-4 py-3 text-white font-extrabold shadow-md flex items-center gap-3 active:scale-[0.98] transition-transform">
           <span className="text-3xl">🎯</span>
-          <span className="flex-1 text-start">{petits ? 'Le quiz qu\'on écoute' : 'Le quiz de la vidéo'} <span className="block text-xs font-semibold opacity-90">{quiz.questions.length} questions</span></span>
+          <span className="flex-1 text-start">{titre ?? (petits ? 'Le quiz qu\'on écoute' : 'Le quiz de la vidéo')} <span className="block text-xs font-semibold opacity-90">{quiz.questions.length} questions</span></span>
           <span className="text-2xl">▶</span>
         </button>
       )}
@@ -101,7 +103,7 @@ export function QuizVideo({ cible, sujet, video, isAdmin, petits = false }: {
               <Button size="sm" variant="outline" onClick={() => void preparer()}>🪄 Préparer le quiz (10 questions){prepa === 'erreur' ? ' : réessayer' : ''}</Button>
             ) : (
               <>
-                <p className="font-bold">{visibleEleves ? '✅ Quiz visible par les élèves' : '🪄 Quiz préparé automatiquement : caché aux élèves tant que tu ne valides pas'}
+                <p className="font-bold">{visibleEleves ? '✅ Quiz visible par les élèves' : quiz.source === 'sources' ? '📝 Quiz écrit d\'après les sources (Coran, Al-Boukhârî, Mouslim…) : caché aux élèves tant que tu ne valides pas' : '🪄 Quiz préparé automatiquement : caché aux élèves tant que tu ne valides pas'}
                   {quiz.source === 'sujet' && <span className="block text-xs font-normal text-muted-foreground">Préparé d'après le sujet (l'IA ne peut pas regarder une vidéo envoyée en fichier) : relis-le bien.</span>}</p>
                 <div className="flex flex-wrap gap-1.5">
                   <Button size="sm" variant="outline" onClick={() => setRelire((v) => !v)}>{relire ? 'Fermer' : '✏️ Relire et modifier'}</Button>

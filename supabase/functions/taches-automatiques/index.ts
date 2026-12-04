@@ -138,10 +138,13 @@ serve(async () => {
     // 📿 Rappels doux du Dhikr (Nadia, 27/11, idée 1). Chaque élève peut couper le sien (Paramètres › Notifications).
     {
       const { data: rg } = await supabase.from('reglages_appli').select('valeur').eq('cle', 'dhikr_rappels').maybeSingle();
-      const r = (rg?.valeur ?? {}) as { matin?: boolean; soir?: boolean; nuit?: boolean; heure_matin?: number; heure_soir?: number; heure_nuit?: number };
+      const r = (rg?.valeur ?? {}) as { matin?: boolean; soir?: boolean; nuit?: boolean; vendredi?: boolean; heure_matin?: number; heure_soir?: number; heure_nuit?: number; heure_vendredi?: number };
+      // 🕌 04/12 (Nadia, carte Joumou'a idée 2) : le vendredi matin seulement
+      const vendredi = new Date(`${p.day}T12:00:00Z`).getUTCDay() === 5;
       const rappels = [
         { cle: 'matin', on: r.matin, h: r.heure_matin ?? 8, serie: 'matin', titre: '📿 La série du matin t\'attend', corps: 'Quelques minutes pour bien commencer la journée, in shâ\' Allah 🤍', url: '/module/dhikr?onglet=series&serie=matin' },
         { cle: 'soir', on: r.soir, h: r.heure_soir ?? 18, serie: null, titre: '🌇 Un petit dhikr avant la nuit ?', corps: '33 Soubhâna-llâh, 33 Al-hamdou lillâh, 33 Allâhou akbar : ton chapelet t\'attend.', url: '/module/dhikr?onglet=apres' },
+        { cle: 'vendredi', on: r.vendredi && vendredi, h: r.heure_vendredi ?? 9, serie: null, titre: '🕌 C\'est vendredi !', corps: 'N\'oublie pas la sourate Al-Kahf, le ghousl et de prier beaucoup sur le Prophète ﷺ.', url: '/module/dhikr?onglet=tuile&t=vendredi' },
         { cle: 'nuit', on: r.nuit, h: r.heure_nuit ?? 21, serie: 'soir', titre: '🌙 Avant de dormir', corps: 'La série du soir : 5 gestes, et tu dors protégé, in shâ\' Allah.', url: '/module/dhikr?onglet=series&serie=soir' },
       ];
       for (const x of rappels) {

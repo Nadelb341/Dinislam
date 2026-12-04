@@ -22,6 +22,8 @@ export const RECITATIONS: Record<string, string[]> = {
   soir_baqara: ['002285', '002286'],
   soir_trois_qoul: TROIS_QOUL,
   matin_trois_qoul: TROIS_QOUL,
+  // 🕌 04/12 (Nadia, idée 9 de la carte Joumou'a) : sourate Al-Jumu'a 62:9-11
+  joumoua_62: versets(62, 11).slice(8),
 };
 const url = (v: string) => `/sons/voix/recitations/afasy/${v}.m4a`;
 const mmss = (t: number) => { const s = Math.max(0, Math.floor(t)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

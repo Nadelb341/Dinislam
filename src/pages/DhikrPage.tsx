@@ -16,7 +16,8 @@ import { ReglagesDhikr } from '@/components/dhikr/ReglagesDhikr';
 import { DhikrPetits } from '@/components/dhikr/DhikrPetits';
 import { CHAMPS_GESTE, CHAMPS_ITEM, EditeurFiche, type Champ } from '@/components/dhikr/EditeurDhikr';
 import { QUOTIDIENS, type MomentCarnet } from '@/lib/dhikr';
-import { TUILES_ACCUEIL_DHIKR, type TuileDhikr } from '@/lib/tuilesDhikr';
+import { TUILES_ACCUEIL_DHIKR, tuilesDuJour, type TuileDhikr } from '@/lib/tuilesDhikr';
+import { Joumoua } from '@/components/dhikr/Joumoua';
 import { useRetourInterne } from '@/lib/retourCarte';
 import type { TrashItemType } from '@/lib/trash';
 import { cn } from '@/lib/utils';
@@ -130,6 +131,7 @@ export default function DhikrPage() {
           onFini={(n) => void fini('apres_priere', 'libre', n)} />
       ) : <p className="font-bold">🛠️ En cours de mise à jour</p>;
     }
+    if (t.type === 'joumoua') return <Joumoua ambiance={ambiance} isAdmin={isAdmin} />;
     if (t.type === 'serie') return <SerieGestes key={t.serie} serie={t.serie!} gestes={gestes} userId={user?.id ?? null} isAdmin={isAdmin} ambiance={ambiance} onEditer={(g) => editerGeste(g)} />;
     if (t.type === 'moment') {
       return enCours ? (
@@ -182,9 +184,11 @@ export default function DhikrPage() {
                 className="block w-[66%] max-w-md mx-auto rounded-2xl border-2 border-[#e3c48a] shadow-md" />
               {/* Les tuiles : 2 par ligne sur téléphone, 3 sur tablette / ordinateur */}
               <nav ref={tuilesRef} aria-label="Les dhikr" className="scroll-mt-20 grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-w-3xl mx-auto">
-                {TUILES_ACCUEIL_DHIKR.map((t) => (
+                {tuilesDuJour(new Date()).map((t) => (
                   <button key={t.cle} type="button" onClick={() => ouvrir(t)}
-                    className={cn('min-w-0 rounded-3xl border-2 border-white/80 bg-gradient-to-br p-2.5 text-slate-900 shadow-[0_3px_12px_rgba(120,80,30,.2)] flex flex-col items-center justify-center gap-1 min-h-[112px] text-center transition active:scale-95', t.couleur)}>
+                    className={cn('min-w-0 rounded-3xl border-2 border-white/80 bg-gradient-to-br p-2.5 text-slate-900 shadow-[0_3px_12px_rgba(120,80,30,.2)] flex flex-col items-center justify-center gap-1 min-h-[112px] text-center transition active:scale-95', t.couleur,
+                      // 🕌 le vendredi, la tuile « Jour du Vendredi » brille (doré)
+                      t.type === 'joumoua' && new Date().getDay() === 5 && 'dhk-clignote border-[#e3b341]')}>
                     <span className="text-3xl leading-none" aria-hidden>{t.emoji}</span>
                     <span className="text-sm sm:text-base font-black leading-tight [overflow-wrap:anywhere] [hyphens:none]">{t.titre}</span>
                     {t.compte && <span className="rounded-full bg-white/85 px-2 py-0.5 text-[11px] font-extrabold text-[#6b4200]">{t.compte}</span>}

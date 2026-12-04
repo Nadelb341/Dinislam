@@ -537,6 +537,12 @@ const Settings = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {/* 04/12 (Nadia) : petit texte qui explique COMMENT et QUAND la corbeille se vide (même règle que trash-maintenance) */}
+            <p className="mb-3 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs sm:text-sm text-amber-900 [overflow-wrap:anywhere]">
+              {isAdmin
+                ? 'ℹ️ Ta corbeille ne se vide jamais toute seule. Les corbeilles des élèves se vident toutes seules : chaque élément y reste 2 mois (61 jours).'
+                : `ℹ️ Ce que tu supprimes reste ici ${STUDENT_TRASH_DAYS} jours (2 mois) : tu peux le remettre en place avec ↺. Ensuite, il est effacé pour toujours, tout seul, chaque élément à sa date (écrite en orange). 3 jours avant, un message te prévient.`}
+            </p>
             {trashItems.length === 0 ? (
               <p className="text-sm text-muted-foreground">La corbeille est vide.</p>
             ) : (

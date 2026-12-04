@@ -7,7 +7,7 @@ export interface TuileDhikr {
   cle: string; titre: string; emoji: string; couleur: string; compte?: string;
   /** 04/12 : le nom en arabe, écrit en or au-dessus du titre (TitreDhikr) */
   arabe?: string;
-  type: 'jour' | 'item' | 'serie' | 'moment';
+  type: 'jour' | 'item' | 'serie' | 'moment' | 'joumoua';
   item?: string; serie?: 'matin' | 'soir'; moment?: string;
 }
 
@@ -24,4 +24,13 @@ export const TUILES_ACCUEIL_DHIKR: TuileDhikr[] = [
   { cle: 'deux_paroles', arabe: 'كَلِمَتَانِ خَفِيفَتَانِ', titre: 'Les deux paroles légères', emoji: '⚖️', type: 'item', item: 'deux_paroles', compte: '33 fois', couleur: 'from-purple-100 to-fuchsia-200' },
   { cle: 'pardon', arabe: 'الِاسْتِغْفَارُ', titre: 'Pardon', emoji: '🙏', type: 'moment', moment: 'pardon', couleur: 'from-blue-100 to-blue-300' },
   { cle: 'force', arabe: 'الْقُوَّةُ', titre: 'Force', emoji: '💪', type: 'moment', moment: 'force', couleur: 'from-orange-100 to-red-200' },
+  // 🕌 04/12 (Nadia) : « Jour du Vendredi (Joumou'a) » ; le vendredi, elle brille et passe EN TÊTE (tuilesDuJour)
+  { cle: 'vendredi', arabe: 'يَوْمُ الْجُمُعَةِ', titre: 'Jour du Vendredi (Joumou\'a)', emoji: '🕌', type: 'joumoua', couleur: 'from-amber-50 to-yellow-300' },
 ];
+
+/** Les tuiles dans l'ordre du jour : le vendredi, « Jour du Vendredi » passe en tête (idée 6 de la carte Joumou'a) */
+export function tuilesDuJour(d: Date): TuileDhikr[] {
+  if (d.getDay() !== 5) return TUILES_ACCUEIL_DHIKR;
+  const v = TUILES_ACCUEIL_DHIKR.filter((t) => t.type === 'joumoua');
+  return [...v, ...TUILES_ACCUEIL_DHIKR.filter((t) => t.type !== 'joumoua')];
+}

@@ -375,7 +375,7 @@ serve(async (req) => {
       // 👪 Devoirs des enfants (2026-11-18) : à part des devoirs du parent lui-même
       par_dev: 'notif_par_dev', par_rap: 'notif_par_rap',
       // 📿 Rappels doux de la carte Dhikr (2026-11-27)
-      dhikr_matin: 'notif_dhikr_matin', dhikr_soir: 'notif_dhikr_soir', dhikr_nuit: 'notif_dhikr_nuit',
+      dhikr_matin: 'notif_dhikr_matin', dhikr_soir: 'notif_dhikr_soir', dhikr_nuit: 'notif_dhikr_nuit', dhikr_vendredi: 'notif_dhikr_vendredi',
     };
     const prefColumn = typeof category === 'string' ? CATEGORY_COLUMNS[category] : undefined;
     if (prefColumn && targetIds.length > 0) {

@@ -14,8 +14,8 @@ import { BadgeStatut } from './Series';
  * - ✏️ Tous les gestes des séries, y compris ceux CACHÉS (« à confirmer » et propositions de remplacement) : un seul interrupteur
  *   « Montrer aux élèves » dans le ✏️ pour les allumer.
  */
-export interface RappelsDhikr { matin: boolean; soir: boolean; nuit: boolean; heure_matin: number; heure_soir: number; heure_nuit: number }
-export const RAPPELS_DEFAUT: RappelsDhikr = { matin: false, soir: false, nuit: false, heure_matin: 8, heure_soir: 18, heure_nuit: 21 };
+export interface RappelsDhikr { matin: boolean; soir: boolean; nuit: boolean; vendredi: boolean; heure_matin: number; heure_soir: number; heure_nuit: number; heure_vendredi: number }
+export const RAPPELS_DEFAUT: RappelsDhikr = { matin: false, soir: false, nuit: false, vendredi: false, heure_matin: 8, heure_soir: 18, heure_nuit: 21, heure_vendredi: 9 };
 
 const SERIES: { s: SerieDhikr; t: string }[] = [
   { s: 'matin', t: '🌅 Série du matin' }, { s: 'soir', t: '🌙 Série du soir' }, { s: 'reveil', t: '☀️ Les 3 gestes du réveil' }, { s: 'apres_priere', t: '🕌 Après la prière' },
@@ -30,7 +30,7 @@ export function ReglagesDhikr({ gestes, ambiance, onEditer, onNouveau }: {
   const nuit = ambiance.nom === 'nuit';
   const carte = nuit ? 'bg-white/10 border-white/20' : 'bg-white/85 border-white';
   const heures = Array.from({ length: 24 }, (_, h) => h);
-  const ligne = (cle: 'matin' | 'soir' | 'nuit', titre: string, aide: string) => {
+  const ligne = (cle: 'matin' | 'soir' | 'nuit' | 'vendredi', titre: string, aide: string) => {
     const hk = `heure_${cle}` as const;
     return (
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border p-2 bg-white/70 text-slate-900">
@@ -50,6 +50,7 @@ export function ReglagesDhikr({ gestes, ambiance, onEditer, onNouveau }: {
         {ligne('matin', '☀️ Le matin', '« La série du matin t\'attend » (si elle n\'est pas faite)')}
         {ligne('soir', '🌇 Le soir', '« Un petit dhikr avant la nuit ? »')}
         {ligne('nuit', '🌙 Avant de dormir', '« La série du soir t\'attend » (si elle n\'est pas faite)')}
+        {ligne('vendredi', '🕌 Le vendredi matin', '« C\'est vendredi ! » : Al-Kahf, le ghousl, la prière sur le Prophète ﷺ')}
         <p className="text-xs" style={{ color: ambiance.doux }}>Chaque élève peut aussi les couper pour lui seul dans Paramètres › Notifications. 📡 Les notifications ont besoin d'Internet.</p>
       </div>
       {SERIES.map(({ s, t }) => {
