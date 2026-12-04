@@ -13,6 +13,8 @@ import { PastilleSource } from '@/components/shared/DegreAuthenticite';
 import { BoutonRecitation, RappelIstiadha, RECITATIONS } from './BoutonRecitation';
 import { BoutonRecitationDhikr, cleVoixDhikr } from './BoutonRecitationDhikr';
 import { arreterVoix } from '@/lib/voixFabriquees';
+import { debloquerSonsChapelet } from '@/lib/sonsChapelet';
+import { debloquerLecteur } from '@/lib/lectureSuite';
 import { urlVerset, urlVoix } from '@/lib/lectureSuite';
 import { dureeMinuterie, gesteEnEtapes } from '@/lib/gestesSeries';
 import { sonTour } from '@/lib/sonsChapelet';
@@ -250,6 +252,7 @@ export function SerieGestes({ serie, gestes, userId, isAdmin, ambiance, onEditer
   // ▶ au milieu de la perle : en marche → pause ; sinon le menu (À mon rythme / Automatique + la voix)
   const onPlayGeste = () => {
     if (!g) return;
+    debloquerSonsChapelet(); debloquerLecteur();
     if (enMarche) { arreterSonGeste(); setMinuterie((m) => ({ ...m, enMarche: false })); return; }
     if (modeGeste === 'auto' && p > 0 && p < 1) { setMinuterie((m) => ({ ...m, enMarche: true })); return; }
     setMenuGeste((o) => !o);
@@ -361,13 +364,20 @@ export function SerieGestes({ serie, gestes, userId, isAdmin, ambiance, onEditer
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:gap-4">
                 <div className="min-w-0 space-y-2">
                   {g.consigne && <p className="text-sm font-semibold [overflow-wrap:anywhere]">{g.consigne}</p>}
+                  {/* 🔊 04/12 (Nadia) : « Prononciation » AU-DESSUS du texte à dire */}
+                  <div className="flex justify-center"><BoutonRecitationDhikr cle={g.cle} arabe={g.arabe ?? ''} /></div>
                   <BoiteTexte g={g} ambiance={ambiance} compact />
                 </div>
                 <div className="flex flex-col items-center gap-1.5">
                   <CercleDore ids={ids} faits={avancee.faits} courant={courant} onChoisir={choisirGeste} nuit={nuit} grand centre={centreMinuteur} />
                   {vitesseEtSuivant(true)}
-                  <BoutonRecitationDhikr cle={g.cle} arabe={g.arabe ?? ''} />
-                  {fait && <button type="button" onClick={() => { defaire(g); arreterSonGeste(); setMinuterie({ id: '', p: 0, enMarche: false }); setModeGeste(null); }} className="rounded-full border-2 border-slate-200 bg-white/90 text-slate-700 px-3 py-1.5 text-xs font-bold">↩️ Pas encore fait</button>}
+                  {/* ↺ 04/12 (Nadia) : « Recommencer » sous ×0,5 / ×1 */}
+                  {(p > 0 || fait) && (
+                    <button type="button" onClick={() => { if (fait) defaire(g); arreterSonGeste(); setMinuterie({ id: '', p: 0, enMarche: false }); setModeGeste(null); }}
+                      className={cn('inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold', nuit ? 'border-white/30 bg-white/10 text-white' : 'border-white bg-white/80 text-slate-800')}>
+                      ↺ Recommencer
+                    </button>
+                  )}
                   {!fait && !enMarche && p === 0 && modeGeste !== 'rythme' && <p className="text-[11px] font-bold leading-snug max-w-[10rem] text-center" style={{ color: ambiance.doux }}>▶ Touche le bouton au milieu de la perle pour commencer.</p>}
                   {modeGeste === 'rythme' && !fait && <p className="text-[11px] font-bold leading-snug max-w-[10rem] text-center" style={{ color: ambiance.doux }}>👆 Touche la perle quand tu l'as dit.</p>}
                 </div>

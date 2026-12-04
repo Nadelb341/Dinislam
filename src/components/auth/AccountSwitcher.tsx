@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, Loader2, Lock } from 'lucide-react';
+import { Plus, Trash2, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -13,9 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { PasswordInput } from '@/components/ui/password-input';
-import { useParentLock } from '@/hooks/useParentLock';
 import { BoutonEntete } from '@/components/layout/IconeEntete';
-import ParentGateDialog from '@/components/settings/ParentGateDialog';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,9 +35,8 @@ const setSavedAccounts = ecrireComptesEnregistres;
 
 const AccountSwitcher = () => {
   const { user, signIn, signOut } = useAuth();
-  // Moins de 12 ans : changer de compte (= se déconnecter) demande le mot de passe parent
-  const { locked, unlock, unlockWithCode } = useParentLock();
-  const [gateOpen, setGateOpen] = useState(false);
+  // 04/12 (Nadia) : « changer de compte » n'a PLUS de restriction d'âge ni de code parent (le code parent sert seulement
+  // aux Paramètres, à « Signaler une absence » et à la signature du carnet)
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [accounts, setAccounts] = useState<SavedAccount[]>([]);
@@ -160,17 +157,13 @@ const AccountSwitcher = () => {
 
   return (
     <>
-    <ParentGateDialog open={gateOpen} onOpenChange={setGateOpen} onUnlock={unlock} onUnlockCode={unlockWithCode} onSuccess={() => setOpen(true)} />
-    <Dialog open={open} onOpenChange={(v) => { if (v && locked) { setGateOpen(true); return; } setOpen(v); if (!v) { setSwitchEmail(null); setPassword(''); setShowAdd(false); } }}>
+    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setSwitchEmail(null); setPassword(''); setShowAdd(false); } }}>
       <DialogTrigger asChild>
         <BoutonEntete
           nom="comptes"
-          className={locked ? 'opacity-60' : ''}
-          aria-label={locked ? 'Changer de compte (réservé aux parents)' : 'Changer de compte'}
+          aria-label="Changer de compte"
           title="Comptes"
-        >
-          {locked && <Lock className="absolute bottom-0.5 right-0.5 z-[2] h-3 w-3 text-white drop-shadow" />}
-        </BoutonEntete>
+        />
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
@@ -229,22 +222,26 @@ const AccountSwitcher = () => {
 
         {/* Password input for selected account */}
         {switchEmail && (
-          <div className="space-y-3 mt-3 p-3 rounded-lg bg-muted/50">
+          // 🔑 04/12 (Nadia) : « le téléphone doit proposer le mot de passe tout seul s'il l'a enregistré » : un vrai formulaire de
+          // connexion (identifiant caché + mot de passe « current-password ») pour que le trousseau / gestionnaire le reconnaisse
+          <form className="space-y-3 mt-3 p-3 rounded-lg bg-muted/50" onSubmit={(e) => { e.preventDefault(); void handleSwitch(); }}>
             <p className="text-sm text-muted-foreground">
               Mot de passe pour <strong>{switchEmail}</strong>
             </p>
+            <input type="email" name="email" autoComplete="username" value={switchEmail} readOnly hidden />
             <PasswordInput
+              name="password"
+              autoComplete="current-password"
               placeholder="Mot de passe"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSwitch()}
               autoFocus
             />
-            <Button onClick={handleSwitch} disabled={loading || !password} className="w-full">
+            <Button type="submit" disabled={loading || !password} className="w-full">
               {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Se connecter
             </Button>
-          </div>
+          </form>
         )}
 
         {/* Add new account */}

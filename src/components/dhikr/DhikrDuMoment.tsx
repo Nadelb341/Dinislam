@@ -12,8 +12,8 @@ import { dateGregorienne, dateHegire } from '@/lib/dateDuJour';
  * 27/11 (2ᵉ demande, d'après la capture de Nadia) : cadre crème arrondi à liseré doré, étiquette « 🍂 Dhikr du jour » en haut ;
  * à gauche un petit chapelet de perles NACRÉES en cercle avec « 0 /33 » au centre et un cœur doré en haut ; à droite l'arabe
  * en grand, la phonétique dorée en italique, le sens et un gros bouton orange-doré « ▶ Commencer mon dhikr ».
- * Logique inchangée : jusqu'à midi = la série du matin ; de midi à 19 h = 3 dhikr du quotidien au choix (chacun disparaît une
- * fois fait, puis « Tous faits aujourd'hui, ma shâ' Allah ✨ ») ; après 19 h = la série du soir.
+ * 04/12 (Nadia) : montre UNIQUEMENT le « Dhikr du jour » (33 · 33 · 33 + 1), comme la tuile du même nom dans la carte Dhikr ;
+ * fait aujourd'hui → « ✅ Fait aujourd'hui » et « 🔁 Revoir ».
  * Tout est lu sur l'appareil (marche sans réseau). Aucun hook après un `return` (règle « l'appli doit toujours s'ouvrir »).
  * Textes courts écrits ici (pas d'import du gros fichier du contenu : la carte de l'accueil reste légère).
  */
@@ -32,12 +32,6 @@ const QUOTIDIENS_TEXTE: Record<CleQuotidien, { court: string; lien: string; affi
     affiche: { arabe: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', phonetique: 'Soubhâna-llâhi wa bihamdihi', sens: 'Gloire et louange à Allah', nombre: 100 },
   },
 };
-/** Ce qu'on montre pour les séries (un dhikr de la série, compté au chapelet) */
-const SERIE_TEXTE: Record<'matin' | 'soir', Affiche & { titre: string; phrase: string }> = {
-  matin: { titre: '🌅 Dhikr du matin', phrase: 'Pour bien commencer la journée', arabe: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', phonetique: 'Soubhâna-llâhi wa bihamdihi', sens: 'Gloire et louange à Allah', nombre: 100 },
-  soir: { titre: '🌙 Dhikr du soir · avant de dormir', phrase: 'Quelques gestes, et tu dors protégé', arabe: 'سُبْحَانَ اللَّهِ', phonetique: 'Soubhâna-llâh', sens: 'Gloire à Allah', nombre: 33 },
-};
-
 /** Le petit chapelet nacré : 11 perles en cercle, « 0 /33 » au centre, un cœur doré en haut */
 function PetitChapelet({ nombre }: { nombre: number }) {
   const uid = useId().replace(/:/g, '');
@@ -67,11 +61,11 @@ function PetitChapelet({ nombre }: { nombre: number }) {
   );
 }
 
-/** 📅 La date du jour (bleu ciel pastel) : sur 2 lignes sur téléphone, sur 1 ligne dès que la place le permet */
+/** 📅 La date du jour (bleu ciel pastel) : sur 2 lignes sur téléphone (04/12 : les 2 lignes CENTRÉES), sur 1 ligne dès que la place le permet */
 function EtiquetteDate({ maintenant }: { maintenant: Date }) {
   const hegire = dateHegire(maintenant);
   return (
-    <span className="min-w-0 flex flex-col min-[460px]:flex-row min-[460px]:items-baseline min-[460px]:gap-x-2 rounded-2xl min-[460px]:rounded-full border-2 border-[#9fd0ee] bg-gradient-to-b from-[#f3fbff] to-[#d8effd] px-2.5 py-0.5 leading-tight text-[#1d4f7c] shadow-sm">
+    <span className="min-w-0 flex flex-col items-center text-center min-[460px]:flex-row min-[460px]:items-baseline min-[460px]:gap-x-2 rounded-2xl min-[460px]:rounded-full border-2 border-[#9fd0ee] bg-gradient-to-b from-[#f3fbff] to-[#d8effd] px-2.5 py-0.5 leading-tight text-[#1d4f7c] shadow-sm">
       <span className="whitespace-nowrap text-[11px] sm:text-xs font-extrabold">🕌 <span className="capitalize">{dateGregorienne(maintenant)}</span></span>
       {hegire && <span className="whitespace-nowrap text-[10px] sm:text-[11px] font-semibold text-[#3f78a8]">{hegire}</span>}
     </span>
@@ -87,19 +81,17 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
   const navigate = useNavigate();
   const maintenant = useMaintenant();
   const journee = useJournee(user?.id);
-  const carte = dhikrDuMoment(maintenant, journee);
+  // 📿 04/12 (Nadia) : la carte de l'accueil montre UNIQUEMENT le « Dhikr du jour » (33 · 33 · 33 + Lâ ilâha illa-llâh), le même que
+  // la tuile « Dhikr du jour » de la carte Dhikr (avant : série du matin / 3 dhikr du quotidien / série du soir selon l'heure).
+  // « Faite » : le tasbih est compté fait aujourd'hui (même règle que le carnet de la journée).
+  const quatorze = new Date(maintenant); quatorze.setHours(14, 0, 0, 0);
+  const carte = dhikrDuMoment(quatorze, journee);
+  const faite = carte.creneau === 'journee' && !carte.restants.includes('apres_priere');
+  const premier: CleQuotidien = 'apres_priere';
+  const affiche: Affiche = QUOTIDIENS_TEXTE.apres_priere.affiche;
+  const ouvrir = () => navigate(QUOTIDIENS_TEXTE.apres_priere.lien);
 
-  const serie = carte.creneau === 'journee' ? null : SERIE_TEXTE[carte.creneau === 'soir' ? 'soir' : 'matin'];
-  const premier = carte.creneau === 'journee' ? carte.restants[0] ?? null : null;
-  const autres = carte.creneau === 'journee' ? carte.restants.slice(1) : [];
-  const affiche: Affiche | null = serie ?? (premier ? QUOTIDIENS_TEXTE[premier].affiche : null);
-  const faite = carte.creneau !== 'journee' && carte.faite;
-  const ouvrir = () => {
-    if (carte.creneau !== 'journee') navigate(`/module/dhikr?onglet=series&serie=${carte.creneau === 'soir' ? 'soir' : 'matin'}`);
-    else if (premier) navigate(QUOTIDIENS_TEXTE[premier].lien);
-  };
-
-  const titre = serie ? serie.titre : premier ? `☀️ ${QUOTIDIENS_TEXTE[premier].court}` : '';
+  const titre = `📿 ${QUOTIDIENS_TEXTE[premier].court}`;
   const bouton = (
     <button type="button" onClick={ouvrir}
       className={cn('mt-1.5 w-full whitespace-nowrap rounded-full py-2.5 px-3 text-base font-black shadow-[0_3px_10px_rgba(205,120,20,.4)] ring-2 ring-white/80 active:scale-[0.98] transition-transform',
@@ -130,7 +122,7 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
         </div>
       )}
       {surFond && <div className="mb-1 flex justify-center"><EtiquetteDate maintenant={maintenant} /></div>}
-      {affiche ? (
+      {(
         <>
           {/* 📱 29/11 (Nadia : « pas structuré » sur téléphone) : sur écran étroit, le titre passe AU-DESSUS, sur toute la largeur */}
           <p className="sm:hidden mb-1 text-center font-extrabold uppercase text-[#8a5300] leading-tight" style={{ fontSize: 'clamp(10px, 2.9vw, 12px)' }}>{titre}</p>
@@ -145,25 +137,12 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
                   <span key={i} className="whitespace-nowrap">{m}{i < t.length - 1 ? ' · ' : ''}{i < t.length - 1 && <wbr />}</span>
                 ))}
               </p>
-              <p className="text-xs text-[#5b3a52]">{faite ? '✅ Faite aujourd\'hui, ma shâ\' Allah ✨' : serie ? `${affiche.sens} · ${serie.phrase}` : affiche.sens}</p>
+              <p className="text-xs text-[#5b3a52]">{faite ? '✅ Fait aujourd\'hui, ma shâ\' Allah ✨' : affiche.sens}</p>
               <div className="hidden sm:block">{bouton}</div>
             </div>
           </div>
           <div className="sm:hidden">{bouton}</div>
         </>
-      ) : (
-        <p className="py-2 text-center text-sm font-bold">Tous faits aujourd'hui, ma shâ' Allah ✨</p>
-      )}
-      {autres.length > 0 && (
-        <div className={cn('mt-2 grid gap-1.5 sm:flex sm:flex-wrap sm:justify-center', autres.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
-          {autres.map((k) => (
-            <button key={k} type="button" onClick={() => navigate(QUOTIDIENS_TEXTE[k].lien)}
-              className="flex items-center justify-center rounded-2xl sm:rounded-full border-2 border-[#e3b341] bg-white px-2 sm:px-3 py-1.5 text-center text-xs sm:text-sm font-bold leading-tight text-[#4a2c1a] active:scale-95">
-              {/* trait d'union insécable : « Soubhâna-llâhi » n'est jamais coupé en deux */}
-              📿 {QUOTIDIENS_TEXTE[k].court.replace(/-/g, '\u2011')}
-            </button>
-          ))}
-        </div>
       )}
     </section>
   );

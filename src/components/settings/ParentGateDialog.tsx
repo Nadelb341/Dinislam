@@ -8,7 +8,8 @@ import { PasswordInput } from '@/components/ui/password-input';
 import { CodeInput } from '@/components/parents/CodeInput';
 
 /**
- * Fenêtre « Espace parents » qui protège les Paramètres (élèves de moins de 12 ans).
+ * Fenêtre « Espace parents » qui protège les Paramètres (élèves de moins de 12 ans) et la signature du carnet.
+ * 04/12 (Nadia) : plus pour « Changer de compte » ; le mot de passe du compte d'un parent élève relié vaut code parents.
  * Réunie avec le nouvel Espace parents (2026-10-28) : si les parents ont créé leur code (libre), c'est lui qui est demandé ;
  * sinon, comme avant, le mot de passe de connexion de l'enfant (puis on propose de créer le code dans l'Espace parents).
  */
@@ -33,7 +34,9 @@ const ParentGateDialog = ({ open, onOpenChange, onUnlock, onUnlockCode, onSucces
   const submit = async () => {
     if (!valeur) return;
     setChecking(true);
-    const ok = avecCode ? await onUnlockCode(valeur) : await onUnlock(valeur);
+    // 04/12 (Nadia) : le mot de passe du compte Dinislam d'un parent relié (parent élève) marche comme le code parents ;
+    // sans code créé, le mot de passe de l'enfant marche aussi (comme avant)
+    const ok = (await onUnlockCode(valeur)) || (!avecCode && await onUnlock(valeur));
     setChecking(false);
     if (ok) { setValeur(''); setWrong(false); onOpenChange(false); onSuccess(); }
     else setWrong(true);
@@ -46,21 +49,21 @@ const ParentGateDialog = ({ open, onOpenChange, onUnlock, onUnlockCode, onSucces
           <DialogTitle className="flex items-center gap-2"><Lock className="h-5 w-5" /> Espace parents</DialogTitle>
           <DialogDescription>
             {avecCode
-              ? 'Les paramètres sont réservés aux parents. Entrez votre code parents.'
-              : "Les paramètres sont réservés aux parents. Entrez le mot de passe de l'enfant (le même que pour se connecter à l'appli). Vous pourrez ensuite créer votre code parents dans l'Espace parents."}
+              ? 'Réservé aux parents. Entrez votre code parents, ou le mot de passe de votre propre compte Dinislam si vous êtes aussi élève.'
+              : "Réservé aux parents. Entrez le mot de passe de votre propre compte Dinislam si vous êtes aussi élève, ou celui de l'enfant (le même que pour se connecter à l'appli). Vous pourrez ensuite créer votre code parents dans l'Espace parents."}
           </DialogDescription>
         </DialogHeader>
         {avecCode === null ? <p className="py-3 text-center"><Loader2 className="inline h-4 w-4 animate-spin" /></p> : (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
             {avecCode ? (
-              <CodeInput value={valeur} onChange={(v) => { setValeur(v); setWrong(false); }} placeholder="Code parents" aria-label="Code parents" autoFocus />
+              <CodeInput value={valeur} onChange={(v) => { setValeur(v); setWrong(false); }} placeholder="Code parents ou mot de passe" aria-label="Code parents ou mot de passe de votre compte" autoFocus />
             ) : (
               <PasswordInput value={valeur} onChange={(e) => { setValeur(e.target.value); setWrong(false); }} placeholder="Mot de passe" autoFocus aria-label="Mot de passe de connexion" />
             )}
-            {wrong && <p className="text-sm text-destructive">{avecCode ? 'Code incorrect' : 'Mot de passe incorrect'}</p>}
+            {wrong && <p className="text-sm text-destructive">{avecCode ? 'Code ou mot de passe incorrect' : 'Mot de passe incorrect'}</p>}
             <Button type="submit" className="w-full" disabled={checking || !valeur}>
               {checking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Ouvrir les paramètres
+              Ouvrir
             </Button>
           </form>
         )}

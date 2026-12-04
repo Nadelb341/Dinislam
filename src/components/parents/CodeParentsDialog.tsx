@@ -160,10 +160,11 @@ export function CodeParentsDialog({ childId, childName, open, onOpenChange, onOk
           </form>
         ) : mode === 'saisir' ? (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void verifier(); }}>
-            <CodeInput value={code} onChange={(v) => { setCode(v); setErreur(''); }} placeholder="Votre code" aria-label="Code parents" autoFocus />
+            <CodeInput value={code} onChange={(v) => { setCode(v); setErreur(''); }} placeholder="Votre code ou le mot de passe de votre compte" aria-label="Code parents" autoFocus />
             {erreur && <p className="text-sm text-destructive">{erreur}</p>}
             <Button type="submit" className="w-full" disabled={busy || !code}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Ouvrir</Button>
-            <p className="text-xs text-muted-foreground">Codes créés : {labels.join(' et ')}. Code oublié : la professeure peut le remettre à zéro.</p>
+            {/* 04/12 (Nadia) : un parent qui est aussi élève entre le mot de passe de SON compte Dinislam (pas de code en plus à retenir) */}
+            <p className="text-xs text-muted-foreground">{labels.length ? `Codes créés : ${labels.join(' et ')}. ` : ''}Vous êtes aussi élève ? Le mot de passe de votre propre compte Dinislam marche aussi. Code oublié : la professeure peut le remettre à zéro.</p>
             {labels.length < 2 && (
               <button type="button" onClick={() => { setMode('creer'); setCode(''); setErreur(''); }} className="w-full text-xs font-bold text-primary">
                 ➕ Créer un 2e code (ex. {reste[0] ?? 'Papa'})
@@ -173,6 +174,11 @@ export function CodeParentsDialog({ childId, childName, open, onOpenChange, onOk
         ) : (
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void creer(); }}>
             <p className="text-sm">{labels.length ? (ouvert ? 'Créez votre propre code.' : 'Créez votre propre code. Il faut le code déjà créé pour en ajouter un.') : 'Première fois : créez le code des parents. Il est différent du mot de passe de l\'appli.'}</p>
+            {!labels.length && (
+              <button type="button" onClick={() => { setMode('saisir'); setCode(''); setErreur(''); }} className="w-full rounded-xl border-2 border-violet-200 bg-violet-50 px-3 py-2 text-sm font-bold text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-100">
+                🔑 Je suis aussi élève : j'entre le mot de passe de mon compte
+              </button>
+            )}
             <p className="text-xs text-muted-foreground">Lettres et/ou chiffres, comme vous voulez. Attention aux majuscules : « Soleil » et « soleil » ne sont pas le même code.</p>
             <div className="flex flex-wrap gap-2">
               {[...reste, 'Autre'].map((x) => (

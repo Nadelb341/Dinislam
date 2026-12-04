@@ -124,7 +124,7 @@ export function StylesDhikr() {
       .dhk-scintille { animation: dhk-scintille 3.2s ease-in-out infinite; }
       @keyframes dhk-etoile { 0% { transform: translateY(8px) scale(.4) rotate(0); opacity: 0 } 30% { opacity: 1 } 100% { transform: translateY(-46px) scale(1) rotate(40deg); opacity: 0 } }
       .dhk-etoile { animation: dhk-etoile 2.4s ease-out infinite; }
-      @keyframes dhk-clignote { 0%,100% { box-shadow: 0 0 0 0 rgba(255,255,255,0), 0 0 0 rgba(255,228,150,0); opacity: 1 } 50% { box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 0 16px rgba(255,220,130,.95); opacity: .86 } }
+      @keyframes dhk-clignote { 0%,100% { box-shadow: 0 0 0 0 rgba(227,179,65,0), 0 0 0 rgba(245,197,66,0); background-color: #fff0c2 } 50% { box-shadow: 0 0 0 4px rgba(227,179,65,.75), 0 0 18px rgba(245,197,66,.95); background-color: #f9d978 } }
       .dhk-clignote { animation: dhk-clignote 1.8s ease-in-out infinite; }
       @keyframes dhk-halo { 0%,100% { opacity: .4 } 50% { opacity: .95 } }
       .dhk-halo { animation: dhk-halo 2s ease-in-out infinite; }

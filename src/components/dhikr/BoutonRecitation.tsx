@@ -26,13 +26,27 @@ export const RECITATIONS: Record<string, string[]> = {
 const url = (v: string) => `/sons/voix/recitations/afasy/${v}.m4a`;
 const mmss = (t: number) => { const s = Math.max(0, Math.floor(t)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-/** 📖 « Commence par l'isti'âdha et la basmala » (au-dessus du texte, sur toute la largeur) */
+/**
+ * 📖 Avant la 1ʳᵉ sourate d'un dhikr, il faut IMPÉRATIVEMENT dire l'isti'âdha puis la basmala (texte donné par Nadia, 04/12) :
+ * le titre, puis les 2 formules (arabe, phonétique, sens), sur toute la largeur, juste avant le texte.
+ */
 export function RappelIstiadha() {
+  const bloc = (n: number, nom: string, ar: string, arabe: string, ph: string, fr: string) => (
+    <div className="min-w-0 rounded-xl bg-white/70 px-2 py-1.5">
+      <p className="text-xs font-extrabold text-[#8a5300]">{n}. {nom} <span dir="rtl" lang="ar" className="font-arabic">({ar})</span></p>
+      <p dir="rtl" lang="ar" className="font-arabic text-lg sm:text-xl font-bold leading-[1.6] text-[#8a5300] [overflow-wrap:anywhere]">{arabe}</p>
+      <p className="text-sm font-black italic [overflow-wrap:anywhere]">{ph}</p>
+      <p className="text-xs font-semibold [overflow-wrap:anywhere]">« {fr} »</p>
+    </div>
+  );
   return (
-    <p className="text-xs sm:text-sm font-bold leading-snug [overflow-wrap:anywhere]">
-      📖 Commence par l'isti'âdha et la basmala : <i>A'oûdhou billâhi mina-ch-chaytâni-r-rajîm, Bismi-llâhi-r-rahmâni-r-rahîm</i>
-      <span dir="rtl" lang="ar" className="block font-arabic text-base sm:text-lg font-bold">أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ · بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
-    </p>
+    <div className="rounded-2xl border-2 border-[#e3b341] bg-[#fff8ec]/95 p-2 text-center text-[#2b1630] space-y-1.5">
+      <p className="text-sm sm:text-base font-black">📖 Dire l'isti'âdha et la basmala</p>
+      <div className="grid gap-1.5 sm:grid-cols-2">
+        {bloc(1, "L'isti'âdha", 'الاستعاذة', 'أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', 'A‘ûdhu billâhi mina sh-shaytâni r-rajîm.', "Je cherche refuge auprès d'Allah contre Satan le lapidé.")}
+        {bloc(2, 'La basmala', 'البسملة', 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', 'Bismillâhi r-Rahmâni r-Rahîm.', "Au nom d'Allah, le Tout Miséricordieux, le Très Miséricordieux.")}
+      </div>
+    </div>
   );
 }
 
