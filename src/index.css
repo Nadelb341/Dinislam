@@ -11,6 +11,14 @@
    Amiri, Tajawal, Patrick Hand (écriture « cahier ») et Cinzel sont importées dans src/main.tsx (@fontsource).
    Avant, elles venaient de Google Fonts : sans réseau ou avec un wifi sans Internet, l'affichage restait bloqué (écran vide). */
 /* Noto Naskh Arabic, réduite aux seuls signes de la hamza sous le alif (إ ا ِ ٍ ي ٕ) : avec Amiri la kasra et le tanouine collaient à la hamza */
+/* 🎨 10/12 : police du Coran pour le tajwid en couleurs (Amiri Quran, licence libre SIL OFL, dans l'appli → hors ligne) */
+@font-face {
+  font-family: 'Amiri Quran';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-quran.woff2') format('woff2');
+}
 @font-face {
   font-family: 'Noto Naskh Arabic';
   font-style: normal;

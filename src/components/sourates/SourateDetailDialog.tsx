@@ -25,6 +25,8 @@ import { ScrollButtons } from '@/components/ui/ScrollButtons';
 import { useConfirmValidation } from '@/hooks/useConfirmValidation';
 import type { Tables } from '@/integrations/supabase/types';
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh';
+import { BASMALA_TAJWID, reglesPresentes, useTajwid, versetTajwid, versetTajwidHtml, REGLES_TAJWID } from '@/lib/tajwid';
+import { LegendeTajwid, TexteTajwid } from './TexteTajwid';
 
 function LecteurVerset({ audioUrl }: { audioUrl: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -220,6 +222,8 @@ const SourateDetailDialog = ({
   needsRecitation = false,
 }: SourateDetailDialogProps) => {
   const { verses, loading: versesLoading } = useQuranVerses(open ? sourate.number : null);
+  // 🎨 10/12 (Nadia) : chaque verset en couleurs du tajwid (texte dans l'appli, gardé hors ligne dès la 1ʳᵉ ouverture)
+  const { data: tajwid } = useTajwid(open ? sourate.number : null);
   const { isAdmin: estAdminZones } = useAuth();
   const { askValidation, validationDialog } = useConfirmValidation();
   const [versetsAudio, setVersetsAudio] = useState<Tables<'sourate_versets_audio'>[]>([]);
@@ -295,7 +299,20 @@ const SourateDetailDialog = ({
     const sourateNum = sourate.number === 1000 ? '2-255' : String(sourate.number);
 
     let content = '';
-    if (sourateVerses) {
+    // 🎨 10/12 (Nadia) : la sourate en couleurs du tajwid (texte chargé avec la fiche) ; sinon les images du Mushaf
+    if (tajwid) {
+      const nums = sourate.number === 1000 ? [255] : Array.from({ length: tajwid.length }, (_, i) => i + 1);
+      const chiffres = (n: number) => n.toLocaleString('ar-EG', { useGrouping: false });
+      const basmala = sourate.number !== 1 && sourate.number !== 9 && sourate.number !== 1000
+        ? `<p class="tajwid basmala">${versetTajwidHtml(BASMALA_TAJWID)}</p>` : '';
+      const texte = nums.map((n) => {
+        const v = versetTajwid(tajwid, sourate.number, n);
+        return v ? `${versetTajwidHtml(v)} <span class="fin-verset">\u06DD${chiffres(n)}</span> ` : '';
+      }).join('');
+      const codes = reglesPresentes(nums.map((n) => versetTajwid(tajwid, sourate.number, n)));
+      const legende = codes.map((c) => `<li><span class="pastille" style="background:${REGLES_TAJWID[c].couleur}"></span><b>${REGLES_TAJWID[c].nom}</b> : ${REGLES_TAJWID[c].detail}</li>`).join('');
+      content = `${basmala}<p class="tajwid">${texte}</p><ul class="legende">${legende}</ul>`;
+    } else if (sourateVerses) {
       content = sourateVerses
         .flatMap(({ parts }) => parts.map(p => `<img src="${p.imageUrl}" class="verse-img" />`))
         .join('\n');
@@ -436,6 +453,22 @@ const SourateDetailDialog = ({
       background: #fffdf7;
       direction: rtl;
     }
+    @font-face { font-family: 'Amiri Quran'; src: url('${window.location.origin}/fonts/amiri-quran.woff2') format('woff2'); }
+    .tajwid {
+      font-family: 'Amiri Quran', 'Traditional Arabic', serif;
+      font-size: 30px; line-height: 2.3; text-align: justify; color: #1f1a14;
+      direction: rtl; padding: 4px 6px;
+    }
+    .tajwid.basmala { text-align: center; margin-bottom: 6px; }
+    .fin-verset { color: #a8803a; }
+    .legende {
+      list-style: none; direction: ltr; margin: 18px 4px 0; padding: 10px 12px;
+      border: 1px solid #e8d5a3; border-radius: 12px; background: #fef9ec;
+      font-family: Arial, sans-serif; font-size: 11px; color: #3d2a12;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px;
+    }
+    .legende .pastille { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+    @media print { .tajwid span, .legende .pastille { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     .verse-img {
       display: block; width: 100%; max-width: 100%;
       margin: 1px auto;
@@ -692,6 +725,7 @@ const SourateDetailDialog = ({
           {/* Verses */}
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">Versets</p>
+            {tajwid && <LegendeTajwid codes={reglesPresentes(sourate.number === 1000 ? [versetTajwid(tajwid, 1000, 255)] : tajwid)} />}
             <div className="grid grid-cols-1 gap-2">
               {NPM_VERSETS[sourate.number] ? (
                 NPM_VERSETS[sourate.number].map(({ num, parts }) => {
@@ -704,9 +738,11 @@ const SourateDetailDialog = ({
                       : getCdnAudioUrl(1, 1);
                     return (
                       <div key={0} className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 space-y-1">
-                        {parts.map((part, i) => (
-                          <img key={i} src={part.imageUrl} alt="Bismillah" className="w-full object-contain" style={{ maxHeight: '60px' }} />
-                        ))}
+                        {sourate.number !== 1000 && tajwid
+                          ? <TexteTajwid verset={BASMALA_TAJWID} className="text-center" />
+                          : parts.map((part, i) => (
+                            <img key={i} src={part.imageUrl} alt="Bismillah" className="w-full object-contain" style={{ maxHeight: '60px' }} />
+                          ))}
                         {bismillahAudio && <LecteurVerset audioUrl={bismillahAudio} />}
                       </div>
                     );
@@ -740,9 +776,12 @@ const SourateDetailDialog = ({
                         )}
                       />
                       <div className="flex-1 min-w-0 space-y-2">
-                        {parts.map((part, i) => (
-                          <img key={i} src={part.imageUrl} alt={`Verset ${num}`} className="w-full object-contain" style={{ maxHeight: '80px' }} />
-                        ))}
+                        {/* 🎨 10/12 : tajwid en couleurs ; l'image du Mushaf reste le secours (jamais ouvert sans Internet, Ayat al-Kursi) */}
+                        {sourate.number !== 1000 && tajwid && covered.every((n) => versetTajwid(tajwid, sourate.number, n))
+                          ? covered.map((n) => <TexteTajwid key={n} verset={versetTajwid(tajwid, sourate.number, n)!} numero={n} />)
+                          : parts.map((part, i) => (
+                            <img key={i} src={part.imageUrl} alt={`Verset ${num}`} className="w-full object-contain" style={{ maxHeight: '80px' }} />
+                          ))}
                         {coveredData.map((verseData) => (
                           <div key={verseData.id} className="space-y-1">
                             {verseData.transliteration && (
@@ -804,12 +843,16 @@ const SourateDetailDialog = ({
                         )}
                       />
                       <div className="flex-1 min-w-0 space-y-1">
-                        <p className={cn(
-                          'font-arabic text-right text-base leading-relaxed',
-                          isVerseValidated ? 'text-green-700 dark:text-green-300' : 'text-foreground'
-                        )}>
-                          {verseData?.text_arabic || `﴿ ${verseNum} ﴾`}
-                        </p>
+                        {versetTajwid(tajwid, sourate.number, verseNum) ? (
+                          <TexteTajwid verset={versetTajwid(tajwid, sourate.number, verseNum)!} numero={verseNum} />
+                        ) : (
+                          <p className={cn(
+                            'font-arabic text-right text-base leading-relaxed',
+                            isVerseValidated ? 'text-green-700 dark:text-green-300' : 'text-foreground'
+                          )}>
+                            {verseData?.text_arabic || `﴿ ${verseNum} ﴾`}
+                          </p>
+                        )}
                         {verseData?.transliteration && (
                           <p className="text-xs text-primary/80 italic">{verseData.transliteration}</p>
                         )}
