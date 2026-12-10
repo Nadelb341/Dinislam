@@ -11,7 +11,6 @@ import { getVideoRepeteeEmbedUrl } from '@/data/videosRepetees';
 import { SafeYoutubeEmbed } from '@/components/SafeYoutubeEmbed';
 import { extractYoutubeVideoId } from '@/utils/youtube';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Check, BookOpen, FileText, File, Printer } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -370,8 +369,9 @@ const SourateDetailDialog = ({
     }
 
     /* ── En-tête ── */
+    /* 10/12 (Nadia) : en-tête plus doux, numéro À GAUCHE du nom arabe, nom français et versets aussi gros que l'arabe */
     .header {
-      background: linear-gradient(160deg, #7a5510 0%, #c9963a 45%, #7a5510 100%);
+      background: linear-gradient(160deg, #b07a1e 0%, #e2b866 45%, #b07a1e 100%);
       padding: 28px 24px 24px;
       text-align: center;
       direction: rtl;
@@ -383,31 +383,33 @@ const SourateDetailDialog = ({
       margin-bottom: 14px;
       direction: ltr;
     }
+    .titre-ligne {
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+      direction: ltr; margin-bottom: 10px; flex-wrap: wrap;
+    }
     .sourate-badge {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 40px; height: 40px;
-      border: 1.5px solid rgba(255,255,255,0.65);
-      border-radius: 50%;
-      color: rgba(255,255,255,0.9);
-      font-size: 13px; font-weight: 700;
-      margin: 0 auto 12px;
-      font-family: Arial, sans-serif;
-      direction: ltr;
+      min-width: 58px; height: 58px; padding: 0 8px;
+      border: 2.5px solid #fff; border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      color: #fff; font-size: 22px; font-weight: 800;
+      font-family: Arial, sans-serif; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     }
     .sourate-name-ar {
-      font-size: 36px; color: #fff;
+      font-size: clamp(30px, 8vw, 42px); color: #fff;
       text-shadow: 0 2px 6px rgba(0,0,0,0.25);
-      margin-bottom: 8px; line-height: 1.2;
+      line-height: 1.3; direction: rtl;
     }
     .sourate-name-fr {
-      font-size: 13px; color: rgba(255,255,255,0.88);
+      font-size: clamp(24px, 6.5vw, 36px); color: #fff; font-weight: bold;
       font-family: Georgia, serif; direction: ltr;
-      margin-bottom: 5px;
+      margin-bottom: 6px; line-height: 1.2;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.2);
     }
     .sourate-meta {
-      font-size: 10px; color: rgba(255,255,255,0.6);
-      font-family: Arial, sans-serif; direction: ltr;
-      letter-spacing: 2px; text-transform: uppercase;
+      font-size: clamp(20px, 5.5vw, 30px); color: #fff8e6;
+      font-family: Georgia, serif; direction: ltr; line-height: 1.25;
     }
     .header-ornament-bottom {
       color: rgba(255,255,255,0.35);
@@ -495,10 +497,12 @@ const SourateDetailDialog = ({
 
     <div class="header">
       <div class="header-ornament">✦ &nbsp; ◆ &nbsp; ✦</div>
-      <div class="sourate-badge">${sourateNum}</div>
-      <div class="sourate-name-ar">${sourate.name_arabic}</div>
+      <div class="titre-ligne">
+        <div class="sourate-badge">${sourateNum}</div>
+        <div class="sourate-name-ar">${sourate.name_arabic}</div>
+      </div>
       <div class="sourate-name-fr">${sourate.name_french}</div>
-      <div class="sourate-meta">${sourate.verses_count} versets &nbsp;·&nbsp; ${sourate.revelation_type}</div>
+      <div class="sourate-meta">${sourate.verses_count} versets · ${sourate.revelation_type}</div>
       <div class="header-ornament-bottom">✦ &nbsp; ◆ &nbsp; ✦</div>
     </div>
 
@@ -529,53 +533,29 @@ const SourateDetailDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg p-0 overflow-hidden">
         <div ref={scrollRef} onScroll={handleScroll} className="max-h-[85vh] overflow-y-auto p-6 space-y-4">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-3">
-            <div className={cn(
-              'w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm shrink-0',
-              sourateProgress?.is_validated
-                ? 'bg-green-500 text-white'
-                : 'bg-gradient-to-br from-primary to-royal-dark text-primary-foreground'
-            )}>
-              {sourateProgress?.is_validated ? <Check className="h-5 w-5" /> : sourate.number === 1000 ? '2-255' : sourate.number}
+        <DialogHeader className="pr-0">
+          {/* 10/12 (Nadia) : plus de carré vert ✓ ni de « 8/8 validés » ; tout centré, plus gros et en couleurs pour les enfants */}
+          <DialogTitle asChild>
+            <div className="mt-8 block w-full rounded-2xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-rose-50 to-sky-50 px-3 py-4 text-center space-y-2 dark:from-amber-950/30 dark:via-rose-950/20 dark:to-sky-950/30 dark:border-amber-800">
+              <p className="font-arabic text-4xl sm:text-5xl leading-relaxed text-emerald-700 dark:text-emerald-300 [overflow-wrap:anywhere]">{sourate.name_arabic}</p>
+              <p className="text-lg sm:text-xl font-extrabold text-rose-700 dark:text-rose-300 [overflow-wrap:anywhere]">{sourate.name_french}</p>
+              <div className="flex flex-wrap justify-center gap-2 text-sm font-bold">
+                <span className="rounded-full bg-amber-200/80 px-3 py-1 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100">📖 {sourate.verses_count} versets</span>
+                <span className="rounded-full bg-sky-200/80 px-3 py-1 text-sky-900 dark:bg-sky-900/50 dark:text-sky-100">🕋 {sourate.revelation_type}</span>
+              </div>
+              {sourateProgress?.is_validated ? (
+                <span className="inline-block rounded-xl bg-green-500 px-3 py-1.5 text-sm font-bold text-white shadow-sm">✅ Sourate validée</span>
+              ) : needsRecitation && versePercentage >= 100 ? (
+                <span className="inline-block rounded-xl bg-amber-100 dark:bg-amber-950/50 px-3 py-1.5 text-sm font-bold text-amber-900 dark:text-amber-200">🎙️ Envoie ta récitation ⬇️</span>
+              ) : onValidateAll && (
+                <button type="button" onClick={askValidateAll}
+                  className="rounded-xl bg-rose-500 hover:bg-rose-600 px-3 py-1.5 text-sm font-bold text-white shadow-sm active:scale-95 transition-transform">
+                  ✅ Valider sourate entière
+                </button>
+              )}
             </div>
-            <div className="min-w-0">
-              <p className="font-arabic text-lg">{sourate.name_arabic}</p>
-              <p className="text-sm text-muted-foreground font-normal">{sourate.name_french}</p>
-              <p className="text-xs text-muted-foreground/70 font-normal">
-                {sourate.verses_count} versets • {sourate.revelation_type} • {validatedVerses}/{checkCount} validés
-              </p>
-            </div>
-            {/* En haut à droite du nom, rouge comme « Commencer l'enregistrement » (2026-10-25) ; mr-7 : place pour la croix.
-                Une fois la sourate validée (par l'enseignante, ou seule pour les 20 ans et plus) : badge vert « Sourate validée ». */}
-            {sourateProgress?.is_validated ? (
-              <span className="ml-auto mr-7 shrink-0 self-start max-w-[7.5rem] rounded-xl bg-green-500 px-2.5 py-1.5 text-xs font-bold leading-tight text-white text-center shadow-sm">
-                ✅ Sourate validée
-              </span>
-            ) : needsRecitation && versePercentage >= 100 ? (
-              // Enfant : tout est coché, la sourate attend la validation de sa récitation (2026-11-04 : avant, rien ne l'expliquait en haut)
-              <span className="ml-auto mr-7 shrink-0 self-start max-w-[7.5rem] rounded-xl bg-amber-100 dark:bg-amber-950/50 px-2.5 py-1.5 text-xs font-bold leading-tight text-amber-900 dark:text-amber-200 text-center">
-                🎙️ Envoie ta récitation ⬇️
-              </span>
-            ) : onValidateAll && (
-              <button
-                type="button"
-                onClick={askValidateAll}
-                className="ml-auto mr-7 shrink-0 self-start max-w-[7.5rem] rounded-xl bg-rose-500 hover:bg-rose-600 px-2.5 py-1.5 text-xs font-bold leading-tight text-white text-center shadow-sm active:scale-95 transition-transform"
-              >
-                ✅ Valider sourate entière
-              </button>
-            )}
           </DialogTitle>
         </DialogHeader>
-          {/* Progress bar */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Progression</span>
-              <span className="font-medium text-primary">{versePercentage}%</span>
-            </div>
-            <Progress value={versePercentage} className="h-2" />
-          </div>
 
           {/* Tous les versets cochés, sourate pas encore validée : il reste la récitation */}
           {needsRecitation && versePercentage === 100 && !sourateProgress?.is_validated && (
@@ -589,31 +569,20 @@ const SourateDetailDialog = ({
             <BoutonValiderFantome genre="sourate" id={dbId} valide={!!sourateProgress?.is_validated} libelle={sourate.name_french}
               cles={['sourate-progress', 'user-sourate-progress', 'user-progress', 'sourate-recitations']} />
           )}
-          {/* 🎥 Carte violette « Ton enregistrement pendant le cours » (Nadia, 25/11) : AU-DESSUS de « Envoyer ma récitation » */}
-          <EnregistrementCours sourateNumber={sourate.number} sourateName={sourate.name_french} />
-
-          {/* Panel récitation élève */}
-          {dbId && (
-            <SourateRecitationPanel sourateId={dbId} sourateName={sourate.name_french} />
-          )}
-
-          {/* Carte Ma sourate en PDF */}
-          <div className="rounded-xl p-4 border" style={{ backgroundColor: '#f0fdf4', borderColor: '#bbf7d0' }}>
-            <p className="text-sm font-semibold mb-3 flex items-center gap-2" style={{ color: '#15803d' }}>
-              <Printer className="h-4 w-4" />
-              Ma sourate en PDF
-            </p>
-            <button
-              onClick={handlePrintSourate}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white active:scale-95 transition-transform"
-              style={{ backgroundColor: '#16a34a' }}
-            >
-              <Printer className="h-4 w-4" />
-              Télécharger / Imprimer
+          {/* 10/12 (Nadia) : les 3 cartes en TUILES, 2 par ligne : enregistrement du cours, récitation, sourate en PDF */}
+          <div className="grid grid-cols-2 gap-3 items-stretch">
+            {/* 🎥 « Enregistrement de <jour du cours> » (violet) */}
+            <EnregistrementCours sourateNumber={sourate.number} sourateName={sourate.name_french} />
+            {/* 🎙️ Récitation de la sourate entière */}
+            {dbId && (
+              <SourateRecitationPanel sourateId={dbId} sourateName={sourate.name_french} titre="Envoie ta récitation ICI" />
+            )}
+            {/* 🖨️ Un bouton carré « Sourate en PDF » */}
+            <button type="button" onClick={handlePrintSourate}
+              className="aspect-square w-full rounded-2xl border-2 border-green-300 bg-green-50 flex flex-col items-center justify-center gap-2 p-3 text-green-800 shadow-sm active:scale-95 transition-transform dark:bg-green-950/40 dark:text-green-200 dark:border-green-700">
+              <Printer className="h-10 w-10" aria-hidden />
+              <span className="text-xl font-extrabold leading-tight text-center">Sourate en PDF</span>
             </button>
-            <p className="text-xs mt-2" style={{ color: '#166534' }}>
-              Une fenêtre s'ouvre → choisir "Enregistrer en PDF" ou "Imprimer"
-            </p>
           </div>
 
           {/* ✏️ Zones de contenu (texte, images, vidéos, PDF) — 2026-11-21 */}
@@ -797,6 +766,10 @@ const SourateDetailDialog = ({
                         )}>
                           {groupLabel}
                         </p>
+                        {/* 🎙️ 10/12 (Nadia) : s'enregistrer pour CE verset → Corrections › Sourates (carte de l'élève) */}
+                        {dbId && !estAdminZones && (
+                          <SourateRecitationPanel compact sourateId={dbId} verset={num} sourateName={`${sourate.name_french}`} />
+                        )}
                       </div>
                       {isVerseValidated && <Check className="h-4 w-4 text-green-500 shrink-0 mt-1" />}
                     </div>
@@ -850,6 +823,9 @@ const SourateDetailDialog = ({
                         )}>
                           Verset {verseNum}
                         </p>
+                        {dbId && !estAdminZones && (
+                          <SourateRecitationPanel compact sourateId={dbId} verset={verseNum} sourateName={`${sourate.name_french}`} />
+                        )}
                       </div>
                       {isVerseValidated && <Check className="h-4 w-4 text-green-500 shrink-0 mt-1" />}
                     </div>

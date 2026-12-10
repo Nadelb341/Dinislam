@@ -1,4 +1,5 @@
 import { envoyerMessageCorrection } from '@/lib/messageCorrection';
+import { ParEleve } from '@/components/corrections/ParEleve';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -184,7 +185,8 @@ const AdminInvocationValidations = ({ onBack }: AdminInvocationValidationsProps)
         </div>
       ) : (
         <div className="space-y-3">
-          {requests?.map((req) => (
+          {/* 10/12 (Nadia) : une carte par élève (nom en gros, centré), ses envois dedans */}
+          <ParEleve items={requests ?? []} cle={(req) => req.user_id} nom={(req) => req.profile?.full_name || req.profile?.email || 'Élève'} libelle="demande" rendu={(req) => (
             <Card key={req.id}>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
@@ -234,7 +236,7 @@ const AdminInvocationValidations = ({ onBack }: AdminInvocationValidationsProps)
                 )}
               </CardContent>
             </Card>
-          ))}
+          )} />
         </div>
       )}
     </div>

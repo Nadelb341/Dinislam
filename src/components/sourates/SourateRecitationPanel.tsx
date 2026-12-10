@@ -1,4 +1,5 @@
 import { logEchecAudio } from '@/lib/crashLog';
+import { cn } from '@/lib/utils';
 import { useState, useRef, useEffect } from 'react';
 import { sendPushNotification } from '@/lib/pushHelper';
 import { withName } from '@/lib/encouragements';
@@ -30,6 +31,12 @@ interface SourateRecitationPanelProps {
   theme?: 'rose' | 'night';
   /** Envoi facultatif (99 noms, 20 ans et plus) : « (optionnel) » à côté du titre */
   optional?: boolean;
+  /** 🎙️ 10/12 (Nadia) : « M'enregistrer pour ce verset » — la récitation vise UN verset (colonne `verset`) */
+  verset?: number;
+  /** Titre de la carte (10/12 : « Envoie ta récitation ICI », centré) */
+  titre?: string;
+  /** Version courte sous un verset : juste le bouton rouge (cadre surligné), sans grand cadre */
+  compact?: boolean;
 }
 
 /** Classes selon l'ambiance de la carte (règle « jamais d'appli fade », 2026-10-23) */
@@ -67,11 +74,11 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   corrected: { label: 'Corrigée', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' },
 };
 
-const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = 'rose', optional = false }: SourateRecitationPanelProps) => {
+const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = 'rose', optional = false, verset, titre, compact = false }: SourateRecitationPanelProps) => {
   const t = THEMES[theme];
   const isName = allahNameId != null;
   // Clé propre à l'élément (sourate ou nom) pour le cache, le canal en direct et le dossier des fichiers
-  const targetKey = isName ? `allah-${allahNameId}` : sourateId;
+  const targetKey = isName ? `allah-${allahNameId}` : sourateId && (verset ? `${sourateId}-v${verset}` : sourateId);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [recording, setRecording] = useState(false);
@@ -109,12 +116,14 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
     queryKey: ['student-recitations', targetKey, user?.id],
     enabled: !!user && !!targetKey,
     queryFn: async () => {
-      const { data, error } = await supabase
+      let q = supabase
         .from('sourate_recitations')
         .select('*')
         .eq(isName ? 'allah_name_id' : 'sourate_id', (isName ? allahNameId : sourateId)!)
-        .eq('student_id', user!.id)
-        .order('created_at', { ascending: false });
+        .eq('student_id', user!.id);
+      // Un verset : seulement ses envois ; la sourate entière : seulement les envois SANS verset
+      if (!isName) q = verset ? q.eq('verset', verset) : q.is('verset', null);
+      const { data, error } = await q.order('created_at', { ascending: false });
       if (error) throw error;
       // 🔒 Les adresses restent celles de la base ; le lien signé est fait au moment de jouer (AudioPrive, lib fichiersPrives)
       return data || [];
@@ -244,7 +253,7 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
       const { error: insertError } = await supabase
         .from('sourate_recitations')
         .insert({
-          ...(isName ? { allah_name_id: allahNameId } : { sourate_id: sourateId }),
+          ...(isName ? { allah_name_id: allahNameId } : { sourate_id: sourateId, verset: verset ?? null }),
           student_id: user.id,
           audio_url: publicUrl,
           student_comment: comment || null,
@@ -257,7 +266,7 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
         title: isName ? '✨ Nouvel audio d\'un nom d\'Allah' : '🎙️ Nouvelle récitation à écouter', category: 'adm_valid', type: 'admin',
         body: isName
           ? `${user.user_metadata?.full_name || 'Un élève'} t'a envoyé son audio du nom ${sourateName}.`
-          : `${user.user_metadata?.full_name || 'Un élève'} t'a envoyé sa récitation de ${sourateName}.`,
+          : `${user.user_metadata?.full_name || 'Un élève'} t'a envoyé sa récitation de ${sourateName}${verset ? `, verset ${verset}` : ''}.`,
         data: { url: isName ? '/?admin=allah-names-audio' : '/?admin=recitations-audio' },
       });
 
@@ -275,15 +284,27 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
 
 
   return (
-    <div className={t.box}>
-      <p className={t.title}>
-        {isName ? '🎙️ Envoyer mon audio de ce nom' : '🎙️ Envoyer ma récitation'}
-        {optional && <span className="text-xs font-normal opacity-75">(optionnel)</span>}
-      </p>
+    <div className={compact ? 'space-y-2' : cn(t.box, titre && 'h-full min-w-0', titre && (recording || recorded) && 'col-span-2')}>
+      {!compact && (
+        <p className={cn(t.title, titre && 'justify-center text-center [overflow-wrap:anywhere]')}>
+          {titre ? <><span aria-hidden className="block w-full text-2xl">🎙️</span>{titre}</>
+            : isName ? '🎙️ Envoyer mon audio de ce nom' : '🎙️ Envoyer ma récitation'}
+          {optional && <span className="text-xs font-normal opacity-75">(optionnel)</span>}
+        </p>
+      )}
 
       {/* Recorder : bouton rouge identique partout (BoutonEnregistrer) */}
       {!recorded ? (
-        <BoutonEnregistrer enregistrement={recording} secondes={seconds} onCommencer={() => void startRecording()} onArreter={stopRecording} />
+        compact && !recording ? (
+          // 10/12 (Nadia) : bouton surligné en rouge sous chaque verset
+          <button type="button" onClick={() => void startRecording()}
+            className="w-full rounded-xl border-2 border-red-500 bg-white px-3 py-2 text-sm font-bold text-red-700 shadow-sm active:scale-[.98] dark:bg-background dark:text-red-300">
+            🎙️ M'enregistrer pour ce verset
+          </button>
+        ) : (
+          <BoutonEnregistrer enregistrement={recording} secondes={seconds} onCommencer={() => void startRecording()} onArreter={stopRecording}
+            {...(titre ? { libelle: 'Commencer', className: '!w-full !px-2 text-sm flex-wrap justify-center' } : {})} />
+        )
       ) : (
         <ActionsEnregistrement
           apercu={<audio src={recordedUrl!} controls preload="auto" className="w-full" />}
@@ -304,7 +325,7 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
       {/* Past recitations */}
       {recitations && recitations.length > 0 && (
         <div className={t.sep}>
-          <p className={t.pastTitle}>{isName ? 'Mes audios envoyés' : 'Mes récitations envoyées'}</p>
+          <p className={t.pastTitle}>{isName ? 'Mes audios envoyés' : verset ? 'Mes envois pour ce verset' : 'Mes récitations envoyées'}</p>
           {recitations.map((r) => {
             const st = STATUS_LABELS[r.status] || STATUS_LABELS.pending;
             return (

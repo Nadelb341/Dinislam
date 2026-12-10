@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ParEleve } from '@/components/corrections/ParEleve';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -85,7 +86,7 @@ export default function AdminDevoirsLibresCorrections() {
       )}
 
       {onglet === 'a_corriger' && !isLoading && (
-        aCorriger.length ? aCorriger.map((r) => <CarteRendu key={r.id} rendu={r} />) : (
+        aCorriger.length ? <ParEleve items={aCorriger} cle={(r) => r.student_id} nom={(r) => r.nom || 'Élève'} libelle="devoir" rendu={(r) => <CarteRendu key={r.id} rendu={r} />} /> : (
           <div className="text-center py-8 space-y-2">
             <p className="text-4xl">✅</p>
             <p className="font-bold">Aucun devoir libre à corriger</p>
@@ -97,7 +98,7 @@ export default function AdminDevoirsLibresCorrections() {
       {onglet === 'historique' && !isLoading && (
         historique.length ? (
           <>
-            {historique.slice(0, nbHistorique).map((r) => <CarteRendu key={r.id} rendu={r} />)}
+            <ParEleve items={historique.slice(0, nbHistorique)} cle={(r) => r.student_id} nom={(r) => r.nom || 'Élève'} libelle="devoir" rendu={(r) => <CarteRendu key={r.id} rendu={r} />} />
             {historique.length > nbHistorique && (
               <Button variant="outline" className="w-full" onClick={() => setNbHistorique((n) => n + PAR_PAGE)}>Voir les plus anciens</Button>
             )}

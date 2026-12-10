@@ -1,4 +1,5 @@
 import { envoyerMessageCorrection } from '@/lib/messageCorrection';
+import { ParEleve } from '@/components/corrections/ParEleve';
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -209,7 +210,8 @@ const AdminNouraniaValidations = ({ onBack }: AdminNouraniaValidationsProps) => 
         </div>
       ) : (
         <div className="space-y-3">
-          {requests?.map((req) => (
+          {/* 10/12 (Nadia) : une carte par élève (nom en gros, centré), ses envois dedans */}
+          <ParEleve items={requests ?? []} cle={(req) => req.user_id} nom={(req) => req.profile?.full_name || req.profile?.email || 'Élève'} libelle="leçon" rendu={(req) => (
             <Card key={req.id}>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between">
@@ -253,7 +255,7 @@ const AdminNouraniaValidations = ({ onBack }: AdminNouraniaValidationsProps) => 
                 </div>
               </CardContent>
             </Card>
-          ))}
+          )} />
         </div>
       )}
     </div>
@@ -389,12 +391,12 @@ function LignesAValider() {
       <p className="text-sm font-bold text-foreground">☑️ Lignes cochées par les élèves {total > 0 && <span className="ms-1 rounded-full bg-destructive text-destructive-foreground px-2 text-xs">{total}</span>}</p>
       {isLoading ? <div className="h-16 rounded-xl bg-muted/50 animate-pulse" />
         : !data.attente.length ? <p className="text-sm text-muted-foreground py-2">Aucune ligne à valider.</p>
-        : data.attente.map((g) => carte(g, false))}
+        : <ParEleve items={data.attente} cle={(g) => g.user_id} nom={(g) => g.nom} libelle="leçon" rendu={(g) => carte(g, false)} />}
       {data.revoir.length > 0 && (
         <>
           <p className="pt-2 text-sm font-bold text-foreground">🟠 À revoir au cours du mercredi <span className="ms-1 rounded-full bg-orange-200 text-orange-800 px-2 text-xs">{totalRevoir}</span></p>
           <p className="text-xs text-muted-foreground">Lignes déjà validées en révision : après les avoir revues avec l'élève, valide-les définitivement.</p>
-          {data.revoir.map((g) => carte(g, true))}
+          <ParEleve items={data.revoir} cle={(g) => g.user_id} nom={(g) => g.nom} libelle="leçon" rendu={(g) => carte(g, true)} />
         </>
       )}
     </div>

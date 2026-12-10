@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { ZonesContenu } from '@/components/shared/ZonesContenu';
+import { titreEnregistrement, useJoursCours } from '@/hooks/useJourCours';
 
 /**
  * 🎥 « Ton enregistrement pendant le cours » (Nadia, 2026-11-25) — dans CHAQUE sourate, juste au-dessus de
@@ -26,14 +27,18 @@ export function EnregistrementCours({ sourateNumber, sourateName }: { sourateNum
     },
   });
 
+  // 10/12 (Nadia) : « Enregistrement de mercredi » = jour de cours de l'élève (celui choisi, côté enseignante)
+  const { data: jours = [] } = useJoursCours(isAdmin ? (eleve || null) : user?.id);
+  const titre = isAdmin && !eleve ? 'Enregistrement du cours' : titreEnregistrement(jours);
+
   if (!user) return null;
   const nomEleve = eleves.find((e) => e.user_id === eleve)?.full_name;
 
   return (
-    <section className="rounded-2xl border-2 border-violet-400 bg-violet-50 p-4 space-y-3 shadow-sm dark:border-violet-500 dark:bg-violet-950/40"
-      aria-label="Ton enregistrement pendant le cours">
-      <p className="text-sm font-extrabold text-violet-800 dark:text-violet-200 flex items-center gap-2">
-        <span aria-hidden>🎥</span> Ton enregistrement pendant le cours
+    <section className="h-full rounded-2xl border-2 border-violet-400 bg-violet-50 p-3 space-y-3 shadow-sm dark:border-violet-500 dark:bg-violet-950/40 min-w-0"
+      aria-label={titre}>
+      <p className="text-base font-extrabold text-violet-800 dark:text-violet-200 text-center [overflow-wrap:anywhere]">
+        <span aria-hidden className="block text-2xl">🎥</span> {titre}
       </p>
       {isAdmin ? (
         <>

@@ -1,4 +1,5 @@
 import { TextareaDictee } from '@/components/shared/TextareaDictee';
+import { ParEleve } from '@/components/corrections/ParEleve';
 import { envoyerMessageCorrection } from '@/lib/messageCorrection';
 import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -275,9 +276,10 @@ export function AdminAlphabetValidations({ onBack }: { onBack: () => void }) {
             <p className="text-center text-sm text-muted-foreground py-8">{view === 'pending' ? 'Rien à corriger pour le moment 🎉' : 'Aucun envoi traité.'}</p>
           ) : (
             <div className="space-y-2.5">
-              {subs.map((s) => (
+              {/* 10/12 (Nadia) : une carte par élève (nom en gros, centré), ses envois dedans */}
+              <ParEleve items={subs} cle={(s) => s.student_id} nom={(s) => data?.names.get(s.student_id) ?? 'Élève'} libelle="envoi" rendu={(s) => (
                 <SubmissionItem key={s.id} sub={s} name={data?.names.get(s.student_id) ?? 'Élève'} letter={data?.letters.get(s.letter_id)} onDone={refresh} />
-              ))}
+              )} />
             </div>
           )}
         </>

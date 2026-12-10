@@ -3986,6 +3986,7 @@ export type Database = {
           student_comment: string | null
           student_id: string
           updated_at: string
+          verset: number | null
         }
         Insert: {
           admin_audio_url?: string | null
@@ -3999,6 +4000,7 @@ export type Database = {
           student_comment?: string | null
           student_id: string
           updated_at?: string
+          verset?: number | null
         }
         Update: {
           admin_audio_url?: string | null
@@ -4012,6 +4014,7 @@ export type Database = {
           student_comment?: string | null
           student_id?: string
           updated_at?: string
+          verset?: number | null
         }
         Relationships: [
           {
