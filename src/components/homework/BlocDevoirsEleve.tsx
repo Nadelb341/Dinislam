@@ -380,18 +380,12 @@ export default function BlocDevoirsEleve({ eleveId }: { eleveId?: string } = {})
         )}>
           📚 Devoirs du jour 📚
         </p>
-        {!ouvert && <p className={cn("text-xs font-bold text-center w-full", toutAJour ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400")}>(ouvrir)</p>}
-        <p className={cn(
-          "text-sm font-semibold text-center w-full",
-          toutAJour ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"
-        )}>
-          {toutAJour
-            ? '✅ Tout est à jour !'
-            : [
-                totalAFaire > 0 ? `${totalAFaire} devoir${totalAFaire > 1 ? 's' : ''} à faire` : '',
-                diamondsLeft > 0 ? `💎 ${diamondsLeft} diamant${diamondsLeft > 1 ? 's' : ''} à faire briller` : '',
-              ].filter(Boolean).join(' · ')}
-        </p>
+        {/* 10/12 (Nadia) : « (ouvrir) » et le compte « X devoirs · 💎 Y diamants » retirés → une seule phrase en gros qui invite à toucher la carte */}
+        {toutAJour ? (
+          <p className="text-sm font-semibold text-center w-full text-green-700 dark:text-green-400">✅ Tout est à jour !</p>
+        ) : !ouvert && (
+          <p className="text-lg sm:text-xl font-extrabold text-center w-full text-red-700 dark:text-red-300 [overflow-wrap:anywhere]">👆 Ouvre pour voir tes devoirs</p>
+        )}
         {!toutAJour && prochaineDateButoir && (
           <p className="text-xs font-medium text-center text-red-600 dark:text-red-400 w-full mt-0.5">
             ⏰ Avant le {prochaineDateButoir.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à {prochaineDateButoir.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}

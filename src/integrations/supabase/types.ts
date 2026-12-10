@@ -2215,6 +2215,7 @@ export type Database = {
           id: number
           image_url: string | null
           is_locked: boolean | null
+          onglet_id: string | null
           texte_principal_masque: boolean
           title_arabic: string
           title_french: string
@@ -2238,6 +2239,7 @@ export type Database = {
           id?: number
           image_url?: string | null
           is_locked?: boolean | null
+          onglet_id?: string | null
           texte_principal_masque?: boolean
           title_arabic: string
           title_french: string
@@ -2261,6 +2263,7 @@ export type Database = {
           id?: number
           image_url?: string | null
           is_locked?: boolean | null
+          onglet_id?: string | null
           texte_principal_masque?: boolean
           title_arabic?: string
           title_french?: string

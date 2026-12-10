@@ -1,4 +1,5 @@
 // 🎨 02/12 (Nadia) : palette Crème et émeraude (apparence seulement)
+import { BoutonValiderFantome } from '@/components/fantome/BoutonValiderFantome';
 import { LecteurVideo } from '@/components/video/LecteurVideo';
 import { ZonesContenu } from '@/components/shared/ZonesContenu';
 import { useTitreCarte } from '@/hooks/useTitreCarte';
@@ -360,6 +361,9 @@ const AllahNamesPage = () => {
               )}
 
 
+              {/* 👻 Mode fantôme (10/12) : l'enseignante valide / invalide le nom à la place de l'élève */}
+              <BoutonValiderFantome genre="nom_allah" id={selected.id} valide={isSelectedValidated} libelle={selected.transliteration || selected.name_french}
+                cles={['allah-name-progress', 'allah-name-pending', 'user-progress']} />
               {/* Validation button */}
               {!isAdmin && (
                 <div className="pt-1">

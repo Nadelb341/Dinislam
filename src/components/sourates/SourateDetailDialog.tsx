@@ -1,4 +1,5 @@
 import { LecteurVideo } from '@/components/video/LecteurVideo';
+import { BoutonValiderFantome } from '@/components/fantome/BoutonValiderFantome';
 import { useAuth } from '@/contexts/AuthContext';
 import { ZonesContenu } from '@/components/shared/ZonesContenu';
 import { QuizVideo } from '@/components/shared/QuizVideo';
@@ -583,6 +584,11 @@ const SourateDetailDialog = ({
             </div>
           )}
 
+          {/* 👻 Mode fantôme (10/12) : l'enseignante valide / invalide la sourate à la place de l'élève */}
+          {dbId && (
+            <BoutonValiderFantome genre="sourate" id={dbId} valide={!!sourateProgress?.is_validated} libelle={sourate.name_french}
+              cles={['sourate-progress', 'user-sourate-progress', 'user-progress', 'sourate-recitations']} />
+          )}
           {/* 🎥 Carte violette « Ton enregistrement pendant le cours » (Nadia, 25/11) : AU-DESSUS de « Envoyer ma récitation » */}
           <EnregistrementCours sourateNumber={sourate.number} sourateName={sourate.name_french} />
 

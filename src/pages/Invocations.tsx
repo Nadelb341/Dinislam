@@ -30,6 +30,9 @@ import { ScrollButtons } from '@/components/ui/ScrollButtons';
 import { SafeYoutubeEmbed } from '@/components/SafeYoutubeEmbed';
 import { InvocationSceneSVG } from '@/components/invocations/InvocationSceneSVG';
 import InvocationTextes from '@/components/invocations/InvocationTextes';
+import { BoutonValiderFantome } from '@/components/fantome/BoutonValiderFantome';
+import { BarreOngletsInvocations, CLE_ONGLET_DEFAUT, cibleZonesOnglet, ongletDeLInvocation, useOngletsInvocations } from '@/components/invocations/OngletsInvocations';
+import { useNavigate } from 'react-router';
 import { BandeauNonValide } from '@/components/invocations/BandeauNonValide';
 import { useConfirmValidation } from '@/hooks/useConfirmValidation';
 import type { Tables } from '@/integrations/supabase/types';
@@ -152,6 +155,9 @@ const InvocationDetailDialog = ({ invocation, contents, progress, validationRequ
             {/* ⚠️ Pas encore validée et pas de récitation en attente : bandeau rouge qui clignote (Nadia, 24/11) */}
             {!isValidated && validationRequest?.status !== 'pending' && !apercuAdmin && <BandeauNonValide audioObligatoire={audioObligatoire} />}
 
+            {/* 👻 Mode fantôme (10/12) : l'enseignante valide / invalide à la place de l'élève */}
+            <BoutonValiderFantome genre="invocation" id={invocation.id} valide={isValidated} libelle={invocation.title_french}
+              cles={['user-invocation-progress', 'user-invocation-validation-requests', 'user-progress']} />
             {/* 🎙️ Envoi de la récitation / validation EN HAUT, juste sous le titre : même place que dans les sourates (Nadia, 2026-11-19) */}
             {/* Refusé */}
             {isRefused && !isValidated && (
@@ -347,6 +353,12 @@ const Invocations = () => {
   const isOver20 = useIsOver20();
   const ageReady = useIsOver20Ready();
   const [selectedInvocation, setSelectedInvocation] = useState<Tables<'invocations'> | null>(null);
+  // 🤲 Onglets (10/12) : « Quotidien » ouvert par défaut, même s'il a été déplacé
+  const navigate = useNavigate();
+  const { data: onglets = [] } = useOngletsInvocations();
+  const [ongletChoisi, setOngletChoisi] = useState<string | null>(null);
+  const ongletActif = (ongletChoisi && onglets.some((o) => o.id === ongletChoisi) ? ongletChoisi : null)
+    ?? onglets.find((o) => o.cle === CLE_ONGLET_DEFAUT)?.id ?? onglets[0]?.id ?? null;
 
   const { data: invocations = [], isLoading, isFetched: invocationsFetched } = useQuery({
     queryKey: ['invocations-list'],
@@ -526,6 +538,10 @@ const Invocations = () => {
   };
 
   const validatedCount = progress.filter((p) => p.is_validated).length;
+  const ongletDe = (inv: Tables<'invocations'>) => ongletDeLInvocation((inv as { onglet_id?: string | null }).onglet_id, onglets);
+  // Tant que les onglets ne sont pas chargés (1ʳᵉ ouverture hors ligne) : tout s'affiche, comme avant
+  const invocationsOnglet = ongletActif ? invocations.filter((inv) => ongletDe(inv) === ongletActif) : invocations;
+
 
   const handleCardClick = (invocation) => setSelectedInvocation(invocation);
 
@@ -551,6 +567,24 @@ const Invocations = () => {
           </div>
         </div>
 
+        {/* 🤲 Onglets (10/12) */}
+        {onglets.length > 0 && (
+          <BarreOngletsInvocations onglets={onglets} actif={ongletActif} onChoisir={setOngletChoisi}
+            compte={(id) => invocations.filter((inv) => ongletDe(inv) === id).length} />
+        )}
+        {isAdmin && ongletActif && (
+          <div className="flex justify-center">
+            <Button size="sm" onClick={() => navigate(`/admin?section=invocations-manage&onglet=${ongletActif}&nouvelle=1`)}>
+              + Ajouter une invocation dans « {onglets.find((o) => o.id === ongletActif)?.titre} »
+            </Button>
+          </div>
+        )}
+        {/* Images, photos, vidéos, textes propres à l'onglet (✏️ côté enseignante) */}
+        {ongletActif && (
+          <ZonesContenu key={ongletActif} cible={cibleZonesOnglet(ongletActif)} isAdmin={isAdmin}
+            libelle={`Onglet « ${onglets.find((o) => o.id === ongletActif)?.titre ?? ''} »`} />
+        )}
+
         {/* Grid */}
         {isLoading ? (
           <div className="grid grid-cols-3 gap-3">
@@ -560,7 +594,7 @@ const Invocations = () => {
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-            {invocations.map((invocation, index) => {
+            {invocationsOnglet.map((invocation, index) => {
               const invProgress = progress.find((p) => p.invocation_id === invocation.id);
               const isValidated = invProgress?.is_validated ?? false;
               const valReq = getCardValidationRequest(invocation.id);
@@ -625,6 +659,9 @@ const Invocations = () => {
           </div>
         )}
 
+        {invocations.length > 0 && invocationsOnglet.length === 0 && !isLoading && (
+          <p className="text-center py-8 text-muted-foreground">🛠️ Pas encore d'invocation dans cet onglet.</p>
+        )}
         {invocations.length === 0 && !isLoading && (
           <div className="text-center py-12 text-muted-foreground">
             <Hand className="h-12 w-12 mx-auto mb-3 opacity-30" />

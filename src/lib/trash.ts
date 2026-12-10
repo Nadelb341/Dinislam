@@ -17,7 +17,8 @@ export type TrashItemType =
   | "coran_vocabulaire" | "coran_vocabulaire_pdf" | "devoir_libre_piece"
   | "besoin_allah" | "besoin_allah_nom" | "allah_name_partie"
   | "dhikr_item" | "dhikr_geste" | "dhikr_question"
-  | "compte_enregistre" | "sourate_audio_complet";
+  | "compte_enregistre" | "sourate_audio_complet"
+  | "invocation_onglet";
 
 export interface TrashItem {
   id: string;
@@ -67,6 +68,8 @@ const TABLE_BY_TYPE: Record<Exclude<TrashItemType, "draft" | "alphabet_letter_au
   besoin_allah_nom: "besoins_allah_noms",
   allah_name_media: "allah_name_media",
   invocation: "invocations",
+  // 🤲 Onglet de la carte Invocations (10/12) : part avec ses zones de contenu (__children)
+  invocation_onglet: "invocation_onglets",
   invocation_content: "invocation_content",
   devoir: "devoirs",
   nourania_lesson_content: "nourania_lesson_content",

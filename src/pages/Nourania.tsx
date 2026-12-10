@@ -1,4 +1,5 @@
 import { LecteurVideo } from '@/components/video/LecteurVideo';
+import { BoutonValiderFantome } from '@/components/fantome/BoutonValiderFantome';
 import { ZonesContenu } from '@/components/shared/ZonesContenu';
 import { useState, useEffect, useRef } from 'react';
 import { personalize, withName } from '@/lib/encouragements';
@@ -659,6 +660,9 @@ const Nourania = () => {
                       </p>
                     )}
 
+                    {/* 👻 Mode fantôme (10/12) : l'enseignante valide / invalide la leçon à la place de l'élève */}
+                    <BoutonValiderFantome genre="nourania" id={lesson.id} valide={isValidated} libelle={`Leçon ${lesson.lesson_number}`}
+                      cles={['nourania-progress', 'nourania-validation-requests', 'user-progress']} />
                     {/* Validate button - sends request to admin instead of auto-validating */}
                     {!isValidated && !isPending && (
                       <Button

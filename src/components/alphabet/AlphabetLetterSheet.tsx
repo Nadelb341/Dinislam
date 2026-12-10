@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { BoutonValiderFantome } from '@/components/fantome/BoutonValiderFantome';
 import { ZonesContenu } from '@/components/shared/ZonesContenu';
 import { withName } from '@/lib/encouragements';
 import { useQueryClient } from '@tanstack/react-query';
@@ -144,11 +145,13 @@ export function AlphabetLetterSheet({
   };
 
   const finalBlock = (() => {
+    const fantome = <BoutonValiderFantome genre="alphabet" id={letter.id} valide={isLearned} libelle={`${letter.name_french} (${letter.letter_arabic})`}
+      cles={['user-alphabet-progress-page', 'alphabet-submissions', 'user-progress']} className="mb-2" />;
     if (isLearned) {
-      return <div className="w-full rounded-xl bg-emerald-100 dark:bg-emerald-950/40 py-3 text-center font-bold text-emerald-800 dark:text-emerald-200 flex items-center justify-center gap-2"><Check className="h-4 w-4" /> Lettre validée 🎉</div>;
+      return <div className="space-y-2">{fantome}<div className="w-full rounded-xl bg-emerald-100 dark:bg-emerald-950/40 py-3 text-center font-bold text-emerald-800 dark:text-emerald-200 flex items-center justify-center gap-2"><Check className="h-4 w-4" /> Lettre validée 🎉</div></div>;
     }
     if (!directValidation && lastFinal?.status === 'pending') {
-      return <div className="w-full rounded-xl bg-sky-100 dark:bg-sky-950/40 py-3 text-center font-semibold">⏳ En attente de ton prof</div>;
+      return <div className="space-y-2">{fantome}<div className="w-full rounded-xl bg-sky-100 dark:bg-sky-950/40 py-3 text-center font-semibold">⏳ En attente de ton prof</div></div>;
     }
     return (
       <div className="space-y-2">
@@ -159,6 +162,8 @@ export function AlphabetLetterSheet({
             <p className="text-xs text-muted-foreground">Quand tu es prêt(e), redemande la validation.</p>
           </div>
         )}
+        {/* 👻 Mode fantôme (10/12) : l'enseignante valide / invalide la lettre à la place de l'élève */}
+        {fantome}
         <Button
           className="w-full gap-2"
           disabled={requesting}

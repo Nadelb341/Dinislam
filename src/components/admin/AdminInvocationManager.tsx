@@ -1,5 +1,5 @@
 import { prevenirNouveauContenu } from '@/lib/notifNouveauContenu';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { DraftDot } from '@/components/shared/DraftDot';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CLE_ONGLET_DEFAUT, useOngletsInvocations } from '@/components/invocations/OngletsInvocations';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import {
@@ -75,24 +76,33 @@ const AdminInvocationManager = ({ onBack }: Props) => {
   const [formContentAr, setFormContentAr] = useState('');
   const [formContentFr, setFormContentFr] = useState('');
   const [formCategory, setFormCategory] = useState('quotidienne');
+  // 🤲 Onglet de l'invocation (10/12) — vide = Quotidien
+  const { data: onglets = [] } = useOngletsInvocations();
+  const [formOnglet, setFormOnglet] = useState('');
+  // Arrivée depuis « + Ajouter une invocation dans … » de la carte : formulaire ouvert sur cet onglet
+  const [demandeOuverture] = useState(() => {
+    const p = new URLSearchParams(window.location.search);
+    return p.get('nouvelle') === '1' ? (p.get('onglet') ?? '') : null;
+  });
   const draft = useCreationDraft('dinislam_invocation', {
     active: formOpen && !editingInvocation,
-    value: { title: formTitle, titleAr: formTitleAr, contentAr: formContentAr, contentFr: formContentFr, category: formCategory },
+    value: { title: formTitle, titleAr: formTitleAr, contentAr: formContentAr, contentFr: formContentFr, category: formCategory, onglet: formOnglet },
     isEmpty: (v) => !v.title.trim() && !v.titleAr.trim() && !v.contentAr.trim() && !v.contentFr.trim(),
     restore: (v) => {
       setEditingInvocation(null); setFormTitle(v.title); setFormTitleAr(v.titleAr); setFormContentAr(v.contentAr);
-      setFormContentFr(v.contentFr); setFormCategory(v.category); setFormOpen(true);
+      setFormContentFr(v.contentFr); setFormCategory(v.category); setFormOnglet(v.onglet ?? ''); setFormOpen(true);
     },
   });
   // Modification pas enregistrée d'une invocation : gardée comme brouillon (2026-10-19)
   const editDraft = useEditDraft('dinislam_invocation', editingInvocation?.id, {
     active: formOpen,
-    value: { title: formTitle, titleAr: formTitleAr, contentAr: formContentAr, contentFr: formContentFr, category: formCategory },
+    value: { title: formTitle, titleAr: formTitleAr, contentAr: formContentAr, contentFr: formContentFr, category: formCategory, onglet: formOnglet },
     original: editingInvocation && {
       title: editingInvocation.title_french || '', titleAr: editingInvocation.title_arabic || '', contentAr: editingInvocation.content_arabic || '',
       contentFr: editingInvocation.content_french || '', category: editingInvocation.category || 'quotidienne',
+      onglet: (editingInvocation as { onglet_id?: string | null }).onglet_id ?? '',
     },
-    restore: (v) => { setFormTitle(v.title); setFormTitleAr(v.titleAr); setFormContentAr(v.contentAr); setFormContentFr(v.contentFr); setFormCategory(v.category); },
+    restore: (v) => { setFormTitle(v.title); setFormTitleAr(v.titleAr); setFormContentAr(v.contentAr); setFormContentFr(v.contentFr); setFormCategory(v.category); setFormOnglet(v.onglet ?? ''); },
   });
 
   const { data: invocations = [], isLoading } = useQuery({
@@ -133,6 +143,7 @@ const AdminInvocationManager = ({ onBack }: Props) => {
         content_arabic: formContentAr,
         content_french: formContentFr,
         category: formCategory,
+        onglet_id: formOnglet || onglets.find((o) => o.cle === CLE_ONGLET_DEFAUT)?.id || null,
       };
       if (editingInvocation) {
         const { error } = await supabase.from('invocations').update(payload).eq('id', editingInvocation.id);
@@ -147,6 +158,7 @@ const AdminInvocationManager = ({ onBack }: Props) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-invocations-full'] });
       queryClient.invalidateQueries({ queryKey: ['invocations-list'] });
+      queryClient.invalidateQueries({ queryKey: ['invocation-onglets'] });
       toast.success(editingInvocation ? 'Invocation modifiée ✅' : 'Invocation ajoutée ✅');
       if (editingInvocation) editDraft.done(); else draft.done();
       setFormOpen(false);
@@ -266,11 +278,21 @@ const AdminInvocationManager = ({ onBack }: Props) => {
 
   useEditDraftResume('dinislam_invocation', invocations, (inv) => openEdit(inv));
 
-  const openAdd = () => {
+  const openAdd = (onglet?: string) => {
     setEditingInvocation(null);
     setFormTitle(''); setFormTitleAr(''); setFormContentAr(''); setFormContentFr(''); setFormCategory('quotidienne');
+    setFormOnglet(onglet ?? '');
     setFormOpen(true);
   };
+
+  // Arrivée par « + Ajouter une invocation dans … » : le formulaire s'ouvre une fois, sur le bon onglet
+  const ouvertureFaite = useRef(false);
+  useEffect(() => {
+    if (demandeOuverture === null || ouvertureFaite.current) return;
+    ouvertureFaite.current = true;
+    openAdd(demandeOuverture);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demandeOuverture]);
 
   const openEdit = (inv) => {
     setEditingInvocation(inv);
@@ -279,6 +301,7 @@ const AdminInvocationManager = ({ onBack }: Props) => {
     setFormContentAr(inv.content_arabic || '');
     setFormContentFr(inv.content_french || '');
     setFormCategory(inv.category || 'quotidienne');
+    setFormOnglet(inv.onglet_id ?? '');
     setFormOpen(true);
   };
 
@@ -296,7 +319,7 @@ const AdminInvocationManager = ({ onBack }: Props) => {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <Button variant="ghost" onClick={onBack}><ArrowLeft className="h-4 w-4 mr-2" /> Retour</Button>
-        <Button onClick={openAdd}><Plus className="h-4 w-4 mr-2" /> Ajouter une invocation <DraftDot draftKey="dinislam_invocation" className="ml-1.5" /></Button>
+        <Button onClick={() => openAdd()}><Plus className="h-4 w-4 mr-2" /> Ajouter une invocation <DraftDot draftKey="dinislam_invocation" className="ml-1.5" /></Button>
       </div>
 
       <div>
@@ -349,9 +372,9 @@ const AdminInvocationManager = ({ onBack }: Props) => {
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-xs text-muted-foreground">#{index + 1}</span>
                               <p className="font-bold text-sm text-foreground">{inv.title_french}</p>
-                              {inv.category && (
-                                <Badge variant="outline" className="text-xs">{inv.category}</Badge>
-                              )}
+                              <Badge variant="outline" className="text-xs">
+                                {onglets.find((o) => o.id === inv.onglet_id)?.titre ?? 'Quotidien'}
+                              </Badge>
                             </div>
                             <p className="text-xs text-muted-foreground font-arabic">{inv.title_arabic}</p>
                             <p className="text-xs text-muted-foreground">{invContents.length} contenu(s)</p>
@@ -433,14 +456,11 @@ const AdminInvocationManager = ({ onBack }: Props) => {
               <Textarea value={formContentFr} onChange={e => setFormContentFr(e.target.value)} placeholder="Traduction..." rows={2} />
             </div>
             <div>
-              <Label>Catégorie</Label>
-              <Select value={formCategory} onValueChange={setFormCategory}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Label>Onglet</Label>
+              <Select value={formOnglet || onglets.find((o) => o.cle === CLE_ONGLET_DEFAUT)?.id || ''} onValueChange={setFormOnglet}>
+                <SelectTrigger><SelectValue placeholder="Quotidien" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="quotidienne">Quotidienne</SelectItem>
-                  <SelectItem value="lieu">Lieu</SelectItem>
-                  <SelectItem value="événement">Événement</SelectItem>
-                  <SelectItem value="nature">Nature</SelectItem>
+                  {onglets.map((o) => <SelectItem key={o.id} value={o.id}>{o.titre}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
