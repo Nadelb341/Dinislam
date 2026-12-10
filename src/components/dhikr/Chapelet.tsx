@@ -11,7 +11,7 @@ import { cheminPart, perleEnCours, perlesParEtape, type PerleEtape } from '@/lib
 import { BoutonMainDhikr } from './BoutonMainDhikr';
 import { TexteADire } from './TexteADire';
 import {
-  avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, estPerleRepere, etatCercle, intervalleAuto, lireReglages, placePerle, RALENTI_X05, REPERE_TOUTES_LES, reculer,
+  avancer, CHAPELETS, CLE_REGLAGES, compteurDepart, ecrireLocal, estPerleRepere, etatCercle, intervalleAuto, lireReglages, perleAllumee, RALENTI_X05, REPERE_TOUTES_LES, reculer,
   type EtatCompteur, type ReglagesChapelet,
 } from '@/lib/dhikr';
 import { ApercuChapelet, DefsPerles, FIL, Perle } from './Perles';
@@ -117,8 +117,10 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
   const R = c.parTour === 1 ? 0 : 108;                 // rayon du cercle des perles
   // 04/12 (Nadia) : un dhikr à dire UNE fois = une GROSSE perle au milieu, avec le ▶ dessus
   const r = c.parTour === 1 ? 62 : c.parTour <= 4 ? 24 : c.parTour <= 11 ? 20 : c.parTour <= 20 ? 13 : 9; // rayon d'une perle (33 perles : 9)
-  // 04/12 (Nadia) : la perle n° k est à la place k (place 0 = EN HAUT = la dernière du tour) : la 1ʳᵉ est juste après midi
-  const aCompterPlace = placePerle(c.position + 1, c.parTour);
+  // 04/12 (Nadia) : la perle n° k est à la place k (place 0 = EN HAUT = la dernière du tour) : la 1ʳᵉ est juste après midi.
+  // 10/12 (Nadia) : la perle allumée = celle du dhikr qu'on VIENT de dire → « 11/33 » pile sur la 1ʳᵉ perle dorée,
+  // « 22/33 » sur la 2ᵉ, « 33/33 » sur celle d'en haut ; à 0, c'est la perle d'en haut (le départ).
+  const aCompterPlace = perleAllumee(compte, nombre);
   const anime = !sansAnimation();
   const perles = Array.from({ length: c.parTour }, (_, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / c.parTour;
@@ -144,11 +146,11 @@ export function CercleChapelet({ compte, nombre, style, onToucher, tourComplet =
         {perles.map((p) => {
           // 03/12 (Nadia) : un dhikr à dire UNE seule fois = une perle BLANCHE qui devient dorée une fois dit
           const unique = c.parTour === 1;
-          const aCompter = !unique && !c.fini && p.i === aCompterPlace;
+          const aCompter = !unique && p.i === aCompterPlace;
           // perles déjà comptées dans ce tour : places 1 … position (la place 0 = la dernière du tour)
           const passee = c.fini || (p.i >= 1 && p.i <= c.position);
           // dernier tour incomplet (ex. 100 = 3 × 33 + 1) : seules les places 1 … utiles servent
-          const inutile = c.utiles < c.parTour && (p.i === 0 || p.i > c.utiles);
+          const inutile = !aCompter && c.utiles < c.parTour && (p.i === 0 || p.i > c.utiles);
           return (
             <g key={p.i} transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`} opacity={inutile ? 0.28 : 1}>
               {aCompter && <circle r={r + 12} fill={`url(#${uid}-halo)`} className={anime ? 'dhk-halo' : undefined} />}

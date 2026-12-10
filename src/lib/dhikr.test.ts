@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ajouterAuCarnet, avancer, avanceeDuJour, carnetALHeure, cleSemaine, compteurDepart, creneauDe, dhikrDuMoment, etatCercle, estPerleRepere, placePerle,
+  ajouterAuCarnet, avancer, avanceeDuJour, carnetALHeure, cleSemaine, compteurDepart, creneauDe, dhikrDuMoment, etatCercle, estPerleRepere, placePerle, perleAllumee,
   intervalleAuto, joursDeLaSemaine, lundiDe, marquerJournee, momentEnAvant, prochainGeste, reculer, serieDeJours, totalCompte,
   totalSemaine, type EtatCompteur, resumeSemaine, dhikrTries, semainePasseeDe, semaineVide,
 } from './dhikr';
@@ -244,5 +244,21 @@ describe('📒 carnet envoyé en base (vu par l\'enseignante)', () => {
     expect(semainePasseeDe(new Date(2026, 10, 30, 0, 0))).toBe('2026-11-23');
     expect(semaineVide({ semaine: '2026-11-23', jours: {} })).toBe(true);
     expect(semaineVide(null)).toBe(true);
+  });
+});
+
+describe('perleAllumee (10/12, Nadia : 11/33 = 1re perle dorée)', () => {
+  it('allume la perle du dhikr qu\'on vient de dire', () => {
+    expect(perleAllumee(0, 33)).toBe(0);
+    expect(perleAllumee(1, 33)).toBe(1);
+    expect(perleAllumee(10, 33)).toBe(10);
+    expect(perleAllumee(11, 33)).toBe(11);
+    expect(estPerleRepere(perleAllumee(11, 33), 33)).toBe(true);
+    expect(estPerleRepere(perleAllumee(22, 33), 33)).toBe(true);
+    expect(estPerleRepere(perleAllumee(10, 33), 33)).toBe(false);
+    expect(perleAllumee(33, 33)).toBe(0);
+    expect(perleAllumee(33, 100)).toBe(0);
+    expect(perleAllumee(34, 100)).toBe(1);
+    expect(perleAllumee(100, 100)).toBe(1);
   });
 });

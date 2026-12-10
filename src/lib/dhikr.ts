@@ -55,6 +55,14 @@ export const REPERE_TOUTES_LES = 11;
 export const placePerle = (numero: number, parTour: number) => ((numero % parTour) + parTour) % parTour;
 export const estPerleRepere = (place: number, parTour: number) => parTour === PERLES_PAR_TOUR && place % REPERE_TOUTES_LES === 0;
 
+/**
+ * 10/12 (Nadia) : place de la perle ALLUMÉE = celle du dernier dhikr dit (« 11/33 » → la 1ʳᵉ perle dorée, « 33/33 » → celle
+ * d'en haut). Avant, c'était la perle SUIVANTE : Nadia voyait « 10/33 » sur la perle dorée. À 0 : la perle d'en haut (départ).
+ */
+export function perleAllumee(compte: number, nombre: number) {
+  return placePerle(Math.min(compte, Math.max(1, nombre)), etatCercle(compte, nombre).parTour);
+}
+
 /** Où en est le cercle : nombre de perles du cercle, tour en cours, perle à compter, perles utiles dans ce tour */
 export function etatCercle(compte: number, nombre: number) {
   const n = Math.max(1, nombre);

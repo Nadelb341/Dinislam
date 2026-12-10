@@ -9,8 +9,8 @@ import { intervalleAuto } from '@/lib/dhikr';
 
 /** 🧷 01/12 (règle « une fonction validée ne disparaît jamais ») : la Prononciation (ex-« Récitation ») validée par Nadia reste partout */
 describe('🔊 Prononciation du dhikr', () => {
-  it('les 20 sons validés sont toujours dans l’appli', () => {
-    expect(DHIKR_AVEC_VOIX.size).toBe(20);
+  it('les 21 sons validés sont toujours dans l’appli (+ prière sur le Prophète ﷺ, 10/12)', () => {
+    expect(DHIKR_AVEC_VOIX.size).toBe(21);
     for (const k of DHIKR_AVEC_VOIX) expect(existsSync(`public/sons/voix/dhikr/${k}.m4a`), k).toBe(true);
   });
   it('reconnaît le dhikr par son arabe (Séries, Après la prière : étapes sans clé)', () => {

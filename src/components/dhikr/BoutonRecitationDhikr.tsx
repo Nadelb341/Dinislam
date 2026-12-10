@@ -12,8 +12,8 @@ import { VOIX_GESTE } from '@/lib/gestesSeries';
  * Jamais de voix de synthèse pour un texte du Coran : « Hasbouna-llâhou wa ni'ma-l-wakîl » (3:173) et l'invocation de Yoûnous
  * (21:87) n'ont pas ce bouton (à enregistrer par Nadia ou à prendre chez un récitateur).
  */
-// 29/11 : 17 sons fabriqués avec Gemini ; 02/12 : + bismillah_ladhi, radi, cote_droit (même voix, accord de Nadia) (voix « Charon », modèles TTS gratuits ; fonction temporaire supprimée juste après)
-export const DHIKR_AVEC_VOIX = new Set<string>(['bismillah_ladhi', 'radi', 'cote_droit', 'alhamdulillah', 'allahuakbar', 'apres_priere', 'astaghfirullah', 'bismika', 'bismillah_repas', 'deux_paroles', 'hamdulillah_repas', 'hawqala', 'istighfar_apres_priere', 'juwayriya', 'reveil', 'sayyid_istighfar', 'subhanallah', 'subhanallah_wabihamdihi', 'tahlil_10', 'tahlil_100']);
+// 29/11 : 17 sons fabriqués avec Gemini ; 02/12 : + bismillah_ladhi, radi, cote_droit ; 10/12 : + salawat_vendredi (prière sur le Prophète ﷺ, carte Vendredi) (même voix, accord de Nadia) (voix « Charon », modèles TTS gratuits ; fonction temporaire supprimée juste après)
+export const DHIKR_AVEC_VOIX = new Set<string>(['salawat_vendredi', 'bismillah_ladhi', 'radi', 'cote_droit', 'alhamdulillah', 'allahuakbar', 'apres_priere', 'astaghfirullah', 'bismika', 'bismillah_repas', 'deux_paroles', 'hamdulillah_repas', 'hawqala', 'istighfar_apres_priere', 'juwayriya', 'reveil', 'sayyid_istighfar', 'subhanallah', 'subhanallah_wabihamdihi', 'tahlil_10', 'tahlil_100']);
 const TEXTES_DU_CORAN = new Set(['hasbunallah', 'doua_karb']);
 
 /** Arabe sans voyelles ni ponctuation (pour reconnaître un dhikr quel que soit l'endroit d'où il vient) */

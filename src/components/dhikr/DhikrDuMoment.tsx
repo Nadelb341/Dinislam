@@ -65,7 +65,7 @@ function PetitChapelet({ nombre }: { nombre: number }) {
 function EtiquetteDate({ maintenant }: { maintenant: Date }) {
   const hegire = dateHegire(maintenant);
   return (
-    <span className="min-w-0 flex flex-col items-center text-center min-[460px]:flex-row min-[460px]:items-baseline min-[460px]:gap-x-2 rounded-2xl min-[460px]:rounded-full border-2 border-[#9fd0ee] bg-gradient-to-b from-[#f3fbff] to-[#d8effd] px-2.5 py-0.5 leading-tight text-[#1d4f7c] shadow-sm">
+    <span className="min-w-0 flex flex-wrap justify-center items-baseline gap-x-2 text-center rounded-full border-2 border-[#9fd0ee] bg-gradient-to-b from-[#f3fbff] to-[#d8effd] px-2.5 py-0.5 leading-tight text-[#1d4f7c] shadow-sm">
       <span className="whitespace-nowrap text-[11px] sm:text-xs font-extrabold">🕌 <span className="capitalize">{dateGregorienne(maintenant)}</span></span>
       {hegire && <span className="whitespace-nowrap text-[10px] sm:text-[11px] font-semibold text-[#3f78a8]">{hegire}</span>}
     </span>
@@ -103,7 +103,7 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
   const carteJsx = (
     <section aria-label="Dhikr du moment" style={surFond ? { minHeight: `${surFond + 2}vw` } : undefined}
       className={cn('relative border-2 border-[#e3b341] bg-[#fffaf1] text-[#2b1630] shadow-[0_4px_16px_rgba(150,100,30,.18)] px-3 pb-3 mt-3 animate-fade-in',
-        surFond ? 'pt-4 rounded-[2rem] outline outline-1 outline-offset-[-6px] outline-[#ecd6aa] flex flex-col justify-center' : 'pt-8 min-[460px]:pt-5 rounded-3xl')}>
+        surFond ? 'pt-4 rounded-[2rem] outline outline-1 outline-offset-[-6px] outline-[#ecd6aa] flex flex-col justify-center' : 'pt-7 mt-6 rounded-3xl')}>
       {/* L'étiquette en haut, posée sur le liseré doré (au milieu sur l'image d'automne, comme la carte dessinée).
           📅 01/12 (Nadia) : la date du jour (française + hégire) juste à côté, dans une étiquette bleu ciel pastel,
           avec le même encadrement que « Dhikr du jour » (elle était dans l'ancienne carte « Prochaine prière »). */}
@@ -114,13 +114,12 @@ export default function DhikrDuMoment({ surFond = null }: { surFond?: number | n
           🍂 Dhikr du jour
         </span>
       ) : (
-        <div className="absolute -top-3 left-3 right-3 flex items-start gap-1.5">
-          <span className="shrink-0 rounded-full border-2 border-[#e3b341] bg-gradient-to-b from-[#fff6df] to-[#fbe7b8] px-3 py-0.5 text-xs font-extrabold text-[#6b4200] shadow-sm whitespace-nowrap">
-            🍂 Dhikr du jour
-          </span>
-          <EtiquetteDate maintenant={maintenant} />
-        </div>
+        // 10/12 (Nadia) : « Dhikr du jour » 2 fois plus gros, CENTRÉ sur le liseré, et la date (française + hégire) juste dessous
+        <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-full border-2 border-[#e3b341] bg-gradient-to-b from-[#fff6df] to-[#fbe7b8] px-5 py-1 text-2xl font-extrabold text-[#6b4200] shadow-sm whitespace-nowrap">
+          🍂 Dhikr du jour
+        </span>
       )}
+      {!surFond && <div className="mb-2 flex justify-center"><EtiquetteDate maintenant={maintenant} /></div>}
       {surFond && <div className="mb-1 flex justify-center"><EtiquetteDate maintenant={maintenant} /></div>}
       {(
         <>
