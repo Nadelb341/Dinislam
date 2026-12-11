@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { LecteurVideo } from '@/components/video/LecteurVideo';
 import { BoutonValiderFantome } from '@/components/fantome/BoutonValiderFantome';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,9 +11,9 @@ import { getHoussaryEmbedUrl } from '@/data/houssaryVideos';
 import { getVideoRepeteeEmbedUrl } from '@/data/videosRepetees';
 import { SafeYoutubeEmbed } from '@/components/SafeYoutubeEmbed';
 import { extractYoutubeVideoId } from '@/utils/youtube';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Check, BookOpen, FileText, File, Printer } from 'lucide-react';
+import { Check, BookOpen, FileText, File } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useQuranVerses } from '@/hooks/useQuranVerses';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -27,6 +28,21 @@ import type { Tables } from '@/integrations/supabase/types';
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh';
 import { BASMALA_TAJWID, reglesPresentes, useTajwid, versetTajwid, versetTajwidHtml, lignesLegende } from '@/lib/tajwid';
 import { LegendeTajwid, TexteTajwid } from './TexteTajwid';
+
+/** 11/12 (Nadia, idée « 6 ») : phonétique dans une étiquette verte, sens dans une bulle lilas (avant : 2 lignes en italique) */
+function PhonetiqueEtSens({ phonetique, sens }: { phonetique?: string | null; sens?: string | null }) {
+  if (!phonetique && !sens) return null;
+  return (
+    <div className="space-y-1.5">
+      {phonetique && (
+        <div className="flex justify-center">
+          <span className="rounded-2xl bg-[#dff5ea] px-3 py-0.5 text-center text-xs font-bold text-[#1d5c44]">🔤 {phonetique}</span>
+        </div>
+      )}
+      {sens && <p className="rounded-2xl bg-[#ece4ff] px-3 py-1.5 text-xs leading-relaxed text-[#3b2f5c]">💬 {sens}</p>}
+    </div>
+  );
+}
 
 function LecteurVerset({ audioUrl }: { audioUrl: string }) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -224,7 +240,19 @@ const SourateDetailDialog = ({
   const { verses, loading: versesLoading } = useQuranVerses(open ? sourate.number : null);
   // 🎨 10/12 (Nadia) : chaque verset en couleurs du tajwid (texte dans l'appli, gardé hors ligne dès la 1ʳᵉ ouverture)
   const { data: tajwid } = useTajwid(open ? sourate.number : null);
-  const { isAdmin: estAdminZones } = useAuth();
+  const { isAdmin: estAdminZones, user: moi } = useAuth();
+  // 11/12 : petite page « Cours » / « Réciter » ouverte depuis les 3 icônes
+  const [tuile, setTuile] = useState<'cours' | 'reciter' | null>(null);
+  // 🔴 Pastille sur « Réciter » : réponses du professeur (corrections) sur la récitation de la sourate entière
+  const { data: corrections = 0 } = useQuery({
+    queryKey: ['student-recitations-corrigees', dbId, moi?.id],
+    enabled: open && !!dbId && !!moi && !estAdminZones,
+    queryFn: async () => {
+      const { count } = await supabase.from('sourate_recitations').select('id', { count: 'exact', head: true })
+        .eq('sourate_id', dbId!).eq('student_id', moi!.id).is('verset', null).eq('status', 'corrected');
+      return count ?? 0;
+    },
+  });
   const { askValidation, validationDialog } = useConfirmValidation();
   const [versetsAudio, setVersetsAudio] = useState<Tables<'sourate_versets_audio'>[]>([]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -570,7 +598,7 @@ const SourateDetailDialog = ({
           {/* 10/12 (Nadia) : plus de carré vert ✓ ni de « 8/8 validés » ; tout centré, plus gros et en couleurs pour les enfants.
               11/12 : SANS cadre ; « versets » et « Mecquoise » en simple texte (plus de pastilles : on croyait pouvoir les toucher) */}
           <DialogTitle asChild>
-            <div className="mt-8 block w-full px-3 py-2 text-center space-y-2">
+            <div className="mt-8 block w-full rounded-3xl bg-gradient-to-b from-[#dcefff] to-transparent px-3 pb-2 pt-3 text-center space-y-2 dark:from-sky-900/40">
               <p className="font-arabic text-4xl sm:text-5xl leading-relaxed text-emerald-700 dark:text-emerald-300 [overflow-wrap:anywhere]">{sourate.name_arabic}</p>
               <p className="text-lg sm:text-xl font-extrabold text-rose-700 dark:text-rose-300 [overflow-wrap:anywhere]">{sourate.name_french}</p>
               <p className="text-sm font-semibold text-muted-foreground">📖 {sourate.verses_count} versets · 🕋 {sourate.revelation_type}</p>
@@ -600,21 +628,35 @@ const SourateDetailDialog = ({
             <BoutonValiderFantome genre="sourate" id={dbId} valide={!!sourateProgress?.is_validated} libelle={sourate.name_french}
               cles={['sourate-progress', 'user-sourate-progress', 'user-progress', 'sourate-recitations']} />
           )}
-          {/* 10/12 (Nadia) : les 3 cartes en TUILES, 2 par ligne : enregistrement du cours, récitation, sourate en PDF */}
-          <div className="grid grid-cols-2 gap-3 items-stretch">
-            {/* 🎥 « Enregistrement de <jour du cours> » (violet) */}
-            <EnregistrementCours sourateNumber={sourate.number} sourateName={sourate.name_french} />
-            {/* 🎙️ Récitation de la sourate entière */}
-            {dbId && (
-              <SourateRecitationPanel sourateId={dbId} sourateName={sourate.name_french} titre="Envoie ta récitation ICI" />
-            )}
-            {/* 🖨️ Un bouton carré « Sourate en PDF » */}
-            <button type="button" onClick={handlePrintSourate}
-              className="aspect-square w-full rounded-2xl border-2 border-green-300 bg-green-50 flex flex-col items-center justify-center gap-2 p-3 text-green-800 shadow-sm active:scale-95 transition-transform dark:bg-green-950/40 dark:text-green-200 dark:border-green-700">
-              <Printer className="h-10 w-10" aria-hidden />
-              <span className="text-xl font-extrabold leading-tight text-center">Sourate en PDF</span>
-            </button>
+          {/* 11/12 (Nadia, idée « A » + boutons de l'idée « D ») : 3 grosses icônes d'appli « Cours », « Réciter », « PDF ».
+              Cours et Réciter s'ouvrent dans une petite page (contenu inchangé : enregistrement du cours, récitation de la sourate) */}
+          <div className="flex justify-center gap-4">
+            {([
+              ['cours', '🎧', 'Cours', 'bg-[#ffd9a8]'],
+              ...(dbId ? [['reciter', '🎙️', 'Réciter', 'bg-[#ffc2cf]']] : []),
+              ['pdf', '📄', 'PDF', 'bg-[#bfe9d4]'],
+            ] as [string, string, string, string][]).map(([cle, icone, nom, fond]) => (
+              <button key={cle} type="button" aria-label={cle === 'pdf' ? 'Sourate en PDF' : cle === 'cours' ? 'Enregistrement du cours' : 'Envoyer ma récitation'}
+                onClick={() => (cle === 'pdf' ? handlePrintSourate() : setTuile(cle as 'cours' | 'reciter'))}
+                className="flex flex-col items-center gap-1 active:scale-95 transition-transform">
+                <span className={cn('relative grid h-[72px] w-[72px] place-items-center rounded-[22px] text-4xl shadow-sm', fond)} aria-hidden>
+                  {icone}
+                  {cle === 'reciter' && corrections > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-xs font-extrabold text-white">{corrections}</span>
+                  )}
+                </span>
+                <span className="text-sm font-extrabold text-foreground">{nom}</span>
+              </button>
+            ))}
           </div>
+          <Dialog open={tuile !== null} onOpenChange={(o) => { if (!o) setTuile(null); }}>
+            <DialogContent className="max-w-md max-h-[88vh] overflow-y-auto p-4" level="nested">
+              <DialogTitle className="text-center pe-6">{tuile === 'cours' ? '🎧 Cours' : '🎙️ Réciter'} · {sourate.name_french.split(' (')[0]}</DialogTitle>
+              <DialogDescription className="sr-only">{tuile === 'cours' ? 'Enregistrement du cours' : 'Envoyer ma récitation de la sourate'}</DialogDescription>
+              {tuile === 'cours' && <EnregistrementCours sourateNumber={sourate.number} sourateName={sourate.name_french} />}
+              {tuile === 'reciter' && dbId && <SourateRecitationPanel sourateId={dbId} sourateName={sourate.name_french} />}
+            </DialogContent>
+          </Dialog>
 
           {/* ✏️ Zones de contenu (texte, images, vidéos, PDF) — 2026-11-21 */}
           <ZonesContenu cible={`sourate:${sourate.number}`} isAdmin={estAdminZones} libelle={`Sourate ${sourate.number}`} />
@@ -737,7 +779,7 @@ const SourateDetailDialog = ({
                     return (
                       <div key={0} className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 space-y-1">
                         {sourate.number !== 1000 && tajwid
-                          ? <TexteTajwid verset={BASMALA_TAJWID} className="text-center" />
+                          ? <TexteTajwid bulle verset={BASMALA_TAJWID} className="text-center" />
                           : parts.map((part, i) => (
                             <img key={i} src={part.imageUrl} alt="Bismillah" className="w-full object-contain" style={{ maxHeight: '60px' }} />
                           ))}
@@ -780,23 +822,12 @@ const SourateDetailDialog = ({
                       <div className="flex-1 min-w-0 space-y-2">
                         {/* 🎨 10/12 : tajwid en couleurs ; l'image du Mushaf reste le secours (jamais ouvert sans Internet, Ayat al-Kursi) */}
                         {sourate.number !== 1000 && tajwid && covered.every((n) => versetTajwid(tajwid, sourate.number, n))
-                          ? covered.map((n) => <TexteTajwid key={n} verset={versetTajwid(tajwid, sourate.number, n)!} numero={n} />)
+                          ? covered.map((n) => <TexteTajwid key={n} bulle verset={versetTajwid(tajwid, sourate.number, n)!} numero={n} />)
                           : parts.map((part, i) => (
                             <img key={i} src={part.imageUrl} alt={`Verset ${num}`} className="w-full object-contain" style={{ maxHeight: '80px' }} />
                           ))}
                         {coveredData.map((verseData) => (
-                          <div key={verseData.id} className="space-y-1">
-                            {verseData.transliteration && (
-                              <p className="text-xs italic leading-relaxed" style={{ color: '#0f766e' }}>
-                                {verseData.transliteration}
-                              </p>
-                            )}
-                            {verseData.translation_fr && (
-                              <p className="text-xs leading-relaxed text-muted-foreground">
-                                « {verseData.translation_fr} »
-                              </p>
-                            )}
-                          </div>
+                          <PhonetiqueEtSens key={verseData.id} phonetique={verseData.transliteration} sens={verseData.translation_fr} />
                         ))}
                         {covered.length > 1
                           ? covered.map((n) => <LecteurVerset key={n} audioUrl={getCdnAudioUrl(sourate.number, n)} />)
@@ -846,7 +877,7 @@ const SourateDetailDialog = ({
                       />
                       <div className="flex-1 min-w-0 space-y-1">
                         {versetTajwid(tajwid, sourate.number, verseNum) ? (
-                          <TexteTajwid verset={versetTajwid(tajwid, sourate.number, verseNum)!} numero={verseNum} />
+                          <TexteTajwid bulle verset={versetTajwid(tajwid, sourate.number, verseNum)!} numero={verseNum} />
                         ) : (
                           <p className={cn(
                             'font-arabic text-right text-base leading-relaxed',
@@ -855,12 +886,7 @@ const SourateDetailDialog = ({
                             {verseData?.text_arabic || `﴿ ${verseNum} ﴾`}
                           </p>
                         )}
-                        {verseData?.transliteration && (
-                          <p className="text-xs text-primary/80 italic">{verseData.transliteration}</p>
-                        )}
-                        {verseData?.translation_fr && (
-                          <p className="text-xs text-muted-foreground">{verseData.translation_fr}</p>
-                        )}
+                        <PhonetiqueEtSens phonetique={verseData?.transliteration} sens={verseData?.translation_fr} />
                         {cdnAudio && <LecteurVerset audioUrl={cdnAudio} />}
                         <p className={cn(
                           'text-[10px] font-medium',

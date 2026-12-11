@@ -6,11 +6,13 @@ import { cn } from '@/lib/utils';
 /**
  * 🎨 Un verset en couleurs du tajwid (10/12, Nadia). Fond crème TOUJOURS clair (même en mode nuit) :
  * les couleurs du tajwid (bleu foncé, rouge…) restent lisibles sur tous les thèmes.
+ * 11/12 (Nadia, idée « 1 ») : `bulle` = verset dans une bulle de parole (coin bas-gauche pointu, bord doré).
  */
-export function TexteTajwid({ verset, className, numero }: { verset: VersetTajwid; className?: string; numero?: number }) {
+export function TexteTajwid({ verset, className, numero, bulle }: { verset: VersetTajwid; className?: string; numero?: number; bulle?: boolean }) {
   return (
     <p dir="rtl" lang="ar"
-      className={cn('rounded-xl bg-[#fffdf7] px-3 py-2 text-right text-[#1f1a14] text-[26px] sm:text-[30px] leading-[2.1] [overflow-wrap:anywhere] border border-[#efe2c4]', className)}
+      className={cn('bg-[#fffdf7] px-3 py-2 text-right text-[#1f1a14] text-[26px] sm:text-[30px] leading-[2.1] [overflow-wrap:anywhere]',
+        bulle ? 'rounded-[20px_20px_20px_4px] border-2 border-[#f2d9a8] shadow-sm' : 'rounded-xl border border-[#efe2c4]', className)}
       style={{ fontFamily: "'Amiri Quran', 'Noto Naskh Arabic', serif" }}>
       {verset.map((m, i) => (typeof m === 'string'
         ? <span key={i}>{m}</span>
