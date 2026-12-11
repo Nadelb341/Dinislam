@@ -1,3 +1,4 @@
+import { nomVerset } from '@/lib/nomVerset';
 import { rangParcours } from '@/lib/souratesPrecedentes';
 import { useTitreCarte } from '@/hooks/useTitreCarte';
 import { useEffect, useState, useCallback, useRef } from 'react';
@@ -255,10 +256,11 @@ const SouratesPage = () => {
         if (rec.status === 'corrected') {
           toast({
             title: '📝 Ton professeur t\'a envoyé une correction',
-            description: withName(user, `{prenom}, écoute sa correction pour ${sourateNameOf(rec.sourate_id) || 'ta sourate'}, puis refais ton audio 🎙️ Tu vas y arriver 💪`),
+            description: withName(user, `{prenom}, écoute sa correction pour ${sourateNameOf(rec.sourate_id) || 'ta sourate'}${rec.verset != null ? ` (${nomVerset(rec.verset)} : elle est juste sous ce verset)` : ''}, puis refais ton audio 🎙️ Tu vas y arriver 💪`),
           });
         }
-        if (rec.status === 'validated') {
+        // 11/12 : un VERSET (ou la basmala, 0) validé ne valide PAS la sourate entière (avant : elle passait verte à l'écran)
+        if (rec.status === 'validated' && rec.verset == null) {
           const approvedSourateId = rec.sourate_id;
           // Mark sourate as validated
           setSourateProgress(prev => {

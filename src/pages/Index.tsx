@@ -1,4 +1,5 @@
 import PresenceEnClasse from '@/components/home/PresenceEnClasse';
+import { PostItMemo } from '@/components/home/PostItMemo';
 import { useAccesPetits } from '@/hooks/usePetits';
 const AccueilPetits = lazy(() => import('@/components/petits/AccueilPetits').then((m) => ({ default: m.AccueilPetits })));
 const GestionPetits = lazy(() => import('@/components/petits/GestionPetits').then((m) => ({ default: m.GestionPetits })));
@@ -255,12 +256,17 @@ const Index = () => {
               posée dessus). La règle CSS vise chaque enfant direct de « .accueil-cartes » (lib/neigeCartes.ts) : une nouvelle
               carte ajoutée ici reçoit la neige toute seule. « sans-neige » pour une rangée qui n'est pas une carte. */}
           <AccueilCartes className={stickers ? 'avec-stickers' : undefined} style={stickers ?? undefined}>
+          {/* 📌 11/12 (Nadia) : post-it « Mémo des groupes » (enseignante) juste sous le message de bienvenue, seulement s'il y a quelque chose */}
+          {isAdmin && <SilentBoundary name="Post-it mémo"><PostItMemo /></SilentBoundary>}
           {/* 📿 Dhikr du moment (2026-11-27, idée 5) : seulement si la carte Dhikr est ouverte à cette personne
               (élève : mêmes règles que la grille ; enseignante : carte pas réglée « Personne »). Calcul sans hook (ordre des hooks inchangé).
               01/12 (Nadia : « je ne vois pas la carte Dhikr du jour ») : tout en haut, juste sous le titre, comme en automne
               (avant : sous Prière / Hadith, loin en bas une fois l'automne fini). */}
           {/* 📚 03/12 (Nadia) : côté élève, « Devoirs du jour » (ex-Cahier de texte, PLIÉ par défaut) remonte juste AU-DESSUS de la
               carte « Dhikr du jour », avec la ligne des progrès au-dessus (demande du 02/12 : progrès juste au-dessus du cahier) */}
+          {/* 📋 Présence en classe : 11/12 (Nadia) remontée juste SOUS « Signaler une absence » et AU-DESSUS de « Devoirs du jour »,
+              pliée (titre + une ligne de ronds + « En savoir + ») pour prendre peu de place */}
+          {!isAdmin && <SilentBoundary name="Présence en classe"><PresenceEnClasse repliable /></SilentBoundary>}
           {!isAdmin && !modePetits && (
             <>
               <div id="devoirs" className="scroll-mt-20"><BlocDevoirsEleve /></div>
@@ -360,8 +366,6 @@ const Index = () => {
 
           {/* 🕌 01/12 (Nadia) : la carte « Prochaine prière » est retirée de l'accueil (les horaires restent dans la page Prière,
               la date du jour est passée à côté du titre de la carte « Dhikr du jour »). */}
-          {/* 📋 Présence en classe (2026-11-19) : la ligne de l'élève, toujours visible, juste au-dessus du Hadith */}
-          {!isAdmin && <SilentBoundary name="Présence en classe"><PresenceEnClasse /></SilentBoundary>}
           {/* Hadith du Jour — version compacte sur 2 lignes (2026-11-04) :
               ligne 1 = titre + thème + arabe, ligne 2 = le hadith suivi de sa source */}
           <Encadre carte="hadith">

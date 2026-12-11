@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BASMALA_TAJWID, REGLES_TAJWID, reglesPresentes, sourateTajwid, texteSimple, versetTajwid, versetTajwidHtml, type VersetTajwid } from './tajwid';
+import { BASMALA_TAJWID, REGLES_TAJWID, lignesLegende, reglesPresentes, sourateTajwid, texteSimple, versetTajwid, versetTajwidHtml, type VersetTajwid } from './tajwid';
 
 const lire = (n: number) => JSON.parse(fs.readFileSync(path.resolve(__dirname, `../../public/data/tajwid/${String(n).padStart(3, '0')}.json`), 'utf8')) as { s: number; v: VersetTajwid[] };
 
@@ -32,6 +32,9 @@ describe('tajwid en couleurs (10/12, Nadia)', () => {
   });
   it('HTML du PDF : couleurs posées, texte échappé', () => {
     expect(versetTajwidHtml(['a<b', ['q', 'د']])).toBe(`a&lt;b<span style="color:${REGLES_TAJWID.q.couleur}">د</span>`);
-    expect(reglesPresentes([lire(112).v[0]])).toEqual(['h', 'q']);
+    expect(reglesPresentes([lire(112).v[0]])).toEqual(['q', 'h']);
+    // 11/12 : couleurs de la carte Coran (vert = nasalisation, rouge = allongements) ; « Non prononcée » sur une seule ligne
+    expect(REGLES_TAJWID.g.couleur).toBe(REGLES_TAJWID.f.couleur);
+    expect(lignesLegende(['h', 'l', 's']).length).toBe(1);
   });
 });

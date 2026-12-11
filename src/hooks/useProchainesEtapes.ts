@@ -18,6 +18,13 @@ export interface Suggestion { type: string; texte: string; cible: Cible }
  * fonction de la dernière leçon / sourate / invocation validée » ; pas de rattrapage d'un élément sauté plus haut).
  * Rien de fait → le 1er du parcours.
  */
+/**
+ * ✦ 11/12 (Nadia) : « donne la leçon Nourania et la sourate sur laquelle en est l'élève, “Tu es ici” » — des élèves recevaient
+ * la DERNIÈRE validée + 1 alors qu'ils avaient des leçons / sourates d'AVANT à revoir. « Tu es ici » = le 1ᵉʳ élément PAS validé
+ * du parcours (le même que la bulle des cartes Nourania et Sourates : celles d'avant sont toutes validées, donc il est ouvert).
+ */
+export const tuEsIci = <T,>(liste: T[], fait: (x: T) => boolean): T | undefined => liste.find((x) => !fait(x));
+
 export function apresDernierFait<T>(liste: T[], fait: (x: T) => boolean): T | undefined {
   let dernier = -1;
   liste.forEach((x, i) => { if (fait(x)) dernier = i; });
@@ -60,28 +67,27 @@ export async function chargerProchainesEtapes(ids: string[]): Promise<Record<str
     const lignesFid = (lignesF.data || []).filter((x) => x.user_id === id);
     const faitesN = new Set((nour.data || []).filter((x) => x.user_id === id).map((x) => x.lesson_id));
     const listeL = lecons.data || [];
-    // 🔢 2026-11-11 (Nadia) : la ligne JUSTE EN DESSOUS de la dernière ligne cochée par l'élève (ex. ligne 3 de la leçon 6 → « leçon 6, ligne 4 »)
-    const derniere = lignesFid[0];
+    // ✦ 11/12 (Nadia) : la leçon « Tu es ici » (1ʳᵉ pas validée) ; la ligne = celle JUSTE EN DESSOUS de la dernière ligne cochée
+    // DANS CETTE leçon (règle du 11/11), sinon la ligne 1. (Avant : la leçon de la dernière ligne cochée, n'importe où.)
     const nbLignes = (lessonId: string) => (contenus.data || []).filter((c) => c.lesson_id === lessonId)
       .reduce((s, c) => s + nombreDeLignes(lireLignes(c.lignes)), 0);
+    const l = tuEsIci(listeL, (x) => faitesN.has(x.id));
     let cible: { lecon: (typeof listeL)[number]; ligne: number } | null = null;
-    if (derniere) {
-      const lecon = listeL.find((x) => x.id === derniere.lesson_id);
-      const max = Math.max(...lignesFid.filter((x) => x.lesson_id === derniere.lesson_id).map((x) => x.ligne));
-      const total = nbLignes(derniere.lesson_id);
-      if (lecon && (!total || max < total)) cible = { lecon, ligne: max + 1 };
-      else if (lecon) { const suivante = listeL.find((x) => x.lesson_number > lecon.lesson_number); if (suivante) cible = { lecon: suivante, ligne: 1 }; }
+    if (l) {
+      const cochees = lignesFid.filter((x) => x.lesson_id === l.id).map((x) => x.ligne);
+      const max = cochees.length ? Math.max(...cochees) : 0;
+      const total = nbLignes(l.id);
+      cible = { lecon: l, ligne: total && max >= total ? total : max + 1 };
     }
-    const l = cible?.lecon ?? apresDernierFait(listeL, (x) => faitesN.has(x.id));
     if (l) {
       const ligne = cible?.ligne ?? 1;
       out.push({ type: 'nourania', texte: `lire la leçon ${l.lesson_number}, ligne ${ligne}`, cible: { v: String(l.id), l: `Leçon ${l.lesson_number}${l.title_french ? ` · ${l.title_french}` : ''}` } });
     }
 
     const faitesS = new Set((sour.data || []).filter((x) => x.user_id === id).map((x) => x.sourate_id));
-    // La sourate EN COURS DE VALIDATION (envoyée, pas encore validée), sinon la suivante du parcours
-    const enCoursS = (sourates.data || []).find((x) => x.id === (sDemandes.data || []).find((x) => x.user_id === id)?.sourate_id && !faitesS.has(x.id));
-    const s = enCoursS ?? apresDernierFait([...(sourates.data || [])].filter((x) => x.number !== 1).sort((a, b) => rangParcours(b.number) - rangParcours(a.number)), (x) => faitesS.has(x.id));
+    // ✦ 11/12 (Nadia) : la sourate « Tu es ici » = la 1ʳᵉ PAS validée du parcours ; « en cours de validation » si l'élève l'a déjà envoyée
+    const s = tuEsIci([...(sourates.data || [])].filter((x) => x.number !== 1).sort((a, b) => rangParcours(b.number) - rangParcours(a.number)), (x) => faitesS.has(x.id));
+    const enCoursS = !!s && (sDemandes.data || []).some((x) => x.user_id === id && x.sourate_id === s.id);
     if (s) { const nom = s.name_french.split(' (')[0]; out.push({ type: 'sourate', texte: enCoursS ? `terminer ${nom} (en cours de validation)` : `apprendre ${nom}`, cible: { v: String(s.number), l: `${s.number === 1000 ? '2-255' : s.number} · ${nom}` } }); }
 
     const ordre = (lettres.data || []).map((x) => x.id);

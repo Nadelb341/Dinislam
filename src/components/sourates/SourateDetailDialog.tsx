@@ -25,7 +25,7 @@ import { ScrollButtons } from '@/components/ui/ScrollButtons';
 import { useConfirmValidation } from '@/hooks/useConfirmValidation';
 import type { Tables } from '@/integrations/supabase/types';
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh';
-import { BASMALA_TAJWID, reglesPresentes, useTajwid, versetTajwid, versetTajwidHtml, REGLES_TAJWID } from '@/lib/tajwid';
+import { BASMALA_TAJWID, reglesPresentes, useTajwid, versetTajwid, versetTajwidHtml, lignesLegende } from '@/lib/tajwid';
 import { LegendeTajwid, TexteTajwid } from './TexteTajwid';
 
 function LecteurVerset({ audioUrl }: { audioUrl: string }) {
@@ -310,7 +310,7 @@ const SourateDetailDialog = ({
         return v ? `${versetTajwidHtml(v)} <span class="fin-verset">\u06DD${chiffres(n)}</span> ` : '';
       }).join('');
       const codes = reglesPresentes(nums.map((n) => versetTajwid(tajwid, sourate.number, n)));
-      const legende = codes.map((c) => `<li><span class="pastille" style="background:${REGLES_TAJWID[c].couleur}"></span><b>${REGLES_TAJWID[c].nom}</b> : ${REGLES_TAJWID[c].detail}</li>`).join('');
+      const legende = lignesLegende(codes).map((r) => `<li><span class="pastille" style="background:${r.couleur}"></span><b>${r.nom}</b> : ${r.detail}</li>`).join('');
       content = `${basmala}<p class="tajwid">${texte}</p><ul class="legende">${legende}</ul>`;
     } else if (sourateVerses) {
       content = sourateVerses
@@ -567,15 +567,13 @@ const SourateDetailDialog = ({
       <DialogContent className="max-w-lg p-0 overflow-hidden">
         <div ref={scrollRef} onScroll={handleScroll} className="max-h-[85vh] overflow-y-auto p-6 space-y-4">
         <DialogHeader className="pr-0">
-          {/* 10/12 (Nadia) : plus de carré vert ✓ ni de « 8/8 validés » ; tout centré, plus gros et en couleurs pour les enfants */}
+          {/* 10/12 (Nadia) : plus de carré vert ✓ ni de « 8/8 validés » ; tout centré, plus gros et en couleurs pour les enfants.
+              11/12 : SANS cadre ; « versets » et « Mecquoise » en simple texte (plus de pastilles : on croyait pouvoir les toucher) */}
           <DialogTitle asChild>
-            <div className="mt-8 block w-full rounded-2xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 via-rose-50 to-sky-50 px-3 py-4 text-center space-y-2 dark:from-amber-950/30 dark:via-rose-950/20 dark:to-sky-950/30 dark:border-amber-800">
+            <div className="mt-8 block w-full px-3 py-2 text-center space-y-2">
               <p className="font-arabic text-4xl sm:text-5xl leading-relaxed text-emerald-700 dark:text-emerald-300 [overflow-wrap:anywhere]">{sourate.name_arabic}</p>
               <p className="text-lg sm:text-xl font-extrabold text-rose-700 dark:text-rose-300 [overflow-wrap:anywhere]">{sourate.name_french}</p>
-              <div className="flex flex-wrap justify-center gap-2 text-sm font-bold">
-                <span className="rounded-full bg-amber-200/80 px-3 py-1 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100">📖 {sourate.verses_count} versets</span>
-                <span className="rounded-full bg-sky-200/80 px-3 py-1 text-sky-900 dark:bg-sky-900/50 dark:text-sky-100">🕋 {sourate.revelation_type}</span>
-              </div>
+              <p className="text-sm font-semibold text-muted-foreground">📖 {sourate.verses_count} versets · 🕋 {sourate.revelation_type}</p>
               {sourateProgress?.is_validated ? (
                 <span className="inline-block rounded-xl bg-green-500 px-3 py-1.5 text-sm font-bold text-white shadow-sm">✅ Sourate validée</span>
               ) : needsRecitation && versePercentage >= 100 ? (
@@ -744,6 +742,10 @@ const SourateDetailDialog = ({
                             <img key={i} src={part.imageUrl} alt="Bismillah" className="w-full object-contain" style={{ maxHeight: '60px' }} />
                           ))}
                         {bismillahAudio && <LecteurVerset audioUrl={bismillahAudio} />}
+                        {/* 🎙️ 11/12 (Nadia) : « M'enregistrer pour la basmala » (verset 0) ; pas pour Ayat al-Kursi (ligne 0 = début du verset) */}
+                        {dbId && !estAdminZones && sourate.number !== 1000 && (
+                          <SourateRecitationPanel compact sourateId={dbId} verset={0} sourateName={`${sourate.name_french}`} />
+                        )}
                       </div>
                     );
                   }

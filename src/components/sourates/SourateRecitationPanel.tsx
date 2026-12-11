@@ -19,6 +19,7 @@ import { moveToTrash } from '@/lib/trash';
 import { errorMessage } from '@/lib/utils';
 import { AudioPrive } from '@/components/shared/FichiersPrives';
 import { saveDraft, loadDraft, clearDraft } from '@/hooks/useDraftRecovery';
+import { nomVerset } from '@/lib/nomVerset';
 
 interface SourateRecitationPanelProps {
   /** Récitation d'une sourate… */
@@ -31,7 +32,7 @@ interface SourateRecitationPanelProps {
   theme?: 'rose' | 'night';
   /** Envoi facultatif (99 noms, 20 ans et plus) : « (optionnel) » à côté du titre */
   optional?: boolean;
-  /** 🎙️ 10/12 (Nadia) : « M'enregistrer pour ce verset » — la récitation vise UN verset (colonne `verset`) */
+  /** 🎙️ 10/12 (Nadia) : « M'enregistrer pour ce verset » — la récitation vise UN verset (colonne `verset`) ; 0 = la basmala (11/12) */
   verset?: number;
   /** Titre de la carte (10/12 : « Envoie ta récitation ICI », centré) */
   titre?: string;
@@ -78,7 +79,8 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
   const t = THEMES[theme];
   const isName = allahNameId != null;
   // Clé propre à l'élément (sourate ou nom) pour le cache, le canal en direct et le dossier des fichiers
-  const targetKey = isName ? `allah-${allahNameId}` : sourateId && (verset ? `${sourateId}-v${verset}` : sourateId);
+  const unVerset = verset != null; // ⚠️ 0 = basmala : ne JAMAIS tester `verset` comme vrai/faux
+  const targetKey = isName ? `allah-${allahNameId}` : sourateId && (unVerset ? `${sourateId}-v${verset}` : sourateId);
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [recording, setRecording] = useState(false);
@@ -122,7 +124,7 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
         .eq(isName ? 'allah_name_id' : 'sourate_id', (isName ? allahNameId : sourateId)!)
         .eq('student_id', user!.id);
       // Un verset : seulement ses envois ; la sourate entière : seulement les envois SANS verset
-      if (!isName) q = verset ? q.eq('verset', verset) : q.is('verset', null);
+      if (!isName) q = unVerset ? q.eq('verset', verset) : q.is('verset', null);
       const { data, error } = await q.order('created_at', { ascending: false });
       if (error) throw error;
       // 🔒 Les adresses restent celles de la base ; le lien signé est fait au moment de jouer (AudioPrive, lib fichiersPrives)
@@ -266,7 +268,7 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
         title: isName ? '✨ Nouvel audio d\'un nom d\'Allah' : '🎙️ Nouvelle récitation à écouter', category: 'adm_valid', type: 'admin',
         body: isName
           ? `${user.user_metadata?.full_name || 'Un élève'} t'a envoyé son audio du nom ${sourateName}.`
-          : `${user.user_metadata?.full_name || 'Un élève'} t'a envoyé sa récitation de ${sourateName}${verset ? `, verset ${verset}` : ''}.`,
+          : `${user.user_metadata?.full_name || 'Un élève'} t'a envoyé sa récitation de ${sourateName}${unVerset ? `, ${nomVerset(verset)}` : ''}.`,
         data: { url: isName ? '/?admin=allah-names-audio' : '/?admin=recitations-audio' },
       });
 
@@ -299,7 +301,7 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
           // 10/12 (Nadia) : bouton surligné en rouge sous chaque verset
           <button type="button" onClick={() => void startRecording()}
             className="w-full rounded-xl border-2 border-red-500 bg-white px-3 py-2 text-sm font-bold text-red-700 shadow-sm active:scale-[.98] dark:bg-background dark:text-red-300">
-            🎙️ M'enregistrer pour ce verset
+            {verset === 0 ? '🎙️ M\'enregistrer pour la basmala' : '🎙️ M\'enregistrer pour ce verset'}
           </button>
         ) : (
           <BoutonEnregistrer enregistrement={recording} secondes={seconds} onCommencer={() => void startRecording()} onArreter={stopRecording}
@@ -325,7 +327,7 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
       {/* Past recitations */}
       {recitations && recitations.length > 0 && (
         <div className={t.sep}>
-          <p className={t.pastTitle}>{isName ? 'Mes audios envoyés' : verset ? 'Mes envois pour ce verset' : 'Mes récitations envoyées'}</p>
+          <p className={t.pastTitle}>{isName ? 'Mes audios envoyés' : verset === 0 ? 'Mes envois pour la basmala' : unVerset ? 'Mes envois pour ce verset' : 'Mes récitations envoyées'}</p>
           {recitations.map((r) => {
             const st = STATUS_LABELS[r.status] || STATUS_LABELS.pending;
             return (

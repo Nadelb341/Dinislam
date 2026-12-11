@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
  * gardée sur l'appareil dès la 1ʳᵉ ouverture (service worker) → lisible sans Internet.
  * Format d'un verset : liste de morceaux, soit du texte simple, soit [code de la règle, texte].
  * Police : Amiri Quran (licence libre SIL OFL 1.1, `public/fonts/amiri-quran.woff2` + `amiri-quran-OFL.txt`).
- * Couleurs : celles du code couleur d'alquran.cloud (le même que les Mushaf « tajwid » en couleurs).
+ * Couleurs : celles de la carte « Coran » (Coran Al-Tajwid, Dar Al-Maarifah), depuis le 11/12.
  */
 export type MorceauTajwid = string | [string, string];
 export type VersetTajwid = MorceauTajwid[];
@@ -15,23 +15,26 @@ export type VersetTajwid = MorceauTajwid[];
 export interface RegleTajwid { nom: string; detail: string; couleur: string }
 
 export const REGLES_TAJWID: Record<string, RegleTajwid> = {
-  h: { nom: 'Hamzat al-wasl', detail: 'ne se prononce pas quand on enchaîne', couleur: '#9a9a9a' },
-  l: { nom: 'Lâm solaire', detail: 'le lâm ne se prononce pas', couleur: '#9a9a9a' },
-  s: { nom: 'Lettre muette', detail: 'ne se prononce pas', couleur: '#9a9a9a' },
-  n: { nom: 'Madd naturel', detail: '2 temps', couleur: '#537FFF' },
-  p: { nom: 'Madd permis', detail: '2, 4 ou 6 temps', couleur: '#4050FF' },
-  o: { nom: 'Madd obligatoire', detail: '4 ou 5 temps', couleur: '#2144C1' },
-  m: { nom: 'Madd nécessaire', detail: '6 temps', couleur: '#000EBC' },
-  q: { nom: 'Qalqala', detail: 'la lettre « rebondit »', couleur: '#DD0008' },
-  g: { nom: 'Ghunna', detail: 'son du nez, 2 temps', couleur: '#FF7E1E' },
-  f: { nom: 'Ikhfâ\'', detail: 'le noûn est caché', couleur: '#9400A8' },
-  c: { nom: 'Ikhfâ\' shafawî', detail: 'le mîm est caché', couleur: '#D500B7' },
-  i: { nom: 'Iqlâb', detail: 'le noûn devient mîm', couleur: '#26BFFD' },
-  a: { nom: 'Idghâm avec ghunna', detail: 'le noûn entre dans la lettre suivante, avec le nez', couleur: '#169777' },
-  u: { nom: 'Idghâm sans ghunna', detail: 'le noûn entre dans la lettre suivante', couleur: '#169200' },
-  w: { nom: 'Idghâm shafawî', detail: 'le mîm entre dans le mîm suivant', couleur: '#58B800' },
-  d: { nom: 'Idghâm mutajânisayn', detail: 'deux lettres de même sortie', couleur: '#8a8a8a' },
-  b: { nom: 'Idghâm mutaqâribayn', detail: 'deux lettres de sorties proches', couleur: '#8a8a8a' },
+  // 🎨 11/12 (Nadia : « les mêmes codes couleurs que dans la carte Coran ») : code du Coran Al-Tajwid (Dar Al-Maarifah) de la
+  // carte « Coran », page « Un exemple qui explique » : ROUGE = allongements, VERT = nasalisations, BLEU = qalqala, GRIS = non prononcé.
+  // Couleurs relevées sur cette page. (Avant : code d'alquran.cloud, sans vert ni jaune.)
+  m: { nom: 'Prolongation nécessaire', detail: '6 voyelles', couleur: '#B3121C' },
+  o: { nom: 'Prolongation obligatoire', detail: '4 ou 5 voyelles', couleur: '#F2101E' },
+  p: { nom: 'Prolongation permise', detail: '2, 4 ou 6 voyelles', couleur: '#F26A12' },
+  n: { nom: 'Prolongation normale', detail: '2 voyelles', couleur: '#E59A10' },
+  g: { nom: 'Nasalisation (ghunna)', detail: '2 voyelles', couleur: '#3F9420' },
+  a: { nom: 'Assimilation avec nasalisation', detail: 'le noûn entre dans la lettre suivante, avec le nez', couleur: '#3F9420' },
+  f: { nom: 'Nasalisation cachée (ikhfâ\')', detail: 'le noûn est caché', couleur: '#3F9420' },
+  c: { nom: 'Nasalisation cachée du mîm', detail: 'le mîm est caché', couleur: '#3F9420' },
+  i: { nom: 'Substitution (iqlâb)', detail: 'le noûn devient mîm', couleur: '#3F9420' },
+  w: { nom: 'Assimilation du mîm', detail: 'le mîm entre dans le mîm suivant, avec le nez', couleur: '#3F9420' },
+  q: { nom: 'Qalqala', detail: 'la lettre « rebondit »', couleur: '#0A9DE0' },
+  h: { nom: 'Non prononcée', detail: 'hamzat al-wasl, ne se prononce pas quand on enchaîne', couleur: '#A3A3A3' },
+  l: { nom: 'Non prononcée', detail: 'lâm solaire, ne se prononce pas', couleur: '#A3A3A3' },
+  s: { nom: 'Non prononcée', detail: 'lettre muette', couleur: '#A3A3A3' },
+  u: { nom: 'Assimilation non prononcée', detail: 'le noûn entre dans la lettre suivante, sans le nez', couleur: '#A3A3A3' },
+  d: { nom: 'Assimilation non prononcée', detail: 'deux lettres de même sortie', couleur: '#A3A3A3' },
+  b: { nom: 'Assimilation non prononcée', detail: 'deux lettres de sorties proches', couleur: '#A3A3A3' },
 };
 
 /** Basmala en couleurs (= Al-Fâtiha 1:1 du même fichier), pour la ligne « bismillah » en tête des sourates */
@@ -67,6 +70,18 @@ export function reglesPresentes(versets: (VersetTajwid | null)[]): string[] {
   const vus = new Set<string>();
   for (const v of versets) for (const m of v ?? []) if (typeof m !== 'string' && REGLES_TAJWID[m[0]]) vus.add(m[0]);
   return Object.keys(REGLES_TAJWID).filter((k) => vus.has(k));
+}
+
+/** Lignes de la légende : une ligne par nom de règle (h, l, s = « Non prononcée » : une seule ligne, détails réunis) */
+export function lignesLegende(codes: string[]): RegleTajwid[] {
+  const parNom = new Map<string, RegleTajwid>();
+  for (const c of codes) {
+    const r = REGLES_TAJWID[c]; if (!r) continue;
+    const deja = parNom.get(r.nom);
+    if (!deja) parNom.set(r.nom, { ...r });
+    else if (!deja.detail.includes(r.detail)) deja.detail += ` ; ${r.detail}`;
+  }
+  return [...parNom.values()];
 }
 
 const echap = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

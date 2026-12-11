@@ -11,7 +11,6 @@ import { courseAfter, courseLabel, inDays, WEEKDAYS, type CahierVue } from '@/li
 import { saveDraft, loadDraft, clearDraft } from '@/hooks/useDraftRecovery';
 import { errorMessage, cn } from '@/lib/utils';
 import { isLate, type AdminTask, type TodoGroup } from '@/lib/adminTasks';
-import type { WeeklyProgram } from '@/lib/weeklyProgram';
 import { useNavigate } from 'react-router';
 import { CartesGroupe } from './CartesGroupe';
 
@@ -20,7 +19,7 @@ const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 /**
  * 📓 Déroulé du cours (proposition « D » choisie par Nadia, 2026-10-26) en tête de chaque groupe du Cahier de texte :
- * horaire du cours (vacances de la zone C sautées), « Cette semaine » (diamants, devoirs à valider, élèves prêts),
+ * horaire du cours (vacances de la zone C sautées), [« Cette semaine » retiré le 11/12],
  * ① Avant le cours · ② Pendant (Mode cours, « Ce qu'on a vu », dupliquer la séance) · ③ Après (distribuer les devoirs, niveaux) · 🗂️ Mémo,
  * et les boutons 📊 Tableau de la classe, 📋 Récapitulatif, 📊 Bilan trimestriel (raccourci vers le bouclier).
  */
@@ -44,20 +43,13 @@ export function GroupCockpit({ group, tasks, onOpen, onCourseMode, onMemo, memoO
   const members = group.memberIds;
   const nextDay = next ? ymd(next) : null;
 
-  // « Cette semaine » : diamants des élèves du groupe, devoirs à valider, élèves prêts pour le prochain cours
+  // 🎙️ Devoirs rendus à valider (carte ③) — 11/12 : diamants et « prêts » retirés avec le bandeau « Cette semaine »
   const { data: semaine } = useQuery({
-    queryKey: ['cahier-classe', 'cockpit', group.id ?? 'general', nextDay],
+    queryKey: ['cahier-classe', 'cockpit', group.id ?? 'general'],
     enabled: members.length > 0,
     queryFn: async () => {
-      const [{ data: view }, { data: rendus }, { data: prets }] = await Promise.all([
-        supabase.rpc('weekly_program_view', {}),
-        supabase.from('devoirs_rendus').select('student_id').eq('statut', 'rendu').in('student_id', members),
-        nextDay ? supabase.from('course_ready').select('student_id').eq('course_date', nextDay).in('student_id', members) : Promise.resolve({ data: [] as { student_id: string }[] }),
-      ]);
-      const progs = ((view || []) as unknown as WeeklyProgram[]).filter((p) => members.includes(p.student_id));
-      const total = progs.reduce((s, p) => s + p.items.length, 0);
-      const done = progs.reduce((s, p) => s + p.items.filter((i) => i.done).length, 0);
-      return { total, done, aValider: (rendus || []).length, prets: new Set((prets || []).map((r) => r.student_id)).size };
+      const { data: rendus } = await supabase.from('devoirs_rendus').select('student_id').eq('statut', 'rendu').in('student_id', members);
+      return { aValider: (rendus || []).length };
     },
   });
 
@@ -108,9 +100,7 @@ export function GroupCockpit({ group, tasks, onOpen, onCourseMode, onMemo, memoO
     toast.success(`🔁 ${lignes.length} ligne${lignes.length > 1 ? 's' : ''} recopiée${lignes.length > 1 ? 's' : ''} pour le ${courseLabel(suivant)}`);
   };
 
-  const pct = semaine && semaine.total ? Math.round((semaine.done / semaine.total) * 100) : 0;
   const aPreparer = tasks.filter((t) => !t.done && t.to_prepare).length;
-  const aApporter = tasks.filter((t) => !t.done && t.to_bring).length;
   const lignesMemo = tasks.filter((t) => !t.done).length;
   const aValider = semaine?.aValider ?? 0;
 
@@ -138,18 +128,7 @@ export function GroupCockpit({ group, tasks, onOpen, onCourseMode, onMemo, memoO
         </button>
       ))}
 
-      {/* Cette semaine */}
-      <div className="rounded-2xl bg-gradient-to-br from-[#2457a5] to-[#1e3a8a] text-white px-4 py-3">
-        <p className="text-lg font-extrabold">Cette semaine</p>
-        <p className="text-sm text-white/90">
-          💎 {semaine?.done ?? 0} diamant{(semaine?.done ?? 0) > 1 ? 's' : ''} sur {semaine?.total ?? 0}
-          {' · '}🎙️ {semaine?.aValider ?? 0} à valider
-          {group.id && next ? ` · ✅ ${semaine?.prets ?? 0}/${members.length} prêts` : ''}
-          {aApporter ? ` · 🧳 ${aApporter} à apporter` : ''}
-        </p>
-        <div className="mt-2 h-2 rounded-full bg-white/25 overflow-hidden"><div className="h-full bg-yellow-300 transition-all duration-500" style={{ width: `${pct}%` }} /></div>
-      </div>
-
+      {/* 11/12 (Nadia) : bandeau « Cette semaine » RETIRÉ (diamants, à valider, prêts) ; « à valider » reste sur la carte ③ */}
       {/* ① ② ③ 🗂️ — ⋮ Modifier / Renommer / Supprimer et appui long pour les ranger (2026-11-05) */}
       <CartesGroupe contenu={{
         avant: {
@@ -188,7 +167,7 @@ export function GroupCockpit({ group, tasks, onOpen, onCourseMode, onMemo, memoO
               className={cn('shrink-0 min-w-[22px] h-[22px] px-1 rounded-full text-[11px] font-bold grid place-items-center bg-destructive text-destructive-foreground', tasks.some(isLate) && 'animate-pulse')}>{lignesMemo}</button>
           ) : null,
           phrase: 'Prochain cours, à préparer, à apporter, notes et fichiers',
-          boutons: <button type="button" onClick={onMemo} className={cn('mt-auto rounded-xl py-2 text-xs font-extrabold text-white', memoOpen ? 'bg-violet-800' : 'bg-violet-600')}>{memoOpen ? '▲ Fermer le mémo' : '▼ Ouvrir le mémo'}</button>,
+          boutons: <button type="button" onClick={onMemo} aria-expanded={memoOpen} className="mt-auto rounded-xl py-2 text-xs font-extrabold text-white bg-violet-600">🗂️ Ouvrir le mémo</button>,
         },
       }} />
 

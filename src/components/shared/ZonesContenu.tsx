@@ -126,7 +126,7 @@ export function ZonesContenu({ cible, isAdmin, libelle, vide, eleveId }: {
   };
 
   if (!isAdmin) {
-    if (!zones.length) return vide ? <p className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-4 text-center font-semibold">{vide}</p> : null;
+    if (!zones.length) return vide ? <p className="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-2 py-3 text-center text-sm font-semibold">{vide}</p> : null;
     return (
       <div className="space-y-3">{zones.map((z) => (
         <div key={z.id} className="space-y-2">

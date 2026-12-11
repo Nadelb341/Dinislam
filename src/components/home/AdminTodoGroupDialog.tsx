@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -141,9 +141,8 @@ export function AdminTodoGroupDialog({ group, tasks, students, onClose, openCahi
   const [vue, setVue] = useState<CahierVue | null>(null);
   const [cahierKey, setCahierKey] = useState(0);
   // 🗂️ Mémo (les 4 onglets) : ouvert ou fermé, retenu sur l'appareil
-  const [memoOpen, setMemoOpenState] = useState(() => { try { return localStorage.getItem('dinislam_cahier_memo') !== '0'; } catch { return true; } });
-  const setMemoOpen = (v: boolean) => { setMemoOpenState(v); try { localStorage.setItem('dinislam_cahier_memo', v ? '1' : '0'); } catch { /* stockage indisponible */ } };
-  const memoRef = useRef<HTMLDivElement>(null);
+  // 🗂️ 11/12 (Nadia) : le mémo s'ouvre dans une PETITE PAGE à part (avant : déplié sous les cartes, ouvert ou fermé gardé sur l'appareil)
+  const [memoOpen, setMemoOpen] = useState(false);
   const [spoken, setSpoken] = useState<string | null>(null);
   const [homeworkFor, setHomeworkFor] = useState<AdminTask | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -180,8 +179,7 @@ export function AdminTodoGroupDialog({ group, tasks, students, onClose, openCahi
     setVue(openCahier ? 'devoirs' : aller === 'valider' ? 'tableau' : null);
     if (aller === 'memo') {
       setMemoOpen(true);
-      setTimeout(() => memoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
-    }
+    } else setMemoOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seulement à l'ouverture du groupe (pas à chaque ligne ajoutée)
   }, [group, openCahier, aller]);
   useEffect(() => {
@@ -575,8 +573,8 @@ export function AdminTodoGroupDialog({ group, tasks, students, onClose, openCahi
           {/* 📓 Déroulé du cours (proposition D) ; les écrans du cahier s'ouvrent à la place (← Retour pour revenir) */}
           {vue === null ? (
             <GroupCockpit group={{ ...group, memberIds: groupStudents.map((x) => x.user_id) }} tasks={tasks} onOpen={(v) => { if (v === 'devoirs') setCahierKey((k) => k + 1); setVue(v); }}
-              onCourseMode={() => setCourseOpen(true)} memoOpen={memoOpen} onMemo={() => setMemoOpen(!memoOpen)}
-              onAllerMemo={() => { setMemoOpen(true); setTimeout(() => memoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100); }} />
+              onCourseMode={() => setCourseOpen(true)} memoOpen={memoOpen} onMemo={() => setMemoOpen(true)}
+              onAllerMemo={() => setMemoOpen(true)} />
           ) : (
             <div className="rounded-2xl border border-border p-2">
               {vue === 'devoirs' && <AdminHomework key={cahierKey} onBack={() => { setVue(null); setEleveDuDevoir(null); }} groupeId={group.id} ouvrirEleveId={eleveDuDevoir} />}
@@ -586,9 +584,14 @@ export function AdminTodoGroupDialog({ group, tasks, students, onClose, openCahi
             </div>
           )}
 
-          {vue === null && memoOpen && (<>
+          {/* 🗂️ Mémo : petite page à part (11/12, Nadia) avec les 4 onglets Prochain cours / Devoirs à préparer / À apporter / Mémo */}
+          <Dialog open={memoOpen} onOpenChange={setMemoOpen}>
+            <DialogContent className="max-w-lg max-h-[88vh] overflow-y-auto p-4" level="nested">
+              <DialogTitle className="text-center pe-6 [overflow-wrap:anywhere]">🗂️ Mémo · {group.name}</DialogTitle>
+              <DialogDescription className="sr-only">Prochain cours, devoirs à préparer, à apporter, notes et fichiers du groupe</DialogDescription>
+              <div className="space-y-4">
           {/* Les 4 onglets de couleur */}
-          <div ref={memoRef} role="tablist" className="scroll-mt-4 grid grid-cols-4 gap-1">
+          <div role="tablist" className="grid grid-cols-4 gap-1">
             {KINDS.map((k) => {
               const count = k.key === 'cours' ? course.todo.length : k.key === 'preparer' ? toPrepare.length : k.key === 'apporter' ? course.bring.length : open.length;
               const active = kind === k.key;
@@ -683,7 +686,9 @@ export function AdminTodoGroupDialog({ group, tasks, students, onClose, openCahi
               </div>
             )}
           </div>
-          </>)}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
         <ScrollButtons showTop={showTop} showBottom={showBottom} onScrollTop={scrollToTop} onScrollBottom={scrollToBottom} position="absolute" />
 

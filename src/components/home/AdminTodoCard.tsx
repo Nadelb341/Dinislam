@@ -12,10 +12,10 @@ import { ChevronDown } from 'lucide-react';
 import { DRAFT_RESUME_EVENT, takeDraftResume } from '@/lib/pendingDrafts';
 import { DropoutAlerts } from './DropoutAlerts';
 import { AdminTodoGroupDialog } from './AdminTodoGroupDialog';
-import { draftKeyOf, isLate, sortTasks, type AdminTask, type TodoGroup, type TodoStudent } from '@/lib/adminTasks';
+import { useGroupesCahier, useTachesCahier } from '@/hooks/useCahierTaches';
+import { draftKeyOf, isLate, sortTasks, type TodoGroup, type TodoStudent } from '@/lib/adminTasks';
 
 const COLLAPSE_KEY = 'dinislam_todo_collapsed';
-const MAX_LINES = 4;
 const GENERAL: Omit<TodoGroup, 'memberIds'> = { id: null, name: 'Général', color: 'bg-slate-400' };
 
 /**
@@ -44,6 +44,9 @@ export function AdminTodoCard() {
     if (q.get('open') !== 'todo') return;
     setCollapsed(false);
     if (q.get('cahier') === '1') { setOpenCahier(true); setOpenId(null); }
+    // 📌 Post-it « Mémo » de l'accueil (11/12) : ouvre le mémo du groupe touché
+    const gq = q.get('groupe');
+    if (gq) { setAller(q.get('aller') === 'memo' ? 'memo' : null); setOpenId(gq === 'general' ? null : gq); }
     // 🤖 « Les devoirs de la semaine sont prêts » (mardi soir) : « ✨ Donner au groupe » s'ouvre dans le 1er groupe touché
     if (q.get('donnerGroupe') === '1') { try { sessionStorage.setItem('dinislam_ouvrir_donner_groupe', '1'); } catch { /* stockage indisponible */ } }
     setTimeout(() => sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
@@ -59,30 +62,9 @@ export function AdminTodoCard() {
     });
   };
 
-  const { data: groups = [] } = useQuery({
-    queryKey: ['admin-todo-groups'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('student_groups')
-        .select('id, name, color, position, student_group_members ( user_id )')
-        .order('position', { ascending: true, nullsFirst: false })
-        .order('name');
-      if (error) throw error;
-      return (data || []).map((g): TodoGroup => ({
-        id: g.id, name: g.name, color: g.color || 'bg-primary',
-        memberIds: (g.student_group_members || []).map((m) => m.user_id),
-      }));
-    },
-  });
-
-  const { data: tasks = [] } = useQuery({
-    queryKey: ['admin-tasks'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('admin_tasks').select('*').order('position');
-      if (error) throw error;
-      return (data || []) as AdminTask[];
-    },
-  });
+  // Mêmes requêtes que le post-it « Mémo » de l'accueil (hooks/useCahierTaches.ts, 11/12)
+  const { data: groups = [] } = useGroupesCahier();
+  const { data: tasks = [] } = useTachesCahier();
 
   const { data: students = [] } = useQuery({
     queryKey: ['admin-todo-students'],
@@ -147,12 +129,15 @@ export function AdminTodoCard() {
   // 🗂️ Une carte de groupe (rendue dans la liste réordonnable, ou seule pour « Général »)
   const carteGroupe = (g: TodoGroup, dragProps?: DragItemProps) => {
             const { ref: dragRef, style: dragStyle, isDragging, ...dragAttrs } = dragProps ?? ({} as Partial<DragItemProps>);
-            const { open, done } = sortTasks(tasksOf(g.id));
-            // 🎒 Prochain cours d'abord, puis les autres tâches, puis les faites de la semaine
-            const lines = [...open.filter((t) => t.next_course), ...open.filter((t) => t.to_prepare), ...open.filter((t) => !t.next_course && !t.to_prepare), ...done.filter((t) => (t.done_at ?? '') >= new Date(Date.now() - 7 * 86400000).toISOString())];
-            const shown = lines.slice(0, MAX_LINES);
-            const more = lines.length - shown.length;
+            const { open } = sortTasks(tasksOf(g.id));
             const late = open.some(isLate);
+            // 🧩 11/12 (Nadia : « présente les groupes sous forme de tuiles ») : nom centré + pastilles + petit résumé ;
+            // le détail des lignes est dans le mémo du groupe (et le post-it « Mémo des groupes » de l'accueil)
+            const nCours = open.filter((t) => t.next_course && !t.to_bring).length;
+            const nPrep = open.filter((t) => t.to_prepare).length;
+            const nApp = open.filter((t) => t.to_bring).length;
+            const nMemo = open.filter((t) => !t.next_course && !t.to_prepare).length;
+            const resume = [nCours && `🎒 ${nCours}`, nPrep && `📚 ${nPrep}`, nApp && `🧳 ${nApp}`, nMemo && `🗒️ ${nMemo}`].filter(Boolean).join('  ');
             return (
               <button
                 key={g.id ?? 'general'}
@@ -161,13 +146,13 @@ export function AdminTodoCard() {
                 ref={dragRef}
                 style={dragStyle}
                 {...dragAttrs}
-                className={`relative overflow-hidden rounded-xl bg-card text-start shadow-sm transition-transform active:scale-[0.98] min-w-0 touch-manipulation ${isDragging ? 'opacity-40 ring-2 ring-sky-400' : ''}`}
+                className={`relative overflow-hidden rounded-2xl bg-card text-center shadow-sm transition-transform active:scale-[0.97] min-w-0 min-h-[84px] touch-manipulation ${isDragging ? 'opacity-40 ring-2 ring-sky-400' : ''}`}
               >
-                <span className={`absolute inset-0 opacity-[0.13] ${g.color}`} aria-hidden />
+                <span className={`absolute inset-0 opacity-[0.18] ${g.color}`} aria-hidden />
                 <span className={`absolute inset-x-0 top-0 h-1.5 ${g.color}`} aria-hidden />
-                <span className="relative flex flex-col gap-1 p-2.5 pt-3">
-                  <span className="flex items-start gap-1.5">
-                    <span className="flex-1 min-w-0 text-[13px] font-bold leading-tight text-foreground [overflow-wrap:anywhere]">{g.name}</span>
+                <span className="relative flex h-full flex-col items-center justify-center gap-1 px-1.5 pb-2 pt-3">
+                  <span className="text-[13px] font-extrabold leading-tight text-foreground [overflow-wrap:anywhere]">{g.name}</span>
+                  <span className="flex flex-wrap items-center justify-center gap-1">
                     <DraftDot draftKey={draftKeyOf(g.id)} />
                     {/* Pastilles touchables : on va directement à l'endroit concerné */}
                     {aValiderDe(g) > 0 && (
@@ -188,21 +173,7 @@ export function AdminTodoCard() {
                       </span>
                     )}
                   </span>
-                  {shown.length === 0 ? (
-                    <span className="text-[12px] text-muted-foreground">Rien à faire 🎉 · touche pour ajouter</span>
-                  ) : (
-                    <span className="flex flex-col gap-0.5">
-                      {shown.map((t) => (
-                        <span
-                          key={t.id}
-                          className={`block truncate text-[12px] leading-snug ${t.done ? 'line-through text-muted-foreground' : isLate(t) ? 'text-destructive font-semibold' : 'text-foreground'}`}
-                        >
-                          {t.done ? '• ' : t.to_bring ? '🧳 ' : t.next_course ? '🎒 ' : t.to_prepare ? '📚 ' : t.urgent ? '⭐ ' : '• '}{t.title}
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                  {more > 0 && <span className="text-[11px] font-semibold text-primary">+ {more} autre{more > 1 ? 's' : ''} →</span>}
+                  {resume && <span className="text-[11px] text-muted-foreground">{resume}</span>}
                 </span>
               </button>
             );
@@ -226,7 +197,7 @@ export function AdminTodoCard() {
       </button>
 
       {!collapsed && (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2.5 px-3 pb-3 items-start">
+        <div className="grid grid-cols-3 md:grid-cols-4 gap-2 px-3 pb-3 items-stretch">
           {/* ✋ Appui long + glisser pour ranger les groupes (2026-11-05) : même ordre partout (registre, listes…). « Général » reste à la fin */}
           <SortableCardList items={groups.filter((g): g is TodoGroup & { id: string } => !!g.id)} strategy={rectSortingStrategy} onReorder={(n) => void rangerGroupes(n)}
             onDragStart={() => { try { navigator.vibrate?.(15); } catch { /* rien */ } }}

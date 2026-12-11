@@ -84,13 +84,17 @@ export function CartesGroupe({ contenu }: { contenu: Record<CleCarte, { phrase: 
             return (
               <div ref={ref} style={style} {...attrs}
                 className={`rounded-2xl border bg-card p-2.5 flex flex-col gap-1.5 touch-manipulation ${isDragging ? 'opacity-40 ring-2 ring-sky-400' : ''}`}>
-                <div className="flex items-start gap-1">
-                  <p className="flex-1 min-w-0 text-sm font-extrabold [overflow-wrap:anywhere]">{nomComplet(k)}</p>
-                  {contenu[k].pastille}
+                {/* 11/12 (Nadia) : titres CENTRÉS (pastille devant le titre, ⋮ dans le coin droit, même place gardée à gauche) ;
+                    mots jamais coupés en deux */}
+                <div className="relative min-h-[28px] px-6">
+                  <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm font-extrabold [overflow-wrap:normal] [word-break:normal] [hyphens:none]">
+                    {contenu[k].pastille}<span>{nomComplet(k)}</span>
+                  </p>
+                  <div className="absolute -right-1 -top-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button type="button" aria-label={`Options de la carte ${titreDe(r, k)}`} onPointerDown={(e) => e.stopPropagation()}
-                        className="-mt-1 -me-1 h-7 w-7 shrink-0 grid place-items-center rounded-lg text-muted-foreground hover:bg-muted">
+                        className="h-7 w-7 shrink-0 grid place-items-center rounded-lg text-muted-foreground hover:bg-muted">
                         <MoreVertical className="h-4 w-4" />
                       </button>
                     </DropdownMenuTrigger>
@@ -106,6 +110,7 @@ export function CartesGroupe({ contenu }: { contenu: Record<CleCarte, { phrase: 
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
+                  </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground [overflow-wrap:anywhere]">{phraseCustom || contenu[k].phrase}</p>
                 {contenu[k].boutons}

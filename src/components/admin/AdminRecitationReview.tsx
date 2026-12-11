@@ -1,3 +1,4 @@
+import { nomVerset } from '@/lib/nomVerset';
 import { envoyerMessageCorrection } from '@/lib/messageCorrection';
 import { ParEleve } from '@/components/corrections/ParEleve';
 import { validerSouratesPrecedentes } from '@/lib/souratesPrecedentes';
@@ -141,7 +142,7 @@ const AdminRecitationReview = ({ onBack, kind = 'sourates' }: AdminRecitationRev
           .upsert({ user_id: studentId, name_id: rec.allah_name_id!, is_validated: true, validated_at: new Date().toISOString() },
             { onConflict: 'user_id,name_id' });
         if (progressError) throw progressError;
-      } else if (newStatus === 'validated' && !rec.verset) {
+      } else if (newStatus === 'validated' && rec.verset == null) { // 0 = basmala : ne valide pas la sourate
         const { error: progressError } = await supabase
           .from('user_sourate_progress')
           .upsert({ user_id: studentId, sourate_id: rec.sourate_id, is_validated: true, progress_percentage: 100, context: 'sourates' },
@@ -157,7 +158,7 @@ const AdminRecitationReview = ({ onBack, kind = 'sourates' }: AdminRecitationRev
       if (newStatus === 'corrected') {
         void envoyerMessageCorrection({
           studentId, notifier: false, audioUrl: audioPublicUrl, commentaire: savedComment,
-          quoi: isName ? `ton audio du nom ${sourateName}` : `ta récitation de ${sourateName}`,
+          quoi: isName ? `ton audio du nom ${sourateName}` : `ta récitation de ${sourateName}${rec.verset != null ? ` (${nomVerset(rec.verset)})` : ''}`,
           lien: isName ? `/allah-names?item=${rec.allah_name_id}` : `/sourates?item=${rec.sourate?.number ?? ''}`,
         });
       }
@@ -169,11 +170,11 @@ const AdminRecitationReview = ({ onBack, kind = 'sourates' }: AdminRecitationRev
               body: `Écoute la correction de ${sourateName}, puis refais ton audio 🎙️ Tu vas y arriver 💪` });
       } else sendPushNotification(newStatus === 'validated'
         ? { title: '⭐ Félicitations {prenom} !', category: 'rec', type: 'user', userId: studentId, data: { url: '/sourates' },
-            body: rec.verset
-              ? `Ton professeur a validé ton verset ${rec.verset} de ${sourateName} 🥳`
+            body: rec.verset != null
+              ? `Ton professeur a validé ${rec.verset === 0 ? 'ta basmala' : `ton verset ${rec.verset}`} de ${sourateName} 🥳`
               : `Ton professeur a validé ta récitation de ${sourateName} 🥳 La sourate suivante est ouverte ✨` }
         : { title: '📝 {prenom}, une correction pour toi', category: 'rec', type: 'user', userId: studentId, data: { url: '/sourates' },
-            body: `Écoute la correction de ${sourateName}, puis refais ton audio 🎙️ Tu vas y arriver 💪` });
+            body: `Écoute la correction de ${sourateName}${rec.verset != null ? ` (${nomVerset(rec.verset)}, sous ce verset dans la sourate)` : ''}, puis refais ton audio 🎙️ Tu vas y arriver 💪` });
 
       toast.success(newStatus === 'validated' ? 'Récitation validée ✅' : 'Correction envoyée 📝');
       queryClient.invalidateQueries({ queryKey: ['admin-recitations'] });
@@ -251,7 +252,7 @@ const AdminRecitationReview = ({ onBack, kind = 'sourates' }: AdminRecitationRev
                     <p className="text-xs text-muted-foreground">
                       {r.allahName
                         ? <>✨ Nom d'Allah : {r.allahName.transliteration || r.allahName.name_french} ({r.allahName.name_arabic})</>
-                        : <>{r.sourate?.name_french} ({r.sourate?.name_arabic}){r.verset ? <b className="text-rose-700"> · Verset {r.verset}</b> : null}</>} •{' '}
+                        : <>{r.sourate?.name_french} ({r.sourate?.name_arabic}){r.verset != null ? <b className="text-rose-700"> · {r.verset === 0 ? 'Basmala' : `Verset ${r.verset}`}</b> : null}</>} •{' '}
                       {new Date(r.created_at).toLocaleDateString('fr-FR')}
                     </p>
                   </div>
@@ -326,8 +327,8 @@ const AdminRecitationReview = ({ onBack, kind = 'sourates' }: AdminRecitationRev
                     <Button size="sm" disabled={saving}
                       onClick={() => askValidation('Valider cette récitation ?', r.allahName
                         ? `${r.profile?.full_name || 'L\'élève'} : le nom ${r.allahName.transliteration || r.allahName.name_french} sera validé, et le nom suivant s'ouvrira.`
-                        : r.verset
-                          ? `${r.profile?.full_name || 'L\'élève'} : le verset ${r.verset} de ${r.sourate?.name_french || 'la sourate'} sera validé (la sourate entière reste à valider avec sa récitation complète).`
+                        : r.verset != null
+                          ? `${r.profile?.full_name || 'L\'élève'} : ${r.verset === 0 ? 'la basmala' : `le verset ${r.verset}`} de ${r.sourate?.name_french || 'la sourate'} sera validé (la sourate entière reste à valider avec sa récitation complète).`
                           : `${r.profile?.full_name || 'L\'élève'} : ${r.sourate?.name_french || 'sourate'} sera validée, et la sourate suivante s'ouvrira.`, () => sendResponse(r, 'validated'))}
                       className="gap-1 bg-green-600 hover:bg-green-700 text-white">
                       <CheckCircle className="h-3 w-3" /> Valider

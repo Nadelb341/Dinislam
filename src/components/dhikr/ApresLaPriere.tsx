@@ -42,6 +42,19 @@ export function ApresLaPriere() {
           onFini={(n) => void noterDhikr(user?.id, { moment: 'apres_priere', nombre: n, journee: 'quotidien:apres_priere', dhikr: { cle: 'apres_priere', titre: 'Après la prière' } })} />
       ) : <p className="font-bold">🛠️ En cours de mise à jour</p>}
       {isAdmin && apres && <button type="button" onClick={() => setEdition(apres)} className="text-sm font-bold underline">✏️ Modifier les étapes</button>}
+      {/* 📜 11/12 (Nadia : image #472 « écris-la en texte ») : le hadith en entier, corrigé — Sahih (pas « Hasan Sahih »),
+          source écrite (Mouslim 597), « après chaque prière », « Dis » (pas « Il faut dire » : ce n'est pas une obligation) */}
+      <div className="rounded-2xl border border-[#ecd6aa] bg-[#fff8ec]/90 p-3 text-sm leading-relaxed">
+        <p className="text-center font-extrabold">📜 Dis après chaque prière</p>
+        <ul className="mt-1 space-y-0.5 text-center font-semibold">
+          <li>33 fois <b>Soubhâna-llâh</b></li>
+          <li>33 fois <b>Al-hamdou lillâh</b></li>
+          <li>33 fois <b>Allâhou akbar</b></li>
+          <li>puis 1 fois, pour faire 100 : <b>Lâ ilâha illa-llâhou wahdahou lâ charîka lah, lahou-l-moulkou wa lahou-l-hamdou wa houwa &lsquo;alâ koulli chay&rsquo;in qadîr</b></li>
+        </ul>
+        <p className="mt-2 [overflow-wrap:anywhere]">Le Prophète ﷺ a dit : « Celui qui fait cela après chaque prière, ses péchés lui sont pardonnés, même s&rsquo;ils étaient aussi nombreux que l&rsquo;écume de la mer. »</p>
+        <p className="mt-1 text-xs text-center">Rapporté par Abou Hourayra — <b>Mouslim 597</b> <PastilleSource source="Mouslim 597" degre="sahih" compact /></p>
+      </div>
       {istighfar && (
         <details className="rounded-2xl border border-[#ecd6aa] bg-[#fff8ec]/90 p-2"><summary className="cursor-pointer text-sm font-bold">🤲 Juste après le salâm</summary>
           <TexteDhikr arabe={istighfar.arabe} phonetique={istighfar.phonetique} sens={istighfar.sens} ambiance={{ ...ambiance, texte: '#13254a' }} />

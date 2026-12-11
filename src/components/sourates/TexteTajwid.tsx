@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { REGLES_TAJWID, type VersetTajwid } from '@/lib/tajwid';
+import { REGLES_TAJWID, lignesLegende, type VersetTajwid } from '@/lib/tajwid';
 import { cn } from '@/lib/utils';
 
 /**
@@ -33,10 +33,10 @@ export function LegendeTajwid({ codes }: { codes: string[] }) {
       </button>
       {ouvert && (
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1.5 px-3 pb-3 text-xs">
-          {codes.map((c) => (
-            <li key={c} className="flex items-start gap-2 min-w-0">
-              <span className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style={{ background: REGLES_TAJWID[c].couleur }} />
-              <span className="min-w-0 [overflow-wrap:anywhere]"><b>{REGLES_TAJWID[c].nom}</b> : {REGLES_TAJWID[c].detail}</span>
+          {lignesLegende(codes).map((r) => (
+            <li key={r.nom} className="flex items-start gap-2 min-w-0">
+              <span className="mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border border-black/10" style={{ background: r.couleur }} />
+              <span className="min-w-0 [overflow-wrap:anywhere]"><b>{r.nom}</b> : {r.detail}</span>
             </li>
           ))}
         </ul>
