@@ -295,6 +295,63 @@ const SourateDetailDialog = ({
     }
   }, [open, dbId, contents]);
 
+  // 🔒 12/12 (Nadia) : les vidéos / audios PERSONNELS (donnés à cet élève seul) vont dans son espace « 🎧 Cours » ;
+  // les ressources communes restent sous la vidéo. Doublons (même fichier donné 2 fois) affichés une seule fois.
+  const persos = contents.filter((c, i, t) => c.target_user_id && t.findIndex((x) => x.target_user_id && x.file_url === c.file_url) === i);
+  const communs = contents.filter((c) => !c.target_user_id);
+  const persosNouveaux = persos.filter((c) => !c.viewed_at).length;
+  const rendreContenu = (content: Tables<'sourate_content'>) => (
+                <div key={content.id}>
+                  {content.content_type === 'audio' && (
+                    <div className="bg-amber-50 dark:bg-amber-950/30 rounded-xl p-3">
+                      <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-2">
+                        🎵 {content.file_name || 'Audio de la sourate'}
+                      </p>
+                      <audio
+                        src={content.file_url}
+                        controls
+                        preload="metadata"
+                        className="w-full"
+                        style={{ height: '40px' }}
+                      />
+                    </div>
+                  )}
+                  {content.content_type === 'youtube' && (
+                    <div>
+                      {content.file_name && content.file_name !== 'Vidéo YouTube' && <p className="text-sm font-semibold text-foreground mb-2">🎬 {content.file_name}</p>}
+                      <LecteurVideoSourate videoUrl={content.file_url} />
+                    </div>
+                  )}
+                  {content.content_type === 'video' && (
+                    <LecteurVideo className="rounded-lg" src={content.file_url} />
+                  )}
+                  {content.content_type === 'pdf' && (
+                    <a href={content.file_url} target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+                      <FileText className="h-5 w-5 text-primary" />
+                      <span className="text-sm">{content.file_name}</span>
+                    </a>
+                  )}
+                  {content.content_type === 'image' && (
+                    <img src={content.file_url} alt={content.file_name} className="w-full rounded-lg" />
+                  )}
+                  {content.content_type === 'document' && (
+                    <a href={content.file_url} target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+                      <File className="h-4 w-4" />
+                      <span className="text-sm">{content.file_name}</span>
+                    </a>
+                  )}
+                  {content.content_type === 'fichier' && (
+                    <a href={content.file_url} target="_blank" rel="noopener noreferrer"
+                      className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
+                      <FileText className="h-5 w-5 text-primary" />
+                      <span className="text-sm">{content.file_name}</span>
+                    </a>
+                  )}
+                </div>
+  );
+
   if (!dbId) return null;
 
   // Nombre de cases à cocher réellement affichées : Ayat Al-Kursi = 1 verset dans la base mais 8 parties à cocher
@@ -641,6 +698,9 @@ const SourateDetailDialog = ({
                 className="flex flex-col items-center gap-1 active:scale-95 transition-transform">
                 <span className={cn('relative grid h-[72px] w-[72px] place-items-center rounded-[22px] text-4xl shadow-sm', fond)} aria-hidden>
                   {icone}
+                  {cle === 'cours' && persosNouveaux > 0 && (
+                    <span className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-xs font-extrabold text-white">{persosNouveaux}</span>
+                  )}
                   {cle === 'reciter' && corrections > 0 && (
                     <span className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-xs font-extrabold text-white">{corrections}</span>
                   )}
@@ -653,6 +713,12 @@ const SourateDetailDialog = ({
             <DialogContent className="max-w-md max-h-[88vh] overflow-y-auto p-4" level="nested">
               <DialogTitle className="text-center pe-6">{tuile === 'cours' ? '🎧 Cours' : '🎙️ Réciter'} · {sourate.name_french.split(' (')[0]}</DialogTitle>
               <DialogDescription className="sr-only">{tuile === 'cours' ? 'Enregistrement du cours' : 'Envoyer ma récitation de la sourate'}</DialogDescription>
+              {tuile === 'cours' && persos.length > 0 && (
+                <section className="rounded-2xl border-2 border-violet-400 bg-violet-50 p-3 space-y-3 dark:border-violet-500 dark:bg-violet-950/40" aria-label="Ta vidéo du cours">
+                  <p className="text-base font-extrabold text-violet-800 dark:text-violet-200 text-center">🎥 Ta vidéo du cours</p>
+                  {persos.map(rendreContenu)}
+                </section>
+              )}
               {tuile === 'cours' && <EnregistrementCours sourateNumber={sourate.number} sourateName={sourate.name_french} />}
               {tuile === 'reciter' && dbId && <SourateRecitationPanel sourateId={dbId} sourateName={sourate.name_french} />}
             </DialogContent>
@@ -705,60 +771,10 @@ const SourateDetailDialog = ({
           )}
 
 
-          {contents.length > 0 && (
+          {communs.length > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">Ressources</p>
-              {contents.map((content) => (
-                <div key={content.id}>
-                  {content.content_type === 'audio' && (
-                    <div className="bg-amber-50 dark:bg-amber-950/30 rounded-xl p-3">
-                      <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 mb-2">
-                        🎵 {content.file_name || 'Audio de la sourate'}
-                      </p>
-                      <audio
-                        src={content.file_url}
-                        controls
-                        preload="metadata"
-                        className="w-full"
-                        style={{ height: '40px' }}
-                      />
-                    </div>
-                  )}
-                  {content.content_type === 'youtube' && (
-                    <div>
-                      <p className="text-sm font-semibold text-foreground mb-2">🎬 {content.file_name || 'Vidéo YouTube'}</p>
-                      <LecteurVideoSourate videoUrl={content.file_url} />
-                    </div>
-                  )}
-                  {content.content_type === 'video' && (
-                    <LecteurVideo className="rounded-lg" src={content.file_url} />
-                  )}
-                  {content.content_type === 'pdf' && (
-                    <a href={content.file_url} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
-                      <FileText className="h-5 w-5 text-primary" />
-                      <span className="text-sm">{content.file_name}</span>
-                    </a>
-                  )}
-                  {content.content_type === 'image' && (
-                    <img src={content.file_url} alt={content.file_name} className="w-full rounded-lg" />
-                  )}
-                  {content.content_type === 'document' && (
-                    <a href={content.file_url} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
-                      <File className="h-4 w-4" />
-                      <span className="text-sm">{content.file_name}</span>
-                    </a>
-                  )}
-                  {content.content_type === 'fichier' && (
-                    <a href={content.file_url} target="_blank" rel="noopener noreferrer"
-                      className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg hover:bg-muted transition-colors">
-                      <FileText className="h-5 w-5 text-primary" />
-                      <span className="text-sm">{content.file_name}</span>
-                    </a>
-                  )}
-                </div>
-              ))}
+              {communs.map(rendreContenu)}
             </div>
           )}
 

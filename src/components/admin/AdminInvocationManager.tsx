@@ -488,7 +488,7 @@ const AdminInvocationManager = ({ onBack }: Props) => {
         open={!!deleteContentId}
         onOpenChange={(open) => !open && setDeleteContentId(null)}
         onConfirm={() => { if (deleteContentId) deleteContentMutation.mutate(deleteContentId); }}
-        description="Ce fichier sera supprimé définitivement."
+        description="Il part dans la corbeille de Paramètres, d'où tu pourras le remettre."
       />
     </div>
   );

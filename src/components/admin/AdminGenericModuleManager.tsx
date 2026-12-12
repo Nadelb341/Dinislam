@@ -490,7 +490,7 @@ const AdminGenericModuleManager = ({ moduleId, moduleTitle, onBack }: Props) => 
         open={!!deleteContentId}
         onOpenChange={(open) => !open && setDeleteContentId(null)}
         onConfirm={() => { if (deleteContentId) deleteContentMutation.mutate(deleteContentId); setDeleteContentId(null); }}
-        description="Ce contenu sera supprimé définitivement."
+        description="Il part dans la corbeille de Paramètres, d'où tu pourras le remettre."
       />
     </div>
   );
