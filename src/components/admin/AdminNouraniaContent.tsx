@@ -16,6 +16,8 @@ import ValiderPourEleve from './ValiderPourEleve';
 import { ModifierLeconDialog, type LeconAModifier } from '@/components/nourania/ModifierLecon';
 import { compressDocument } from '@/lib/compressImage';
 import type { Tables, TablesInsert } from '@/integrations/supabase/types';
+import { dejaPersonnelPour } from '@/lib/enregistrementPerso';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface NouraniaLessonCardProps {
   lesson: Tables<'nourania_lessons'>;
@@ -188,8 +190,15 @@ const AdminNouraniaContent = () => {
     finally { setIsUploading(false); }
   }, [user, contents, profiles, lessons, refetchContents]);
 
-  const handleAddYoutube = useCallback(async (lessonId: string, embedUrl: string, targetUserId?: string) => {
+  // 🔒 Vidéo déjà PERSONNELLE d'un autre élève → on prévient et on attend la confirmation (règle du 12/12)
+  const [aConfirmer, setAConfirmer] = useState<{ lessonId: string; embedUrl: string; targetUserId?: string; autres: string[] } | null>(null);
+
+  const handleAddYoutube = useCallback(async (lessonId: string, embedUrl: string, targetUserId?: string, confirme = false) => {
     if (!user?.id) return;
+    if (!confirme) {
+      const autres = dejaPersonnelPour(contents, embedUrl, targetUserId);
+      if (autres.length > 0) { setAConfirmer({ lessonId, embedUrl, targetUserId, autres }); return; }
+    }
     setIsUploading(true);
     try {
       const existingCount = contents.filter(c => c.lesson_id === lessonId).length;
@@ -380,6 +389,20 @@ const AdminNouraniaContent = () => {
         })}
       </div>
       <ModifierLeconDialog lecon={leconAModifier} onClose={() => setLeconAModifier(null)} />
+      <AlertDialog open={!!aConfirmer} onOpenChange={(o) => !o && setAConfirmer(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>🔒 Cette vidéo est personnelle</AlertDialogTitle>
+            <AlertDialogDescription className="[overflow-wrap:anywhere]">
+              {aConfirmer ? `Cette vidéo est déjà l'enregistrement de ${aConfirmer.autres.map((id) => profiles.find((p) => p.user_id === id)?.full_name || 'un élève').join(', ')}. ${aConfirmer.targetUserId ? `Si tu continues, ${profiles.find((p) => p.user_id === aConfirmer.targetUserId)?.full_name || 'cet élève'} la verra aussi.` : 'Si tu continues, TOUS les élèves la verront.'} Une récitation est personnelle : d'habitude, chaque élève n'a que la sienne.` : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Ne pas l'envoyer</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { const a = aConfirmer; setAConfirmer(null); if (a) void handleAddYoutube(a.lessonId, a.embedUrl, a.targetUserId, true); }}>L'envoyer quand même</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <ConfirmDeleteDialog
         open={!!deleteContentId}
         onOpenChange={(open) => !open && setDeleteContentId(null)}

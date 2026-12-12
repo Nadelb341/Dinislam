@@ -17,6 +17,7 @@ import ContentItemCard, { ContentType } from './ContentItemCard';
 import AdminSourateVersets from './AdminSourateVersets';
 import { compressDocument } from '@/lib/compressImage';
 import type { Tables, TablesInsert } from '@/integrations/supabase/types';
+import { dejaPersonnelPour } from '@/lib/enregistrementPerso';
 
 interface SourateAdminCardProps {
   sourate: Tables<'sourates'>;
@@ -265,8 +266,15 @@ const AdminSourateContent = () => {
     finally { setIsUploading(false); }
   }, [user, contents, profiles, sourates, refetchContents]);
 
-  const handleAddYoutube = useCallback(async (sourateId: string, embedUrl: string, targetUserId?: string) => {
+  // 🔒 Vidéo déjà PERSONNELLE d'un autre élève → on prévient et on attend la confirmation (règle du 12/12)
+  const [aConfirmer, setAConfirmer] = useState<{ sourateId: string; embedUrl: string; targetUserId?: string; autres: string[] } | null>(null);
+
+  const handleAddYoutube = useCallback(async (sourateId: string, embedUrl: string, targetUserId?: string, confirme = false) => {
     if (!user?.id) return;
+    if (!confirme) {
+      const autres = dejaPersonnelPour(contents, embedUrl, targetUserId);
+      if (autres.length > 0) { setAConfirmer({ sourateId, embedUrl, targetUserId, autres }); return; }
+    }
     setIsUploading(true);
     try {
       const existingCount = contents.filter(c => c.sourate_id === sourateId).length;
@@ -500,6 +508,20 @@ const AdminSourateContent = () => {
         title="Annuler la validation de cette sourate ?"
         description={toRelock ? `« ${toRelock.label} » ne sera plus validée pour cet élève (ses points baissent de la même valeur). La validation ira dans la corbeille (Paramètres), d'où tu pourras la restaurer.` : ''}
       />
+      <AlertDialog open={!!aConfirmer} onOpenChange={(o) => !o && setAConfirmer(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>🔒 Cette vidéo est personnelle</AlertDialogTitle>
+            <AlertDialogDescription className="[overflow-wrap:anywhere]">
+              {aConfirmer ? `Cette vidéo est déjà l'enregistrement de ${aConfirmer.autres.map((id) => profiles.find((p) => p.user_id === id)?.full_name || 'un élève').join(', ')}. ${aConfirmer.targetUserId ? `Si tu continues, ${profiles.find((p) => p.user_id === aConfirmer.targetUserId)?.full_name || 'cet élève'} la verra aussi.` : 'Si tu continues, TOUS les élèves la verront.'} Une récitation est personnelle : d'habitude, chaque élève n'a que la sienne.` : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Ne pas l'envoyer</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { const a = aConfirmer; setAConfirmer(null); if (a) void handleAddYoutube(a.sourateId, a.embedUrl, a.targetUserId, true); }}>L'envoyer quand même</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={!!audioASupprimer} onOpenChange={(o) => !o && setAudioASupprimer(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
