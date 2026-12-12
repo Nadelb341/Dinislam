@@ -49,6 +49,8 @@ export const REALTIME_TABLE_QUERY_KEYS: Record<string, string[]> = {
   admin_card_order: ['admin-card-ordering'],
   admin_task_templates: ['admin-task-templates'],
   admin_tasks: ['admin-tasks', 'cahier-classe'],
+  // 📌 Mémos perso du post-it (12/12) : RLS = autrice seule
+  memos_perso: ['memos-perso'],
   alphabet_admin_unlocks: ['alphabet-classe', 'admin-alphabet-grid', 'alphabet-admin-unlocks', 'alphabet-student-summary', 'alphabet-unlock-student', 'fully-unlocked-students'],
   // 2026-11-11 : réponses de l'enseignante (⏳ / à revoir) en direct aussi sur les écrans admin
   alphabet_submissions: ['alphabet-classe', 'admin-alphabet-grid', 'admin-alphabet-submissions', 'alphabet-submissions'],

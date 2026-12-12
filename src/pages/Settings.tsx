@@ -135,6 +135,7 @@ const TRASH_TYPE_LABELS: Record<string, string> = {
   module_content: 'Contenu de module',
   prayer_card_content: 'Contenu prière',
   sourate_content: 'Contenu sourate',
+  memo_perso: 'Mémo perso',
   alphabet_content: 'Contenu alphabet',
   hadith_du_jour: 'Hadith du jour',
   besoin_allah: 'Besoin d\'Allah (émotion)',

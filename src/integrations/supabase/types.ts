@@ -514,6 +514,39 @@ export type Database = {
         }
         Relationships: []
       }
+      memos_perso: {
+        Row: {
+          created_at: string
+          fait: boolean
+          fait_le: string | null
+          id: string
+          owner_id: string
+          position: number
+          texte: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          fait?: boolean
+          fait_le?: string | null
+          id?: string
+          owner_id?: string
+          position?: number
+          texte: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          fait?: boolean
+          fait_le?: string | null
+          id?: string
+          owner_id?: string
+          position?: number
+          texte?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_tasks: {
         Row: {
           attachments: Json
