@@ -24,6 +24,8 @@ export async function envoyerMessageCorrection(opts: {
   /** Correction d'un DEVOIR (2026-11-05) : le bouton ouvre directement l'élément du devoir (la sourate, la leçon…),
    *  comme « Commencer mon travail », au lieu du simple cahier. `lien` sert de secours si le devoir n'a pas de carte. */
   devoirId?: string | null;
+  /** Titre court déjà prêt (14/12 : « 📝 Correction de la sourate … »), à la place de « Ton professeur a corrigé … » */
+  titre?: string;
 }) {
   const { studentId, quoi, audioUrl, commentaire, sorte = 'corrige', notifier = true, devoirId } = opts;
   let lien = opts.lien;
@@ -32,11 +34,10 @@ export async function envoyerMessageCorrection(opts: {
     const direct = d ? lienTravail(d) : null;
     if (direct) lien = direct;
   }
-  const titre = sorte === 'corrige' ? `📝 Ton professeur a corrigé ${quoi}` : `🔄 Ton professeur te demande de retravailler ${quoi}`;
+  const titre = opts.titre ?? (sorte === 'corrige' ? `📝 Ton professeur a corrigé ${quoi}` : `🔄 Ton professeur te demande de retravailler ${quoi}`);
   const texte = [
     titre,
     commentaire?.trim() ? `💬 « ${commentaire.trim()} »` : '',
-    audioUrl ? '🎧 Écoute sa correction ci-dessous, puis touche le bouton en dessous.' : '👉 Touche le bouton en dessous.',
   ].filter(Boolean).join('\n');
   const { error } = await supabase.from('user_messages').insert({
     user_id: studentId, sender_type: 'admin', message_type: 'correction', message: texte, audio_url: audioUrl ?? null, content: lien,

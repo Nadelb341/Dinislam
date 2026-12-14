@@ -645,3 +645,9 @@ La suppression d'un **groupe d'élèves** (`student_group`) ne sauvegarde que la
 Voir règle complète dans `~/Projets Claude Code/CLAUDE.md` (section "❓ Demander en cas de doute" → "🖼️ Cas particulier — un contenu qui ne correspond pas à ce qu'il est censé être"). Quand une image/un champ/un libellé/une valeur montré par Nadia ne colle pas à ce qu'il devrait être (ex : écriture manuscrite scannée là où on attend une photo de plat), **le signaler et demander AVANT d'exécuter la demande à la lettre** — ne pas foncer.
 
 
+
+## ✏️ 14/12 : noms des cartes de sourate + message de correction allégé (EN LIGNE)
+- Page d'une sourate : les 3 icônes s'appellent « Enregistrement pendant le cours », « Envoyer ma récitation », « Sourate en PDF » (et la petite page ouverte porte le même nom). Colonnes souples, 12 px sous 360 px de large : aperçu 320/360/390 px sans débordement.
+- Bouton rouge : « ✅ Clique ICI pour valider sourate entière ».
+- Message de correction (Messages de l'élève) : titre court « 📝 Correction de la sourate X » / « du verset N · X » / « de la basmala · X » (récitations de sourate, `titreCorrectionRecitation`), puis « 💬 Voici son commentaire : » + commentaire encadré en jaune, puis l'audio, puis le bouton « Aller dans la sourate » (gardé). La longue phrase « Écoute sa correction… » n'est plus écrite ni affichée (aussi sur les anciens messages, via `lireMessageCorrection`). Autres corrections (devoirs, lettres…) : même mise en page, titre inchangé.
+- Gardien `src/lib/correctionAffichage.test.ts` : vu échouer 3 sur 5 sans le code (les 2 autres testent la nouvelle fonction elle-même), puis réussir 5 sur 5.

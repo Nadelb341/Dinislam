@@ -1,4 +1,5 @@
 import { nomVerset } from '@/lib/nomVerset';
+import { titreCorrectionRecitation } from '@/lib/correctionAffichage';
 import { envoyerMessageCorrection } from '@/lib/messageCorrection';
 import { ParEleve } from '@/components/corrections/ParEleve';
 import { validerSouratesPrecedentes } from '@/lib/souratesPrecedentes';
@@ -160,6 +161,8 @@ const AdminRecitationReview = ({ onBack, kind = 'sourates' }: AdminRecitationRev
           studentId, notifier: false, audioUrl: audioPublicUrl, commentaire: savedComment,
           quoi: isName ? `ton audio du nom ${sourateName}` : `ta récitation de ${sourateName}${rec.verset != null ? ` (${nomVerset(rec.verset)})` : ''}`,
           lien: isName ? `/allah-names?item=${rec.allah_name_id}` : `/sourates?item=${rec.sourate?.number ?? ''}`,
+          // 14/12 (Nadia) : titre court « Correction de la sourate … » (ou du verset / de la basmala)
+          titre: isName ? undefined : titreCorrectionRecitation(sourateName, rec.verset),
         });
       }
       if (isName) {

@@ -1,4 +1,5 @@
 import { texteBoutonCorrection } from '@/lib/messageCorrection';
+import { lireMessageCorrection } from '@/lib/correctionAffichage';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { withName } from '@/lib/encouragements';
@@ -300,8 +301,22 @@ const MessagingDialog = ({ open, onOpenChange, onMessagesRead }: MessagingDialog
                   }`}>
                     {msg.message_type === 'correction' ? (
                       // 📝 Correction du professeur (2026-11-04) : le texte, son audio, et le bouton qui ouvre le bon endroit
+                      // 14/12 (Nadia) : allégé → titre, « Voici son commentaire » + commentaire mis en évidence, audio, bouton
                       <div className="space-y-2">
-                        <p className="text-sm font-semibold whitespace-pre-wrap [overflow-wrap:anywhere]">{msg.message}</p>
+                        {(() => {
+                          const { titre, commentaire } = lireMessageCorrection(msg.message);
+                          return (
+                            <>
+                              <p className="text-base font-extrabold [overflow-wrap:anywhere]">{titre}</p>
+                              {commentaire && (
+                                <div className="space-y-1">
+                                  <p className="text-sm font-semibold">💬 Voici son commentaire :</p>
+                                  <p className="rounded-xl border-2 border-amber-400 bg-amber-100 px-3 py-2 text-base font-bold text-amber-950 whitespace-pre-wrap [overflow-wrap:anywhere] dark:border-amber-500 dark:bg-amber-900/60 dark:text-amber-50">{commentaire}</p>
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                         {msg.audio_url && <AudioPlayer audioUrl={msg.audio_url} compact />}
                         {msg.content && (
                           <button type="button" onClick={() => { handleClose(); navigate(msg.content!); }}

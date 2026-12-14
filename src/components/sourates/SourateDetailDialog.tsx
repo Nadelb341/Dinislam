@@ -670,7 +670,7 @@ const SourateDetailDialog = ({
               ) : onValidateAll && (
                 <button type="button" onClick={askValidateAll}
                   className="rounded-xl bg-rose-500 hover:bg-rose-600 px-3 py-1.5 text-sm font-bold text-white shadow-sm active:scale-95 transition-transform">
-                  ✅ Valider sourate entière
+                  ✅ Clique ICI pour valider sourate entière
                 </button>
               )}
             </div>
@@ -689,17 +689,17 @@ const SourateDetailDialog = ({
             <BoutonValiderFantome genre="sourate" id={dbId} valide={!!sourateProgress?.is_validated} libelle={sourate.name_french}
               cles={['sourate-progress', 'user-sourate-progress', 'user-progress', 'sourate-recitations']} />
           )}
-          {/* 11/12 (Nadia, idée « A » + boutons de l'idée « D ») : 3 grosses icônes d'appli « Cours », « Réciter », « PDF ».
+          {/* 11/12 (Nadia, idée « A » + boutons de l'idée « D ») : 3 grosses icônes d'appli (14/12 : renommées « Enregistrement pendant le cours », « Envoyer ma récitation », « Sourate en PDF »).
               Cours et Réciter s'ouvrent dans une petite page (contenu inchangé : enregistrement du cours, récitation de la sourate) */}
-          <div className="flex justify-center gap-4">
+          <div className="flex justify-center gap-2">
             {([
-              ['cours', '🎧', 'Cours', 'bg-[#ffd9a8]'],
-              ...(dbId ? [['reciter', '🎙️', 'Réciter', 'bg-[#ffc2cf]']] : []),
-              ['pdf', '📄', 'PDF', 'bg-[#bfe9d4]'],
+              ['cours', '🎧', 'Enregistrement pendant le cours', 'bg-[#ffd9a8]'],
+              ...(dbId ? [['reciter', '🎙️', 'Envoyer ma récitation', 'bg-[#ffc2cf]']] : []),
+              ['pdf', '📄', 'Sourate en PDF', 'bg-[#bfe9d4]'],
             ] as [string, string, string, string][]).map(([cle, icone, nom, fond]) => (
-              <button key={cle} type="button" aria-label={cle === 'pdf' ? 'Sourate en PDF' : cle === 'cours' ? 'Enregistrement du cours' : 'Envoyer ma récitation'}
+              <button key={cle} type="button" aria-label={nom}
                 onClick={() => (cle === 'pdf' ? handlePrintSourate() : setTuile(cle as 'cours' | 'reciter'))}
-                className="flex flex-col items-center gap-1 active:scale-95 transition-transform">
+                className="flex min-w-0 max-w-[104px] flex-1 flex-col items-center gap-1 active:scale-95 transition-transform">
                 <span className={cn('relative grid h-[72px] w-[72px] place-items-center rounded-[22px] text-4xl shadow-sm', fond)} aria-hidden>
                   {icone}
                   {cle === 'cours' && persosNouveaux > 0 && (
@@ -709,13 +709,13 @@ const SourateDetailDialog = ({
                     <span className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1 text-xs font-extrabold text-white">{corrections}</span>
                   )}
                 </span>
-                <span className="text-sm font-extrabold text-foreground">{nom}</span>
+                <span className="text-[12px] min-[360px]:text-[13px] font-extrabold leading-tight text-center text-foreground hyphens-none">{nom}</span>
               </button>
             ))}
           </div>
           <Dialog open={tuile !== null} onOpenChange={(o) => { if (!o) setTuile(null); }}>
             <DialogContent className="max-w-md max-h-[88vh] overflow-y-auto p-4" level="nested">
-              <DialogTitle className="text-center pe-6">{tuile === 'cours' ? '🎧 Cours' : '🎙️ Réciter'} · {sourate.name_french.split(' (')[0]}</DialogTitle>
+              <DialogTitle className="text-center pe-6">{tuile === 'cours' ? '🎧 Enregistrement pendant le cours' : '🎙️ Envoyer ma récitation'} · {sourate.name_french.split(' (')[0]}</DialogTitle>
               <DialogDescription className="sr-only">{tuile === 'cours' ? 'Enregistrement du cours' : 'Envoyer ma récitation de la sourate'}</DialogDescription>
               {tuile === 'cours' && persos.length > 0 && (
                 <section className="rounded-2xl border-2 border-violet-400 bg-violet-50 p-3 space-y-3 dark:border-violet-500 dark:bg-violet-950/40" aria-label="Ta vidéo du cours">
