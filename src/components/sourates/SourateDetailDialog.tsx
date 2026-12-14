@@ -7,6 +7,10 @@ import { QuizVideo } from '@/components/shared/QuizVideo';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NPM_VERSETS } from './npmVersets';
 import { getCdnAudioUrl } from './cdnAudio';
+import { sonVersetVideo } from '@/data/versetsVoixVideo';
+
+// 🎬🔊 14/12 : voix de la vidéo « répétée 3 fois » quand elle existe, sinon Al-'Afâsî
+const sonVerset = (sourate: number, verset: number) => sonVersetVideo(sourate, verset) ?? getCdnAudioUrl(sourate, verset);
 import { getHoussaryEmbedUrl } from '@/data/houssaryVideos';
 import { getVideoRepeteeEmbedUrl } from '@/data/videosRepetees';
 import { SafeYoutubeEmbed } from '@/components/SafeYoutubeEmbed';
@@ -791,7 +795,7 @@ const SourateDetailDialog = ({
                     // Autres sourates : bismillah = verset 1 Al-Fatiha (CDN Alafasy)
                     const bismillahAudio = sourate.number === 1000
                       ? `/audio/ayat-al-kursi/002_e00.mp3`
-                      : getCdnAudioUrl(1, 1);
+                      : (sonVersetVideo(sourate.number, 0) ?? getCdnAudioUrl(1, 1));
                     return (
                       <div key={0} className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 space-y-1">
                         {sourate.number !== 1000 && tajwid
@@ -812,7 +816,7 @@ const SourateDetailDialog = ({
                   // Autres sourates : CDN Alafasy
                   const cdnAudio = sourate.number === 1000
                     ? `/audio/ayat-al-kursi/002_e${String(num).padStart(2, '0')}.mp3`
-                    : getCdnAudioUrl(sourate.number, num);
+                    : sonVerset(sourate.number, num);
                   const covered = coveredBy(num);
                   const isVerseValidated = covered.every((n) => verseProgress.get(`${dbId}-${n}`));
                   const groupLabel = covered.length > 1 ? `Versets ${covered[0]} à ${covered[covered.length - 1]}` : `Verset ${num}`;
@@ -846,7 +850,7 @@ const SourateDetailDialog = ({
                           <PhonetiqueEtSens key={verseData.id} phonetique={verseData.transliteration} sens={verseData.translation_fr} />
                         ))}
                         {covered.length > 1
-                          ? covered.map((n) => <LecteurVerset key={n} audioUrl={getCdnAudioUrl(sourate.number, n)} />)
+                          ? covered.map((n) => <LecteurVerset key={n} audioUrl={sonVerset(sourate.number, n)} />)
                           : cdnAudio && <LecteurVerset audioUrl={cdnAudio} />}
                         <p className={cn(
                           'text-[10px] font-medium',
@@ -872,7 +876,7 @@ const SourateDetailDialog = ({
                 Array.from({ length: sourate.verses_count }, (_, i) => i + 1).map(verseNum => {
                   const isVerseValidated = verseProgress.get(`${dbId}-${verseNum}`) || false;
                   const verseData = verses.find(v => v.id === verseNum);
-                  const cdnAudio = getCdnAudioUrl(sourate.number, verseNum);
+                  const cdnAudio = sonVerset(sourate.number, verseNum);
                   return (
                     <div
                       key={verseNum}
