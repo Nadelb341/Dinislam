@@ -657,3 +657,11 @@ Voir règle complète dans `~/Projets Claude Code/CLAUDE.md` (section "❓ Deman
 - Sous les 3 cartes : `EnvoiSourateEnAttente` = dernière récitation de la sourate ENTIÈRE envoyée par l'élève (lui seul), avec « ⏳ En attente de réponse de ton professeur » / « ✅ Validée par ton professeur » / réponse sur fond rouge clair. Même clé de cache que « Mes récitations envoyées » (à jour dès l'envoi).
 - « Réponse de l'enseignant » (sous chaque verset et dans « Envoyer ma récitation », aussi 99 noms) : fond ROUGE CLAIR au lieu de bleu.
 - Gardien `src/components/sourates/sourateVersetsEnvois.test.ts` : vu échouer 0 sur 3, puis réussir 3 sur 3. Aperçu 360/390 px reconstruit (styles de l'appli) : rien ne déborde ni ne se superpose.
+
+## 🎬🔊 15/12 : voix des vidéos hhdhl4 pour TOUTES les sourates qui l'ont (EN LIGNE)
+- Nadia a validé 112-114 (« c'est parfait »). Étendu à 1, 82, 84-97, 99-111 (`src/data/versetsVoixVideo.ts`) : 397 sons, 21 Mo dans `public/sons/voix/versets-video/<sourate>/<verset>.m4a` (gardés hors ligne à la 1ʳᵉ écoute, pas téléchargés d'avance).
+- Découpage automatique (scratchpad `analyse3.py`, `couper3.py`) : silences ≥ 0,6 s ; blocs « 6 lectures » (A,B ×3) en sautant les révisions ; 1ʳᵉ lecture de chaque bloc ; attribution aux versets par comparaison aux durées d'Al-'Afâsî (un verset = 1 à 3 morceaux ; « morceau a + b puis a+b » → on garde a+b ; 2 versets lus d'un trait → coupés au creux d'énergie). Redonne EXACTEMENT les coupes validées de 112-114 (vérifié).
+- Pas faits : 98 Al-Bayyina (vidéo trop irrégulière) ; 89 v1-2 et 93 v1-2 (lus d'un trait, pas de coupure sûre) → voix d'Al-'Afâsî.
+- ⏳ 15 versets douteux découpés mais PAS utilisés (`A_ECOUTER_AVANT`) : Nadia les écoute dans la page https://claude.ai/artifact/32hFyeJYT9PxPFA79NdL5j (sons inclus, comparaison Al-'Afâsî, boutons Bon / Pas le bon / Plus tard) ; « bon » → retirer de `A_ECOUTER_AVANT`.
+- Même page : liste des 80 sourates sans cette vidéo (2-81, 83 + 98 + Ayat al-Kursî) et 6 propositions (vidéos « page » hhdhl4 pour 67/36/2/18, Al-Husarî mu'allim, Al-Minshâwî avec enfants — everyayah.com, gratuit, verset par verset, tout le Coran —, recherche de vidéos pour 78-81/83, 98 avec Nadia, 89/93 v1-2 ensemble).
+- Gardien `src/data/versetsVoixVideo.test.ts` : vu échouer 4 sur 4 sans le code, puis réussir 4 sur 4.
