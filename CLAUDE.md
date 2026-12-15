@@ -665,3 +665,10 @@ Voir règle complète dans `~/Projets Claude Code/CLAUDE.md` (section "❓ Deman
 - ⏳ 15 versets douteux découpés mais PAS utilisés (`A_ECOUTER_AVANT`) : Nadia les écoute dans la page https://claude.ai/artifact/32hFyeJYT9PxPFA79NdL5j (sons inclus, comparaison Al-'Afâsî, boutons Bon / Pas le bon / Plus tard) ; « bon » → retirer de `A_ECOUTER_AVANT`.
 - Même page : liste des 80 sourates sans cette vidéo (2-81, 83 + 98 + Ayat al-Kursî) et 6 propositions (vidéos « page » hhdhl4 pour 67/36/2/18, Al-Husarî mu'allim, Al-Minshâwî avec enfants — everyayah.com, gratuit, verset par verset, tout le Coran —, recherche de vidéos pour 78-81/83, 98 avec Nadia, 89/93 v1-2 ensemble).
 - Gardien `src/data/versetsVoixVideo.test.ts` : vu échouer 4 sur 4 sans le code, puis réussir 4 sur 4.
+
+## 🎬🔊 15/12 (soir) : choix de Nadia sur les versets douteux + « Mes récitations ⤵️ » (EN LIGNE)
+- Validés par Nadia → dans l'appli : 87:6-7, 88:6-11-12-26, 91:15, 92:21, 101:11. Refusés : 85:6-7-11 (fichiers retirés, voix d'Al-'Afâsî, à identifier avec elle), 91:13-14 et 93:7.
+- 🐞 Ad-Duha (93) était DÉCALÉE d'un verset à partir du v3 (un bloc « 6 lectures » pris pour une révision). Trouvé grâce au récapitulatif final de la vidéo (chaque verset relu 2 fois dans l'ordre) + contrôle « bloc de 6 lectures jamais utilisé » (scratchpad `orphelins.py` : seuls 85 et 93 avaient un vrai trou). Corrigé ; fichiers renommés `93/<v>-r2.m4a` (`REVISION_2`) car sw.js garde chaque son sous son NOM.
+- 91:13 = bloc entier (10,2 s), 91:14 = 2 moitiés ; 93:1 et 93:2 séparés (lecture « a a b b ») ; 89:1+2 lus d'un trait → même son sous les 2 + mention « 🔗 Versets 1 et 2 lus d'un seul trait » (`LUS_ENSEMBLE`, `NoteLusEnsemble`). Ces 6 versets : `A_ECOUTER_AVANT` (Nadia écoute d'abord).
+- Sous chaque verset : titre « Mes récitations ⤵️ » centré, chaque récitation dans un cadre gris épais (`data-ma-recitation`).
+- Gardiens : `versetsVoixVideo.test.ts` (vu échouer 4 puis 2, puis réussir 7 sur 7) ; `sourateVersetsEnvois.test.ts` (vu échouer 1, puis 4 sur 4).

@@ -1,6 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { VERSETS_VOIX_VIDEO, A_ECOUTER_AVANT, fichierVersetVideo, sonVersetVideo } from './versetsVoixVideo';
+import { VERSETS_VOIX_VIDEO, A_ECOUTER_AVANT, LUS_ENSEMBLE, fichierVersetVideo, sonVersetVideo, versetsLusEnsemble } from './versetsVoixVideo';
 import { getVideoRepeteeEmbedUrl } from './videosRepetees';
 
 describe('versets à la voix de la vidéo', () => {
@@ -36,5 +36,33 @@ describe('versets à la voix de la vidéo', () => {
     expect(sonVersetVideo(98, 1)).toBeNull();
     expect(sonVersetVideo(2, 1)).toBeNull();
     expect(sonVersetVideo(112, 5)).toBeNull();
+  });
+  it('15/12 : choix de Nadia après écoute (page « Versets à la voix des vidéos »)', () => {
+    // « bons » → voix de la vidéo dans l'appli
+    for (const [s, v] of [[87, 6], [87, 7], [88, 6], [88, 11], [88, 12], [88, 26], [91, 15], [92, 21], [101, 11]]) {
+      expect(sonVersetVideo(s, v), `${s}:${v}`).toBe(`/sons/voix/versets-video/${s}/${v}.m4a`);
+    }
+    // « pas bons » d'Al-Buruj → voix d'Al-Afasy, mauvais fichiers retirés (rien d'orphelin)
+    for (const v of [6, 7, 11]) {
+      expect(sonVersetVideo(85, v)).toBeNull();
+      expect(existsSync(`public/sons/voix/versets-video/85/${v}.m4a`)).toBe(false);
+    }
+    // Ad-Duha corrigée (décalage d'un verset) : v3 à v11 dans l'appli ; v1, v2 et 91:13-14, 89:1-2 à écouter d'abord
+    for (let v = 3; v <= 11; v++) expect(sonVersetVideo(93, v)).toBe(`/sons/voix/versets-video/93/${v}-r2.m4a`);
+    expect(A_ECOUTER_AVANT).toEqual({ 89: [1, 2], 91: [13, 14], 93: [1, 2] });
+  });
+  it('Al-Fajr 1 et 2 lus d’un trait : même son sous les 2 versets, avec la mention (dès que Nadia valide)', () => {
+    expect(LUS_ENSEMBLE[89]).toEqual([1, 2]);
+    expect(fichierVersetVideo(89, 1)).toBe('/sons/voix/versets-video/89/1.m4a');
+    expect(versetsLusEnsemble(89, 1)).toBeNull(); // pas encore validé par Nadia
+    expect(versetsLusEnsemble(112, 1)).toBeNull();
+    const d = readFileSync('src/components/sourates/SourateDetailDialog.tsx', 'utf-8');
+    expect(d.match(/<NoteLusEnsemble /g)?.length).toBe(2);
+  });
+  it('un son corrigé change de nom (sinon les téléphones gardent l’ancien en mémoire) : Ad-Duha 3 à 11', () => {
+    for (let v = 3; v <= 11; v++) {
+      expect(fichierVersetVideo(93, v)).toBe(`/sons/voix/versets-video/93/${v}-r2.m4a`);
+      expect(existsSync(`public/sons/voix/versets-video/93/${v}.m4a`)).toBe(false);
+    }
   });
 });

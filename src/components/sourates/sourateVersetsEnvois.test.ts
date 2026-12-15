@@ -25,4 +25,12 @@ describe('Page d\'une sourate (15/12)', () => {
     expect(s).toContain('<CadreVerset key={verseNum} titre={`Verset ${verseNum}`}');
     expect(s).toContain("const groupLabel = covered.length > 1 ? `Versets ${covered[0]} à ${covered[covered.length - 1]}` : `Verset ${num}`;");
   });
+  it('« Mes récitations ⤵️ » centré au-dessus des envois, et chaque récitation dans son propre cadre bien visible (15/12)', () => {
+    const p = readFileSync('src/components/sourates/SourateRecitationPanel.tsx', 'utf-8');
+    expect(p).toContain("isName ? 'Mes audios envoyés' : 'Mes récitations ⤵️'");
+    expect(p).not.toContain('Mes envois pour la basmala');
+    expect(p).toMatch(/pastTitle: 'text-center text-base font-extrabold/);
+    expect(p).toMatch(/data-ma-recitation className=\{t\.past\}/);
+    expect(p).toMatch(/past: 'bg-background rounded-xl p-3 space-y-2 border-2 border-slate-400/);
+  });
 });

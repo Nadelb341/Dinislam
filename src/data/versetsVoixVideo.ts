@@ -12,25 +12,40 @@ export const VERSETS_VOIX_VIDEO: Record<number, number> = {
   112: 4, 113: 5, 114: 6,
 };
 
-/** Versets SANS son de la vidéo : 2 versets lus d'un trait sans pause sûre pour les séparer (89, 93),
- *  ou Al-Fatiha verset 0 (n'existe pas). Ils gardent la voix d'Al-'Afâsî. */
-const SANS_SON: Record<number, number[]> = { 1: [0], 89: [1, 2], 93: [1, 2] };
+/** Versets SANS son de la vidéo (voix d'Al-'Afâsî) : Al-Fatiha verset 0 (n'existe pas) ;
+ *  Al-Buruj 6, 7, 11 : écoutés par Nadia le 15/12, « pas le bon verset » → à identifier avec elle (page d'écoute). */
+const SANS_SON: Record<number, number[]> = { 1: [0], 85: [6, 7, 11] };
 
 /** ⏳ Découpés mais PAS ENCORE utilisés : coupe douteuse, Nadia écoute d'abord (page « Versets à écouter »).
  *  Quand elle valide un verset, on le retire d'ici. En attendant : voix d'Al-'Afâsî. */
-export const A_ECOUTER_AVANT: Record<number, number[]> = {
-  85: [6, 7, 11], 87: [6, 7], 88: [6, 11, 12, 26], 91: [13, 14, 15], 92: [21], 93: [7], 101: [11],
-};
+// 15/12 : Nadia a validé 87:6-7, 88:6-11-12-26, 91:15, 92:21, 101:11 (→ dans l'appli).
+// Nouveaux à écouter : Ad-Duha 1 et 2 (séparés), Ash-Shams 13 et 14 (recoupés), Al-Fajr 1+2 (lus d'un trait).
+// (Ad-Duha 3 à 11 étaient décalés d'un verset : corrigés grâce au récapitulatif final de la vidéo.)
+export const A_ECOUTER_AVANT: Record<number, number[]> = { 89: [1, 2], 91: [13, 14], 93: [1, 2] };
+
+/** Versets lus d'un seul trait dans la vidéo (pas de pause pour les séparer) : le même son sous chacun,
+ *  avec la mention « lus d'un seul trait » (proposition 6 gardée par Nadia le 15/12). */
+export const LUS_ENSEMBLE: Record<number, number[]> = { 89: [1, 2] };
+
+/** Sons CORRIGÉS après une 1ʳᵉ mise en ligne : nouveau nom de fichier (« -r2 »), car le téléphone garde chaque son
+ *  sous son nom (sw.js) et rejouerait l'ancien. 15/12 : Ad-Duha 3 à 11 (étaient décalés d'un verset). */
+const REVISION_2: Record<number, number[]> = { 93: [3, 4, 5, 6, 7, 8, 9, 10, 11] };
 
 /** Adresse du fichier découpé (qu'il soit utilisé ou non) — sert au test et à la page d'écoute. */
 export function fichierVersetVideo(sourate: number, verset: number): string | null {
   const nb = VERSETS_VOIX_VIDEO[sourate];
   if (nb === undefined || verset < 0 || verset > nb || SANS_SON[sourate]?.includes(verset)) return null;
-  return `/sons/voix/versets-video/${sourate}/${verset}.m4a`;
+  return `/sons/voix/versets-video/${sourate}/${verset}${REVISION_2[sourate]?.includes(verset) ? '-r2' : ''}.m4a`;
 }
 
 /** Son du verset découpé dans la vidéo, ou null (→ voix d'Al-'Afâsî). */
 export function sonVersetVideo(sourate: number, verset: number): string | null {
   if (A_ECOUTER_AVANT[sourate]?.includes(verset)) return null;
   return fichierVersetVideo(sourate, verset);
+}
+
+/** Les versets lus d'un trait avec celui-ci (ex. [1, 2]), seulement quand le son de la vidéo est utilisé. */
+export function versetsLusEnsemble(sourate: number, verset: number): number[] | null {
+  const g = LUS_ENSEMBLE[sourate];
+  return g?.includes(verset) && sonVersetVideo(sourate, verset) ? g : null;
 }

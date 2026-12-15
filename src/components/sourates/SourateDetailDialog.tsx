@@ -7,10 +7,17 @@ import { QuizVideo } from '@/components/shared/QuizVideo';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NPM_VERSETS } from './npmVersets';
 import { getCdnAudioUrl } from './cdnAudio';
-import { sonVersetVideo } from '@/data/versetsVoixVideo';
+import { sonVersetVideo, versetsLusEnsemble } from '@/data/versetsVoixVideo';
 
 // 🎬🔊 14/12 : voix de la vidéo « répétée 3 fois » quand elle existe, sinon Al-'Afâsî
 const sonVerset = (sourate: number, verset: number) => sonVersetVideo(sourate, verset) ?? getCdnAudioUrl(sourate, verset);
+
+/** 🔗 15/12 : sous un verset lu d'un seul trait avec un autre dans la vidéo (Al-Fajr 1 et 2). */
+function NoteLusEnsemble({ sourate, verset }: { sourate: number; verset: number }) {
+  const g = versetsLusEnsemble(sourate, verset);
+  if (!g) return null;
+  return <p className="text-center text-xs font-semibold text-green-800 dark:text-green-300">🔗 Versets {g.join(' et ')} lus d'un seul trait dans la vidéo</p>;
+}
 import { getHoussaryEmbedUrl } from '@/data/houssaryVideos';
 import { getVideoRepeteeEmbedUrl } from '@/data/videosRepetees';
 import { SafeYoutubeEmbed } from '@/components/SafeYoutubeEmbed';
@@ -860,8 +867,11 @@ const SourateDetailDialog = ({
                           <PhonetiqueEtSens key={verseData.id} phonetique={verseData.transliteration} sens={verseData.translation_fr} />
                         ))}
                         {covered.length > 1
-                          ? covered.map((n) => <LecteurVerset key={n} audioUrl={sonVerset(sourate.number, n)} />)
+                          // même son pour 2 versets lus d'un trait → un seul lecteur
+                          ? covered.filter((n, i) => i === 0 || sonVerset(sourate.number, n) !== sonVerset(sourate.number, covered[i - 1]))
+                              .map((n) => <LecteurVerset key={n} audioUrl={sonVerset(sourate.number, n)} />)
                           : cdnAudio && <LecteurVerset audioUrl={cdnAudio} />}
+                        {sourate.number !== 1000 && <NoteLusEnsemble sourate={sourate.number} verset={num} />}
                         {/* 🎙️ 10/12 (Nadia) : s'enregistrer pour CE verset → Corrections › Sourates (carte de l'élève) */}
                         {dbId && !estAdminZones && (
                           <SourateRecitationPanel compact sourateId={dbId} verset={num} sourateName={`${sourate.name_french}`} />
@@ -906,6 +916,7 @@ const SourateDetailDialog = ({
                         )}
                         <PhonetiqueEtSens phonetique={verseData?.transliteration} sens={verseData?.translation_fr} />
                         {cdnAudio && <LecteurVerset audioUrl={cdnAudio} />}
+                        <NoteLusEnsemble sourate={sourate.number} verset={verseNum} />
                         {dbId && !estAdminZones && (
                           <SourateRecitationPanel compact sourateId={dbId} verset={verseNum} sourateName={`${sourate.name_french}`} />
                         )}
