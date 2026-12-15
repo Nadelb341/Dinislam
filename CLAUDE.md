@@ -651,3 +651,9 @@ Voir règle complète dans `~/Projets Claude Code/CLAUDE.md` (section "❓ Deman
 - Bouton rouge : « ✅ Clique ICI pour valider sourate entière ».
 - Message de correction (Messages de l'élève) : titre court « 📝 Correction de la sourate X » / « du verset N · X » / « de la basmala · X » (récitations de sourate, `titreCorrectionRecitation`), puis « 💬 Voici son commentaire : » + commentaire encadré en jaune, puis l'audio, puis le bouton « Aller dans la sourate » (gardé). La longue phrase « Écoute sa correction… » n'est plus écrite ni affichée (aussi sur les anciens messages, via `lireMessageCorrection`). Autres corrections (devoirs, lettres…) : même mise en page, titre inchangé.
 - Gardien `src/lib/correctionAffichage.test.ts` : vu échouer 3 sur 5 sans le code (les 2 autres testent la nouvelle fonction elle-même), puis réussir 5 sur 5.
+
+## 🟩 15/12 : versets encadrés + récitation en attente + réponse en rouge clair (EN LIGNE)
+- Chaque verset (et la basmala) dans `CadreVerset` : GROS pointillés vert foncé (`border-[3px] border-dashed border-green-800`), titre « Verset N » / « Versets 3 à 4 » / « Basmala » en pastille vert foncé, texte blanc (le petit « Verset N » gris sous l'audio est retiré, remplacé par ce titre).
+- Sous les 3 cartes : `EnvoiSourateEnAttente` = dernière récitation de la sourate ENTIÈRE envoyée par l'élève (lui seul), avec « ⏳ En attente de réponse de ton professeur » / « ✅ Validée par ton professeur » / réponse sur fond rouge clair. Même clé de cache que « Mes récitations envoyées » (à jour dès l'envoi).
+- « Réponse de l'enseignant » (sous chaque verset et dans « Envoyer ma récitation », aussi 99 noms) : fond ROUGE CLAIR au lieu de bleu.
+- Gardien `src/components/sourates/sourateVersetsEnvois.test.ts` : vu échouer 0 sur 3, puis réussir 3 sur 3. Aperçu 360/390 px reconstruit (styles de l'appli) : rien ne déborde ni ne se superpose.

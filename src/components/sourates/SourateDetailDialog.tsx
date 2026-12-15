@@ -23,6 +23,7 @@ import { useQuranVerses } from '@/hooks/useQuranVerses';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import EnvoiSourateEnAttente from './EnvoiSourateEnAttente';
 import SourateRecitationPanel from './SourateRecitationPanel';
 import { EnregistrementCours } from './EnregistrementCours';
 import { useScrollToTop } from '@/hooks/useScrollToTop';
@@ -44,6 +45,20 @@ function PhonetiqueEtSens({ phonetique, sens }: { phonetique?: string | null; se
         </div>
       )}
       {sens && <p className="rounded-2xl bg-[#ece4ff] px-3 py-1.5 text-xs leading-relaxed text-[#3b2f5c]">💬 {sens}</p>}
+    </div>
+  );
+}
+
+/** 🟩 15/12 (Nadia) : chaque verset dans un cadre en GROS pointillés vert foncé, avec son titre « Verset N »
+ *  (blanc sur fond vert foncé, en pastille arrondie) pour repérer d'un coup d'œil chaque verset et son contenu. */
+function CadreVerset({ titre, valide, children }: { titre: string; valide?: boolean; children: React.ReactNode }) {
+  return (
+    <div data-cadre-verset className={cn('rounded-2xl border-[3px] border-dashed border-green-800 p-3 pt-2 space-y-2 dark:border-green-500',
+      valide ? 'bg-green-50 dark:bg-green-950/30' : 'bg-background/60')}>
+      <div className="flex justify-center">
+        <span className="rounded-full border-2 border-green-300 bg-green-800 px-5 py-1 text-base font-extrabold italic text-white shadow-sm dark:border-green-600">{titre}</span>
+      </div>
+      {children}
     </div>
   );
 }
@@ -713,6 +728,8 @@ const SourateDetailDialog = ({
               </button>
             ))}
           </div>
+          {/* 🎙️ 15/12 (Nadia) : sous les 3 cartes, la récitation envoyée + « En attente de réponse de ton professeur » */}
+          {dbId && <EnvoiSourateEnAttente sourateId={dbId} />}
           <Dialog open={tuile !== null} onOpenChange={(o) => { if (!o) setTuile(null); }}>
             <DialogContent className="max-w-md max-h-[88vh] overflow-y-auto p-4" level="nested">
               <DialogTitle className="text-center pe-6">{tuile === 'cours' ? '🎧 Enregistrement pendant le cours' : '🎙️ Envoyer ma récitation'} · {sourate.name_french.split(' (')[0]}</DialogTitle>
@@ -786,7 +803,7 @@ const SourateDetailDialog = ({
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground">Versets</p>
             {tajwid && <LegendeTajwid codes={reglesPresentes(sourate.number === 1000 ? [versetTajwid(tajwid, 1000, 255)] : tajwid)} />}
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 gap-4">
               {NPM_VERSETS[sourate.number] ? (
                 NPM_VERSETS[sourate.number].map(({ num, parts }) => {
                   // Bismillah (num=0) : même audio pour toutes les sourates — verset 1 de la Fatiha (CDN Alafasy)
@@ -797,7 +814,7 @@ const SourateDetailDialog = ({
                       ? `/audio/ayat-al-kursi/002_e00.mp3`
                       : (sonVersetVideo(sourate.number, 0) ?? getCdnAudioUrl(1, 1));
                     return (
-                      <div key={0} className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30 space-y-1">
+                      <CadreVerset key={0} titre={sourate.number === 1000 ? 'Début du verset' : 'Basmala'}>
                         {sourate.number !== 1000 && tajwid
                           ? <TexteTajwid bulle verset={BASMALA_TAJWID} className="text-center" />
                           : parts.map((part, i) => (
@@ -808,7 +825,7 @@ const SourateDetailDialog = ({
                         {dbId && !estAdminZones && sourate.number !== 1000 && (
                           <SourateRecitationPanel compact sourateId={dbId} verset={0} sourateName={`${sourate.name_french}`} />
                         )}
-                      </div>
+                      </CadreVerset>
                     );
                   }
 
@@ -822,15 +839,8 @@ const SourateDetailDialog = ({
                   const groupLabel = covered.length > 1 ? `Versets ${covered[0]} à ${covered[covered.length - 1]}` : `Verset ${num}`;
                   const coveredData = covered.map((n) => verses.find(v => v.id === n)).filter((v): v is NonNullable<typeof v> => !!v);
                   return (
-                    <div
-                      key={num}
-                      className={cn(
-                        'flex items-start gap-3 p-3 rounded-lg transition-colors border',
-                        isVerseValidated
-                          ? 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800'
-                          : 'bg-muted/30 border-transparent'
-                      )}
-                    >
+                    <CadreVerset key={num} titre={groupLabel} valide={isVerseValidated}>
+                    <div className="flex items-start gap-3">
                       <Checkbox
                         checked={isVerseValidated}
                         onCheckedChange={() => isVerseValidated ? onVerseToggle(dbId, covered, sourate.number, checkCount) : askValidation(covered.length > 1 ? 'Valider ces versets ?' : 'Valider ce verset ?', `${covered.length > 1 ? `Les ${groupLabel.toLowerCase()}` : `Le verset ${num}`} de la sourate ${sourate.name_french} ${covered.length > 1 ? 'seront marqués comme mémorisés' : 'sera marqué comme mémorisé'}.`, () => onVerseToggle(dbId, covered, sourate.number, checkCount))}
@@ -852,12 +862,6 @@ const SourateDetailDialog = ({
                         {covered.length > 1
                           ? covered.map((n) => <LecteurVerset key={n} audioUrl={sonVerset(sourate.number, n)} />)
                           : cdnAudio && <LecteurVerset audioUrl={cdnAudio} />}
-                        <p className={cn(
-                          'text-[10px] font-medium',
-                          isVerseValidated ? 'text-green-500' : 'text-muted-foreground/60'
-                        )}>
-                          {groupLabel}
-                        </p>
                         {/* 🎙️ 10/12 (Nadia) : s'enregistrer pour CE verset → Corrections › Sourates (carte de l'élève) */}
                         {dbId && !estAdminZones && (
                           <SourateRecitationPanel compact sourateId={dbId} verset={num} sourateName={`${sourate.name_french}`} />
@@ -865,6 +869,7 @@ const SourateDetailDialog = ({
                       </div>
                       {isVerseValidated && <Check className="h-4 w-4 text-green-500 shrink-0 mt-1" />}
                     </div>
+                    </CadreVerset>
                   );
                 })
               ) : versesLoading ? (
@@ -878,15 +883,8 @@ const SourateDetailDialog = ({
                   const verseData = verses.find(v => v.id === verseNum);
                   const cdnAudio = sonVerset(sourate.number, verseNum);
                   return (
-                    <div
-                      key={verseNum}
-                      className={cn(
-                        'flex items-start gap-3 p-3 rounded-lg transition-colors border',
-                        isVerseValidated
-                          ? 'bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800'
-                          : 'bg-muted/30 border-transparent'
-                      )}
-                    >
+                    <CadreVerset key={verseNum} titre={`Verset ${verseNum}`} valide={isVerseValidated}>
+                    <div className="flex items-start gap-3">
                       <Checkbox
                         checked={isVerseValidated}
                         onCheckedChange={() => isVerseValidated ? onVerseToggle(dbId, verseNum, sourate.number, checkCount) : askValidation('Valider ce verset ?', `Le verset ${verseNum} de la sourate ${sourate.name_french} sera marqué comme mémorisé.`, () => onVerseToggle(dbId, verseNum, sourate.number, checkCount))}
@@ -908,18 +906,13 @@ const SourateDetailDialog = ({
                         )}
                         <PhonetiqueEtSens phonetique={verseData?.transliteration} sens={verseData?.translation_fr} />
                         {cdnAudio && <LecteurVerset audioUrl={cdnAudio} />}
-                        <p className={cn(
-                          'text-[10px] font-medium',
-                          isVerseValidated ? 'text-green-500' : 'text-muted-foreground/60'
-                        )}>
-                          Verset {verseNum}
-                        </p>
                         {dbId && !estAdminZones && (
                           <SourateRecitationPanel compact sourateId={dbId} verset={verseNum} sourateName={`${sourate.name_french}`} />
                         )}
                       </div>
                       {isVerseValidated && <Check className="h-4 w-4 text-green-500 shrink-0 mt-1" />}
                     </div>
+                    </CadreVerset>
                   );
                 })
               )}

@@ -379,13 +379,14 @@ const SourateRecitationPanel = ({ sourateId, allahNameId, sourateName, theme = '
                 )}
                 {/* Admin response */}
                 {(r.admin_comment || r.admin_audio_url) && (
-                  <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-2 space-y-1 border border-blue-200 dark:border-blue-800">
-                    <p className="text-xs font-semibold text-blue-700 dark:text-blue-300 flex items-center gap-1">
+                  // 15/12 (Nadia) : réponse du professeur sur fond ROUGE CLAIR, pour la distinguer de l'audio de l'élève
+                  <div data-reponse-prof className="bg-red-100 dark:bg-red-950/40 rounded-lg p-2 space-y-1 border border-red-300 dark:border-red-800">
+                    <p className="text-xs font-semibold text-red-800 dark:text-red-200 flex items-center gap-1">
                       <MessageSquare className="h-3 w-3" />
                       Réponse de l'enseignant
                     </p>
                     {r.admin_comment && (
-                      <p className="text-xs text-blue-800 dark:text-blue-200">{r.admin_comment}</p>
+                      <p className="text-xs text-red-900 dark:text-red-100">{r.admin_comment}</p>
                     )}
                     {r.admin_audio_url && (
                       <AudioPrive src={r.admin_audio_url ?? undefined} controls preload="auto" className="w-full" />
