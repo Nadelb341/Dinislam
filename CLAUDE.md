@@ -672,3 +672,8 @@ Voir règle complète dans `~/Projets Claude Code/CLAUDE.md` (section "❓ Deman
 - 91:13 = bloc entier (10,2 s), 91:14 = 2 moitiés ; 93:1 et 93:2 séparés (lecture « a a b b ») ; 89:1+2 lus d'un trait → même son sous les 2 + mention « 🔗 Versets 1 et 2 lus d'un seul trait » (`LUS_ENSEMBLE`, `NoteLusEnsemble`). Ces 6 versets : `A_ECOUTER_AVANT` (Nadia écoute d'abord).
 - Sous chaque verset : titre « Mes récitations ⤵️ » centré, chaque récitation dans un cadre gris épais (`data-ma-recitation`).
 - Gardiens : `versetsVoixVideo.test.ts` (vu échouer 4 puis 2, puis réussir 7 sur 7) ; `sourateVersetsEnvois.test.ts` (vu échouer 1, puis 4 sur 4).
+
+## 🔒 Cliquet : liste des promesses PRÉPARÉE (15/12, à valider par Nadia)
+- Page : https://claude.ai/artifact/RCxW2MCmLVid1DTnHZgXcc — 186 promesses, 18 domaines ; mesuré le 15/12 : 120 protégées / 186 (8 à moitié, 47 sans gardien, 11 gestes à la main) ; 518 essais passent.
+- 3 questions posées : Besoin d'Allah + carnet du dhikr en ligne ? ; vieux test « Dhikr du moment » à retirer ? ; test du titre « Enregistrement de <jour> » à mettre à jour ?
+- Suite (règle du cliquet) : Nadia valide → combler les 47 + 8 sans aucune nouveauté → `./verrou.sh` (n'existe pas encore).
