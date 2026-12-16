@@ -1,3 +1,4 @@
+import NoteEvaluationAdmin from '@/components/evaluations/NoteEvaluationAdmin';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -39,7 +40,7 @@ import AdminCartesAcces from '@/components/admin/AdminCartesAcces';
  * « ⚙️ Gérer le contenu » et « 📖 Voir la progression » qui ouvrent ces mêmes écrans (/admin?section=…).
  * « ← Retour » revient d'où l'on vient (l'accueil le plus souvent). /admin sans écran → accueil.
  */
-type ViewType = 'users' | 'students' | 'ramadan' | 'ramadan-manage' | 'ramadan-quiz-tracking' | 'nourania' | 'nourania-manage' | 'nourania-validations' | 'alphabet' | 'alphabet-manage' | 'invocations' | 'invocations-manage' | 'invocations-validations' | 'sourates' | 'sourates-manage' | 'sourates-validations' | 'registration-validations' | 'prayer' | 'prayer-manage' | 'messages' | 'homework' | 'attendance' | 'generic-module-manage' | 'grammaire-manage' | 'allah-names-manage' | 'vocabulaire-manage' | 'lecture-coran-manage' | 'darija-manage' | 'dictionnaire-manage' | 'hadiths-manage' | 'global-stats' | 'notifications' | 'recitations' | 'coran-manage' | 'bilan-trimestriel' | 'apparence' | 'cartes-acces' | 'reglages-devoirs' | 'revue-semestre';
+type ViewType = 'users' | 'students' | 'ramadan' | 'ramadan-manage' | 'ramadan-quiz-tracking' | 'nourania' | 'nourania-manage' | 'nourania-validations' | 'alphabet' | 'alphabet-manage' | 'invocations' | 'invocations-manage' | 'invocations-validations' | 'sourates' | 'sourates-manage' | 'sourates-validations' | 'registration-validations' | 'prayer' | 'prayer-manage' | 'messages' | 'homework' | 'attendance' | 'generic-module-manage' | 'grammaire-manage' | 'allah-names-manage' | 'vocabulaire-manage' | 'lecture-coran-manage' | 'darija-manage' | 'dictionnaire-manage' | 'hadiths-manage' | 'global-stats' | 'notifications' | 'recitations' | 'coran-manage' | 'bilan-trimestriel' | 'note-evaluation' | 'apparence' | 'cartes-acces' | 'reglages-devoirs' | 'revue-semestre';
 
 const SLUG_VIEWS: Record<string, { slug: string; title: string }> = {
   'grammaire-manage': { slug: '/grammaire', title: 'Grammaire & Conjugaison' },
@@ -126,6 +127,8 @@ const Admin = () => {
     case 'allah-names-manage': return page(<AdminAllahNamesManager onBack={handleBack} />);
     case 'coran-manage': return page(<AdminCoranManager onBack={handleBack} />);
     case 'bilan-trimestriel': return page(<BilanTrimestriel onBack={handleBack} groupeInitial={moduleId} />);
+    // 🏅 Note pour évaluation (16/12), juste sous « Bilan trimestriel » dans le tableau de bord
+    case 'note-evaluation': return page(<NoteEvaluationAdmin onBack={handleBack} />);
     case 'apparence': return page(<ApparenceAppli onBack={handleBack} />);
     // ⚙️ Réglages des devoirs (22/11) : le « Chemin de la semaine (automatique) » 💎, sorti de l'écran « Distribuer les devoirs »
     // 🔄 2026-11-26 (Nadia : mises à jour de janvier et de juin, M2)

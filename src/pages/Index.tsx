@@ -1,3 +1,4 @@
+import NoteEvaluationCarte from '@/components/evaluations/NoteEvaluationCarte';
 import PresenceEnClasse from '@/components/home/PresenceEnClasse';
 import { PostItMemo } from '@/components/home/PostItMemo';
 import { useAccesPetits } from '@/hooks/usePetits';
@@ -266,6 +267,8 @@ const Index = () => {
               carte « Dhikr du jour », avec la ligne des progrès au-dessus (demande du 02/12 : progrès juste au-dessus du cahier) */}
           {/* 📋 Présence en classe : 11/12 (Nadia) remontée juste SOUS « Signaler une absence » et AU-DESSUS de « Devoirs du jour »,
               pliée (titre + une ligne de ronds + « En savoir + ») pour prendre peu de place */}
+          {/* 🏅 16/12 (Nadia) : « Résultat de l'évaluation du … » juste AU-DESSUS de « Présence en classe » (cachée tant qu'aucune note n'est publiée) */}
+          {!isAdmin && <SilentBoundary name="Note pour évaluation"><NoteEvaluationCarte /></SilentBoundary>}
           {!isAdmin && <SilentBoundary name="Présence en classe"><PresenceEnClasse repliable /></SilentBoundary>}
           {!isAdmin && !modePetits && (
             <>

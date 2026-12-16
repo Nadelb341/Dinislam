@@ -20,6 +20,7 @@ import { CodeParentsDialog } from './CodeParentsDialog';
 import { SignalerAbsenceDialog } from './SignalerAbsence';
 import { CarnetConvocationsEnfant } from './CarnetConvocationsEnfant';
 import PresenceEnClasse from '@/components/home/PresenceEnClasse';
+import NoteEvaluationCarte from '@/components/evaluations/NoteEvaluationCarte';
 import { ChoixEnfants } from './MessagesProfil';
 import { CodeInput } from './CodeInput';
 import { Button } from '@/components/ui/button';
@@ -176,6 +177,8 @@ function EspaceEnfant({ enfant, onClose }: { enfant: EnfantEspace; onClose: () =
                 <button type="button" onClick={() => setCodes(true)} className="rounded-xl border-2 border-violet-300 px-3 py-2 text-sm font-bold">🔐 Codes parents</button>
               </div>
               {/* 🔗 2026-11-26 (Nadia : liens entre cartes, L11/L12) : présence de l'enfant, carnet à signer et convocations au même endroit */}
+              {/* 🏅 16/12 : dernier résultat d'évaluation de l'enfant (lien entre cartes) */}
+              <NoteEvaluationCarte eleveId={enfant.child_id} />
               <PresenceEnClasse eleveId={enfant.child_id} vide={`Pas encore de présence notée pour ${prenom}.`} />
               <CarnetConvocationsEnfant childId={enfant.child_id} prenom={prenom} onFermer={onClose} />
               {!enfant.soiMeme && (

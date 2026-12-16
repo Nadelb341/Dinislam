@@ -228,6 +228,11 @@ const AdminCommandModal = ({
               </button>
               {/* 📊 Bilan trimestriel (2026-10-28, demande de Nadia : juste sous « Brouillons ») */}
               <BoutonBilanTrimestriel onOpen={() => { onClose(); navigate('/admin?section=bilan-trimestriel'); }} />
+              {/* 🏅 Note pour évaluation (16/12, demande de Nadia : juste sous « Bilan trimestriel ») */}
+              <button onClick={() => { onClose(); navigate('/admin?section=note-evaluation'); }}
+                className="col-span-3 flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl font-semibold text-sm transition-all active:scale-95 bg-amber-400 text-amber-950">
+                <span>🏅 Note pour évaluation</span>
+              </button>
               {/* 🗂️ Qui voit quoi (2026-11-11) : quelles cartes sont ouvertes à quels groupes et élèves */}
               <button onClick={() => { onClose(); navigate('/admin?section=cartes-acces'); }}
                 className="col-span-3 flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl font-semibold text-sm transition-all active:scale-95 bg-sky-100 text-sky-900 dark:bg-sky-950/50 dark:text-sky-100">

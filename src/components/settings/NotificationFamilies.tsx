@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 
 type PrefKey =
   | 'notif_msg' | 'notif_coran' | 'notif_prog_eve' | 'notif_cours_prep' | 'notif_adm_bilan' | 'notif_hw_new' | 'notif_hw_rem' | 'notif_hw_res' | 'notif_rec' | 'notif_lesson'
-  | 'notif_par_bilan' | 'notif_par_abs' | 'notif_par_dev' | 'notif_par_rap' | 'notif_adm_abs' | 'notif_adm_par'
+  | 'notif_eval' | 'notif_par_eval' | 'notif_par_bilan' | 'notif_par_abs' | 'notif_par_dev' | 'notif_par_rap' | 'notif_adm_abs' | 'notif_adm_par'
   | 'notif_act' | 'notif_sched' | 'notif_adm_msg' | 'notif_adm_hw' | 'notif_adm_valid' | 'notif_adm_reg' | 'notif_adm_task' | 'notif_prog_week' | 'notif_adm_recap' | 'notif_adm_crash'
   | 'fajr_reminder' | 'dhuhr_reminder' | 'asr_reminder' | 'maghrib_reminder' | 'isha_reminder' | 'ramadan_activities'
   | 'notif_dhikr_matin' | 'notif_dhikr_soir' | 'notif_dhikr_nuit' | 'notif_dhikr_vendredi';
@@ -57,6 +57,7 @@ const FAMILIES: Family[] = [
     soft: 'bg-emerald-50', border: 'border-emerald-200', ink: 'text-emerald-900', chip: 'bg-emerald-700',
     items: [
       { key: 'notif_rec', label: 'Résultat de récitation', hint: 'Sourates, Nourania, invocations' },
+      { key: 'notif_eval', label: 'Résultat d’évaluation 🏅', hint: 'Ta note et le mot de ta maîtresse' },
       { key: 'notif_lesson', label: "Note de l'enseignante", hint: 'Et nouvelle leçon débloquée' },
       { key: 'notif_coran', label: 'Mon programme de lecture du Coran 📖', hint: 'À 20 h, si la lecture du jour n\'est pas faite' },
     ],
@@ -75,6 +76,7 @@ const FAMILIES: Family[] = [
     items: [
       { key: 'notif_par_bilan', label: 'Nouveau bilan du trimestre 📊', hint: 'Avant chaque vacances scolaires' },
       { key: 'notif_par_abs', label: 'Enfant absent au cours ⚠️', hint: "15 min après le début du cours, si l'absence n'a pas été signalée" },
+      { key: 'notif_par_eval', label: 'Résultat d’évaluation de mon enfant 🏅', hint: 'Dès que la note est publiée' },
       { key: 'notif_par_dev', label: 'Nouveaux devoirs de mon enfant 📓', hint: 'Avec son prénom, à part de tes propres devoirs' },
       { key: 'notif_par_rap', label: 'Rappel la veille 👪', hint: "À 18 h, si un devoir de ton enfant n'est pas encore fait" },
     ],

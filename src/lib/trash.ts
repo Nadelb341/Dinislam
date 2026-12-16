@@ -18,7 +18,7 @@ export type TrashItemType =
   | "besoin_allah" | "besoin_allah_nom" | "allah_name_partie"
   | "dhikr_item" | "dhikr_geste" | "dhikr_question"
   | "compte_enregistre" | "sourate_audio_complet"
-  | "invocation_onglet" | "memo_perso";
+  | "invocation_onglet" | "memo_perso" | "evaluation";
 
 export interface TrashItem {
   id: string;
@@ -42,6 +42,8 @@ const TABLE_BY_TYPE: Record<Exclude<TrashItemType, "draft" | "alphabet_letter_au
   sourate_content: "sourate_content",
   // 📌 Mémos perso du post-it (12/12)
   memo_perso: "memos_perso",
+  // 🏅 Note pour évaluation (16/12) : part avec toutes ses notes (__children)
+  evaluation: "evaluations",
   alphabet_content: "alphabet_content",
   alphabet_particularite: "alphabet_particularites",
   alphabet_particularite_bloc: "alphabet_particularite_blocs",

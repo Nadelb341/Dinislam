@@ -374,6 +374,8 @@ serve(async (req) => {
       par_bilan: 'notif_par_bilan', par_abs: 'notif_par_abs', adm_abs: 'notif_adm_abs', adm_par: 'notif_adm_par',
       // 👪 Devoirs des enfants (2026-11-18) : à part des devoirs du parent lui-même
       par_dev: 'notif_par_dev', par_rap: 'notif_par_rap',
+      // 🏅 Note pour évaluation (16/12)
+      eval: 'notif_eval', par_eval: 'notif_par_eval',
       // 📿 Rappels doux de la carte Dhikr (2026-11-27)
       dhikr_matin: 'notif_dhikr_matin', dhikr_soir: 'notif_dhikr_soir', dhikr_nuit: 'notif_dhikr_nuit', dhikr_vendredi: 'notif_dhikr_vendredi',
     };
@@ -429,6 +431,7 @@ serve(async (req) => {
       coran: '/coran?tab=programme', prog_eve: '/?open=devoirs', cours_prep: '/?open=devoirs', adm_bilan: '/admin?section=bilan-trimestriel',
       par_bilan: '/?espace=parents', par_abs: '/', adm_abs: '/admin?section=attendance', adm_par: '/admin?section=students',
       par_dev: '/?open=enfants', par_rap: '/?open=enfants',
+      eval: '/', par_eval: '/?espace=parents',
     };
     const givenData = (data && typeof data === 'object') ? data as Record<string, unknown> : {};
     const url = typeof givenData.url === 'string' ? givenData.url

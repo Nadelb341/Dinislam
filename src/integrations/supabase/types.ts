@@ -2703,6 +2703,8 @@ export type Database = {
           notif_par_dev: boolean | null
           notif_par_rap: boolean | null
           notif_par_bilan: boolean | null
+          notif_eval: boolean | null
+          notif_par_eval: boolean | null
           notif_prog_eve: boolean | null
           notif_prog_week: boolean
           notif_rec: boolean
@@ -2753,6 +2755,8 @@ export type Database = {
           notif_par_dev?: boolean | null
           notif_par_rap?: boolean | null
           notif_par_bilan?: boolean | null
+          notif_eval?: boolean | null
+          notif_par_eval?: boolean | null
           notif_prog_eve?: boolean | null
           notif_prog_week?: boolean
           notif_rec?: boolean
@@ -2803,6 +2807,8 @@ export type Database = {
           notif_par_dev?: boolean | null
           notif_par_rap?: boolean | null
           notif_par_bilan?: boolean | null
+          notif_eval?: boolean | null
+          notif_par_eval?: boolean | null
           notif_prog_eve?: boolean | null
           notif_prog_week?: boolean
           notif_rec?: boolean

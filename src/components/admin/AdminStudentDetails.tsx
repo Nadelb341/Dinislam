@@ -1,3 +1,4 @@
+import NoteEvaluationCarte from '@/components/evaluations/NoteEvaluationCarte';
 import { useEffect, useRef, useState } from 'react';
 import { Version99NomsEleve } from '@/components/allahNames/Version99NomsEleve';
 import { CarnetDhikrEleve } from '@/components/dhikr/CarnetEleveAdmin';
@@ -676,6 +677,8 @@ const AdminStudentDetails = ({ onBack, initialSearch, initialStudentId }: AdminS
 
               {/* Réglages de notifications + Espace parents (2026-09-30) */}
               {/* 🔗 2026-11-26 (Nadia : liens entre cartes, L20) : sa présence et son carnet au même endroit */}
+              {/* 🏅 16/12 : dernier résultat d'évaluation publié de l'élève */}
+              {selectedStudent?.id && <NoteEvaluationCarte eleveId={selectedStudent.id} vide="Aucune évaluation publiée pour cet élève." />}
               {selectedStudent?.id && <CarnetPresenceEleve eleveId={selectedStudent.id} nom={selectedStudent.full_name} />}
               {selectedStudent?.id && <StudentSettingsOverview userId={selectedStudent.id} />}
               {selectedStudent?.id && <SesCartesEleve userId={selectedStudent.id} />}

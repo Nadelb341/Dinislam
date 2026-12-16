@@ -241,6 +241,7 @@ Mise au propre le 2026-11-09 (idée 27 de l'audit). L'ancienne liste (très long
 | Donner des devoirs (un élève ou le groupe), modifier un devoir | ✅ | file `dinislam_devoirs_en_attente` / `ecrireOuGarder` |
 | Écrire, modifier, épingler un message du carnet ; modèles | ✅ | `ecrireOuGarder` (la notification part au retour du réseau) |
 | Convocations (appli), numéros | ✅ | `ecrireOuGarder` |
+| 🏅 Note pour évaluation : saisir, enregistrer, publier ; lire sa note | ✅ | saisie gardée sur l'appareil (brouillon), `ecrireOuGarder` ; la notification « résultat arrivé » a besoin du réseau au moment de publier |
 | Joindre une photo / un PDF au carnet | ❌ 📡 | envoi du fichier vers le stockage ; message clair |
 | Poser une question (carnet), envoyer le bilan de la semaine | ❌ 📡 | message + notification : besoin du réseau ; message clair |
 | Dictée vocale 🎤 | ⚠️ | la reconnaissance vocale du téléphone a souvent besoin d'Internet ; le bouton le dit |
@@ -688,6 +689,8 @@ Voir règle complète dans `~/Projets Claude Code/CLAUDE.md` (section "❓ Deman
 - Voix d'enfant confirmée par Nadia pour 19 vidéos « page » (Al-Mulk ×3, Yâ-Sîn ×6, Al-Baqara 1-37 ×5, 255, 285-286, Al-Kahf ×2) ; PAS la vidéo Al-Kahf « anti-messie » (JuJZ0yEN6P8). → À DÉCOUPER (prochain chantier audio).
 - « 5. Les autres propositions » de la page 2 : Nadia veut qu'on les lui RAPPELLE (4 : rien pour 78-81, 83 ; 2 : Al-Husarî plus tard).
 
-## 🏅 Note pour évaluation (16/12, propositions)
-- Demande : carte d'accueil « Résultat de l'évaluation du … » (matière, note /20, commentaire), AU-DESSUS de « Présence en classe » ; saisie dans le tableau de bord JUSTE SOUS « 📊 Bilan trimestriel » (AdminCommandModal).
-- Page des propositions (5 + étagère + liège, 3 questions) : https://claude.ai/artifact/9AA5f9Kk3xqPc7SLfHFi8Q → attendre ses choix avant de coder.
+## 🏅 Note pour évaluation (16/12) — CONSTRUITE (choix de Nadia : 1 + 3 + 4)
+- Choix : saisie = présentation de la proposition 1 + critères de la 3 (ajouter / modifier / supprimer ; critère sans note = pas affiché chez l'élève) ; accueil élève = lettre de la proposition 4, note À GAUCHE en polaroid (style 7, la note seule), mot à droite. Questions : carte cachée sans note ; toutes les matières des devoirs ; seulement la dernière évaluation. Laissées : 2, 5, 6, 7.
+- Tables `evaluations` (matière, date, groupe, `criteres` jsonb, `publie`) + `evaluation_notes` (points jsonb, note /20 tapée, absent, commentaire) — migration `20261216130000_note_evaluation.sql` appliquée ; RLS testée en ROLLBACK avec un vrai élève : avant publication 0 ligne, après 1 (la sienne), 0 de l'autre élève.
+- Code : `src/lib/evaluations.ts` (note /20 = critères notés ramenés sur 20, au demi-point ; sinon la note tapée), `components/evaluations/NoteEvaluationAdmin.tsx` (bouton du tableau de bord juste sous « Bilan trimestriel », `/admin?section=note-evaluation`), `NoteEvaluationCarte.tsx` (accueil au-dessus de « Présence en classe », Espace parents, fiche de l'élève ; enveloppe ✉️ à la 1ʳᵉ ouverture). Corbeille type `evaluation` (avec ses notes). Notifications `eval` / `par_eval` (2 interrupteurs dans Paramètres, fonction send-push-notification redéployée). Gardien `src/lib/evaluations.test.ts` (vu échouer 4/9, puis 9/9).
+- Pas fait (à proposer) : message vocal de la maîtresse (prop. 4), note qui remonte dans le Bilan trimestriel, pluie d'étoiles à 16+.
