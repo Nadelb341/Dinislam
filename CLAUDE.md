@@ -673,7 +673,21 @@ Voir règle complète dans `~/Projets Claude Code/CLAUDE.md` (section "❓ Deman
 - Sous chaque verset : titre « Mes récitations ⤵️ » centré, chaque récitation dans un cadre gris épais (`data-ma-recitation`).
 - Gardiens : `versetsVoixVideo.test.ts` (vu échouer 4 puis 2, puis réussir 7 sur 7) ; `sourateVersetsEnvois.test.ts` (vu échouer 1, puis 4 sur 4).
 
-## 🔒 Cliquet : liste des promesses PRÉPARÉE (15/12, à valider par Nadia)
+## 🔒 Cliquet : liste des promesses VALIDÉE (16/12 : « Je valide : toutes »)
 - Page : https://claude.ai/artifact/RCxW2MCmLVid1DTnHZgXcc — 186 promesses, 18 domaines ; mesuré le 15/12 : 120 protégées / 186 (8 à moitié, 47 sans gardien, 11 gestes à la main) ; 518 essais passent.
 - 3 questions posées : Besoin d'Allah + carnet du dhikr en ligne ? ; vieux test « Dhikr du moment » à retirer ? ; test du titre « Enregistrement de <jour> » à mettre à jour ?
-- Suite (règle du cliquet) : Nadia valide → combler les 47 + 8 sans aucune nouveauté → `./verrou.sh` (n'existe pas encore).
+- Les 3 questions : PAS ENCORE répondues (à redemander).
+- ✅ 16/12 : `./verrou.sh` POSÉ (tsc + eslint src + vitest ; un échec = envoi refusé) + `.git/hooks/pre-push` qui le lance à chaque `git push` (hook non versionné : à recréer si le dossier .git est refait). Prouvé : essai volontairement faux → « ❌ ENVOI REFUSÉ », retiré → « ✅ Tous les gardiens passent » (521/521).
+- RESTE : combler les 47 sans gardien + 8 à moitié, SANS aucune nouveauté, par lots, chaque gardien vu échouer puis réussir.
+
+## 🎬🔊 16/12 : 3ᵉ écoute de Nadia (page https://claude.ai/artifact/32hFyeJYT9PxPFA79NdL5j, version 3)
+- Validés : 93:2, 91:13 (dans l'appli). Al-Buruj 5-11 recoupés d'après SES morceaux : 8, 9, 10 étaient décalés (l'ancien « 8 » = début du 10, l'ancien « 9 » = fin du 10, l'ancien « 10 » = début du 11) → fichiers `-r2` (6 à 11), anciens 8/9/10 supprimés. Vérifié par ressemblance des lectures (venv numpy du scratchpad) : les 16 lectures du bloc 499-735 s = 2 textes différents.
+- Al-Bayyina (98) ajoutée : 1, 2, 3, 5 en ligne ; basmala (0) à écouter ; 4, 6, 7, 8 = la fin redit les dernières lettres du début → 5 essais de raccord chacun dans la page (Nadia choisit) ; en attendant Al-'Afâsî (SANS_SON).
+- À écouter (page 3) : 85:10 complet, 91:14 (2/3 redits → 6 essais), 93:1 (2 autres lectures), 89:1-2 (autre lecture ; demander ce qui n'allait pas), basmala 98.
+- La basmala collée au verset 1 n'était QUE dans ma page d'écoute : dans l'appli, cadre « Basmala » séparé (fichiers tajwid sans basmala, vérifié).
+- Voix d'enfant confirmée par Nadia pour 19 vidéos « page » (Al-Mulk ×3, Yâ-Sîn ×6, Al-Baqara 1-37 ×5, 255, 285-286, Al-Kahf ×2) ; PAS la vidéo Al-Kahf « anti-messie » (JuJZ0yEN6P8). → À DÉCOUPER (prochain chantier audio).
+- « 5. Les autres propositions » de la page 2 : Nadia veut qu'on les lui RAPPELLE (4 : rien pour 78-81, 83 ; 2 : Al-Husarî plus tard).
+
+## 🏅 Note pour évaluation (16/12, propositions)
+- Demande : carte d'accueil « Résultat de l'évaluation du … » (matière, note /20, commentaire), AU-DESSUS de « Présence en classe » ; saisie dans le tableau de bord JUSTE SOUS « 📊 Bilan trimestriel » (AdminCommandModal).
+- Page des propositions (5 + étagère + liège, 3 questions) : https://claude.ai/artifact/9AA5f9Kk3xqPc7SLfHFi8Q → attendre ses choix avant de coder.
