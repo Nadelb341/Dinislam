@@ -1,3 +1,4 @@
+import { untypedDb as untypedDbTrash } from "@/lib/untypedDb";
 import { supabase } from "@/integrations/supabase/client";
 import { brouillonDe, enregistrerBrouillon, lireBrouillons } from "@/lib/devoirsEleve";
 import { loadDraft, saveDraft } from "@/hooks/useDraftRecovery";
@@ -18,7 +19,7 @@ export type TrashItemType =
   | "besoin_allah" | "besoin_allah_nom" | "allah_name_partie"
   | "dhikr_item" | "dhikr_geste" | "dhikr_question"
   | "compte_enregistre" | "sourate_audio_complet"
-  | "invocation_onglet" | "memo_perso" | "evaluation";
+  | "invocation_onglet" | "memo_perso" | "evaluation" | "evaluation_vocal";
 
 export interface TrashItem {
   id: string;
@@ -30,7 +31,7 @@ export interface TrashItem {
   deleted_at: string;
 }
 
-const TABLE_BY_TYPE: Record<Exclude<TrashItemType, "draft" | "alphabet_letter_audio" | "alphabet_line_model" | "admin_task_attachment" | "coran_note" | "devoir_piece_jointe" | "devoir_ligne" | "cahier_carte" | "nourania_lignes" | "invocation_texte" | "carte_image" | "coran_vocabulaire_pdf" | "devoir_libre_piece" | "allah_name_partie" | "compte_enregistre" | "sourate_audio_complet">, string> = {
+const TABLE_BY_TYPE: Record<Exclude<TrashItemType, "draft" | "alphabet_letter_audio" | "alphabet_line_model" | "admin_task_attachment" | "coran_note" | "devoir_piece_jointe" | "devoir_ligne" | "cahier_carte" | "nourania_lignes" | "invocation_texte" | "carte_image" | "coran_vocabulaire_pdf" | "devoir_libre_piece" | "allah_name_partie" | "compte_enregistre" | "sourate_audio_complet" | "evaluation_vocal">, string> = {
   convocation_modele: "convocation_modeles",
   convocation_programmation: "convocation_programmations",
   carnet_message: "carnet_messages",
@@ -174,6 +175,21 @@ export async function restoreTrashItem(item: TrashItem): Promise<boolean> {
     const d = item.item_data as { email?: unknown; nom?: unknown } | null;
     if (!d || typeof d.email !== "string" || !d.email) return false;
     remettreCompteEnregistre({ email: d.email, ...(typeof d.nom === "string" && d.nom ? { nom: d.nom } : {}) });
+    await supabase.from("trash_items").delete().eq("id", item.id);
+    return true;
+  }
+  // 🏅🎙️ 17/12 : message vocal d'une évaluation retiré ou remplacé → on le remet ; celui en place part à son tour dans la corbeille
+  if (item.item_type === "evaluation_vocal") {
+    const d = item.item_data as { note_id?: string; audio_url?: string } | null;
+    if (!d?.note_id || !d.audio_url) return false;
+    const { data: n } = await untypedDbTrash.from("evaluation_notes").select("id, audio_url").eq("id", d.note_id).maybeSingle();
+    if (!n) return false;
+    if (n.audio_url && n.audio_url !== d.audio_url) {
+      const ok = await moveToTrash(item.user_id, "evaluation_vocal", n.id, item.label, { note_id: n.id, audio_url: n.audio_url });
+      if (!ok) return false;
+    }
+    const { error } = await untypedDbTrash.from("evaluation_notes").update({ audio_url: d.audio_url }).eq("id", d.note_id);
+    if (error) return false;
     await supabase.from("trash_items").delete().eq("id", item.id);
     return true;
   }

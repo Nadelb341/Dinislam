@@ -1,22 +1,42 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { untypedDb } from '@/lib/untypedDb';
 import { useRealtimeRefresh } from '@/hooks/useRealtimeRefresh';
 import { matiereOf } from '@/lib/devoirMatieres';
-import { criteresNotes, formatNote, noteFinale, titreEvaluation, type Evaluation, type NoteEleve } from '@/lib/evaluations';
+import AudioPlayer from '@/components/audio/AudioPlayer';
+import {
+  aideCritere, criteresNotes, dateLongue, estDepliee, formatNote, noteFinale, pluieEtoiles, titreEvaluation,
+  type Evaluation, type NoteEleve,
+} from '@/lib/evaluations';
+import { cn } from '@/lib/utils';
 
 /**
- * 🏅 « Résultat de l'évaluation du … » (Nadia, 16/12) : proposition 4 « le mot de la maîtresse » (une lettre),
- * avec la note À GAUCHE en polaroid épinglé (style de la proposition 7, la note seule), le mot à droite,
- * puis les critères notés (un critère sans note ne s'affiche pas). Seulement la DERNIÈRE évaluation publiée ;
- * aucune note → carte cachée (sauf `vide`, pour l'Espace parents et la fiche de l'élève).
- * La 1ʳᵉ fois, l'élève ouvre l'enveloppe en la touchant. Lecture : l'élève, ses parents, l'enseignante (règles RLS).
- * Même cache React Query que le reste → déjà vu = lisible sans réseau.
+ * 🏅 « Résultat de ton évaluation » (Nadia, 16/12 puis 17/12) : une lettre du professeur.
+ * Titre surligné rouge foncé + date en petit ; à gauche la matière puis la note seule en polaroid épinglé ;
+ * environ 2 cm plus loin, le mot du professeur (« — Ton professeur ») et son message vocal s'il y en a un ;
+ * en dessous, les critères notés, chacun avec « En savoir + » (explication pour les enfants).
+ * Déjà ouverte ; reste dépliée pendant 3 connexions, puis se replie (on ne voit plus que le titre, un toucher la rouvre).
+ * Seulement la DERNIÈRE évaluation publiée ; aucune note → carte cachée (sauf `vide`, Espace parents / fiche de l'élève).
  */
 const ECRITURE = { fontFamily: "'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive" };
-const CLE_OUVERTES = 'dinislam_evaluations_ouvertes';
-const lireOuvertes = (): string[] => { try { return JSON.parse(localStorage.getItem(CLE_OUVERTES) || '[]'); } catch { return []; } };
+const CLE_CONNEXIONS = 'dinislam_evaluation_connexions';
+const CLE_ETOILES = 'dinislam_evaluation_etoiles';
+const lireJson = <T,>(cle: string, defaut: T): T => { try { return JSON.parse(localStorage.getItem(cle) || '') as T; } catch { return defaut; } };
+const ecrire = (cle: string, v: unknown) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
+
+/** Compte les connexions (une par ouverture de l'appli) pendant lesquelles l'élève a vu ce résultat */
+function compterConnexion(noteId: string): number {
+  const compteurs = lireJson<Record<string, number>>(CLE_CONNEXIONS, {});
+  let deja = false;
+  try { deja = sessionStorage.getItem(`${CLE_CONNEXIONS}_${noteId}`) === '1'; sessionStorage.setItem(`${CLE_CONNEXIONS}_${noteId}`, '1'); } catch { deja = true; }
+  if (!deja) {
+    compteurs[noteId] = (compteurs[noteId] ?? 0) + 1;
+    ecrire(CLE_CONNEXIONS, Object.fromEntries(Object.entries(compteurs).slice(-30)));
+  }
+  return compteurs[noteId] ?? 1;
+}
 
 function useDerniereEvaluation(qui: string | undefined) {
   const q = useQuery({
@@ -43,60 +63,104 @@ export default function NoteEvaluationCarte({ eleveId, vide }: { eleveId?: strin
   const { user } = useAuth();
   const qui = eleveId ?? user?.id;
   const { data, isFetched } = useDerniereEvaluation(qui);
-  const [ouvertes, setOuvertes] = useState<string[]>(lireOuvertes);
   if (!data) return vide && isFetched ? <p className="rounded-xl bg-muted p-3 text-sm">🏅 {vide}</p> : null;
-  const { ev, note } = data;
-  const m = matiereOf(ev.matiere);
-  const valeur = noteFinale(ev.criteres, note.points || {}, note.note);
-  const criteres = criteresNotes(ev.criteres, note.points || {});
-  const titre = `${titreEvaluation(ev.date_eval)} · ${m.emoji} ${m.label}`;
+  return <Lettre key={data.note.id} ev={data.ev} note={data.note} pourEleve={!eleveId} />;
+}
 
-  // ✉️ L'enveloppe : seulement pour l'élève lui-même, la 1ʳᵉ fois
-  if (!eleveId && !ouvertes.includes(note.id)) {
-    const ouvrir = () => {
-      const l = [...ouvertes, note.id];
-      setOuvertes(l);
-      try { localStorage.setItem(CLE_OUVERTES, JSON.stringify(l.slice(-50))); } catch { /* stockage indisponible */ }
-    };
-    return (
-      <button type="button" onClick={ouvrir} data-enveloppe
-        className="w-full rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-center shadow-sm transition active:scale-[0.99] dark:border-amber-700 dark:bg-amber-950/40">
-        <span className="block text-4xl" aria-hidden>✉️</span>
-        <span className="block font-extrabold text-amber-950 dark:text-amber-100">{titre}</span>
-        <span className="block text-sm text-amber-900/80 dark:text-amber-200/80">Ton résultat est arrivé ! Touche pour ouvrir la lettre</span>
-      </button>
-    );
-  }
+function Lettre({ ev, note, pourEleve }: { ev: Evaluation; note: NoteEleve; pourEleve: boolean }) {
+  // L'élève : dépliée pendant 3 connexions, puis repliée. Parents et professeur : toujours dépliée.
+  const [ouverte, setOuverte] = useState(() => !pourEleve || estDepliee(compterConnexion(note.id)));
+  const [aide, setAide] = useState<string | null>(null);
+  const valeur = noteFinale(ev.criteres, note.points || {}, note.note);
+  // ✨ Pluie d'étoiles à 16 et plus : une seule fois, pour l'élève
+  const [etoiles] = useState(() => {
+    if (!pourEleve || note.absent || !pluieEtoiles(valeur)) return false;
+    const vues = lireJson<string[]>(CLE_ETOILES, []);
+    if (vues.includes(note.id)) return false;
+    ecrire(CLE_ETOILES, [...vues, note.id].slice(-30));
+    return true;
+  });
+  const m = matiereOf(ev.matiere);
+  const criteres = criteresNotes(ev.criteres, note.points || {});
+  const titre = pourEleve ? titreEvaluation() : 'Résultat de l’évaluation';
 
   return (
-    <section aria-label={titre} data-note-evaluation
-      className="rounded-2xl border-2 border-amber-300 bg-[#fffaf0] p-3 text-stone-900 shadow-sm dark:border-amber-700 dark:bg-[#2a2012] dark:text-amber-50">
-      <h3 className="text-[15px] font-extrabold leading-snug">✉️ {titre}</h3>
-      <div className="mt-3 flex items-start gap-3">
-        {/* 📌 Polaroid épinglé : la note seule */}
-        <div data-polaroid className="relative mt-1 w-24 shrink-0 -rotate-3 bg-white p-1.5 pb-3 shadow-md">
-          <span aria-hidden className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-red-600 shadow" />
-          <div className="grid h-16 place-items-center bg-emerald-50 text-emerald-900" style={ECRITURE}>
-            {note.absent
-              ? <span className="text-base font-bold leading-tight text-center">Absent(e)</span>
-              : <span className="text-2xl font-bold">{valeur === null ? '—' : `${formatNote(valeur)}/20`}</span>}
+    <section aria-label={titre} data-note-evaluation data-depliee={ouverte ? 'oui' : 'non'}
+      className="relative overflow-hidden rounded-2xl border-2 border-amber-300 bg-[#fffaf0] p-3 text-stone-900 shadow-sm dark:border-amber-700 dark:bg-[#2a2012] dark:text-amber-50">
+      {etoiles && <PluieEtoiles />}
+      <button type="button" onClick={() => setOuverte((o) => !o)} aria-expanded={ouverte} className="flex w-full items-start gap-2 text-left">
+        <span className="min-w-0 flex-1">
+          <mark data-titre-evaluation className="rounded-md bg-red-900 px-2 py-0.5 text-[15px] font-extrabold leading-snug text-white [box-decoration-break:clone]">✉️ {titre}</mark>
+          {ouverte && <span className="mt-1 block text-xs text-stone-600 dark:text-amber-200/80">{dateLongue(ev.date_eval)}</span>}
+        </span>
+        <ChevronDown aria-hidden className={cn('mt-0.5 h-5 w-5 shrink-0 text-red-900 transition-transform dark:text-red-300', ouverte && 'rotate-180')} />
+      </button>
+
+      {ouverte && (
+        <>
+          <div className="mt-3 flex items-start gap-[2cm]">
+            {/* À gauche : la matière, puis la note seule en polaroid épinglé */}
+            <div className="w-24 shrink-0 text-center">
+              <p data-matiere className="mb-3.5 text-sm font-extrabold">{m.emoji} {m.label}</p>
+              <div data-polaroid className="relative w-24 -rotate-3 bg-white p-1.5 pb-3 shadow-md">
+                <span aria-hidden className="absolute -top-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-red-600 shadow" />
+                <div className="grid h-16 place-items-center bg-emerald-50 text-emerald-900" style={ECRITURE}>
+                  {note.absent
+                    ? <span className="text-base font-bold leading-tight">Absent(e)</span>
+                    : <span className="text-2xl font-bold">{valeur === null ? '—' : `${formatNote(valeur)}/20`}</span>}
+                </div>
+              </div>
+            </div>
+            {/* 💌 Le mot du professeur, environ 2 cm plus loin */}
+            <div data-mot-maitresse className="min-w-0 flex-1 space-y-2">
+              <p className="whitespace-pre-line text-lg leading-snug [overflow-wrap:anywhere]" style={ECRITURE}>
+                {note.absent ? 'Tu étais absent(e) le jour de l’évaluation.' : (note.commentaire?.trim() || 'Bravo pour ton travail !')}
+              </p>
+              <p className="text-right text-base" style={ECRITURE}>— Ton professeur</p>
+            </div>
           </div>
-        </div>
-        {/* 💌 Le mot de la maîtresse */}
-        <div data-mot-maitresse className="min-w-0 flex-1">
-          <p className="whitespace-pre-line text-lg leading-snug" style={ECRITURE}>
-            {note.absent ? 'Tu étais absent(e) le jour de l’évaluation.' : (note.commentaire?.trim() || 'Bravo pour ton travail !')}
-          </p>
-          <p className="mt-1 text-right text-base" style={ECRITURE}>— Ta maîtresse</p>
-        </div>
-      </div>
-      {!note.absent && criteres.length > 0 && (
-        <ul className="mt-2 grid gap-0.5 border-t border-amber-300/70 pt-2 text-sm dark:border-amber-700/70">
-          {criteres.map((c) => (
-            <li key={c.id} className="flex justify-between gap-2"><span>{c.nom}</span><b>{formatNote(note.points[c.id] as number)} / {c.max}</b></li>
-          ))}
-        </ul>
+          {note.audio_url && (
+            <div data-vocal-professeur className="mt-3">
+              <AudioPlayer audioUrl={note.audio_url} title="🎙️ Le message de ton professeur" compact />
+            </div>
+          )}
+          {!note.absent && criteres.length > 0 && (
+            <ul className="mt-3 space-y-1 border-t border-amber-300/70 pt-2 text-sm dark:border-amber-700/70">
+              {criteres.map((c) => {
+                const explication = aideCritere(c);
+                return (
+                  <li key={c.id}>
+                    <div className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.nom}</span>
+                      {explication && (
+                        <button type="button" onClick={() => setAide((a) => (a === c.id ? null : c.id))} aria-expanded={aide === c.id}
+                          className="shrink-0 rounded-full border border-red-900/40 bg-white px-2 py-0.5 text-xs font-bold text-red-900 dark:border-red-300/70 dark:bg-red-950 dark:text-red-100">
+                          En savoir +
+                        </button>
+                      )}
+                      <b className="w-12 shrink-0 text-right">{formatNote(note.points[c.id] as number)} / {c.max}</b>
+                    </div>
+                    {aide === c.id && <p data-aide-critere className="mt-1 rounded-lg bg-amber-100 p-2 text-sm leading-snug dark:bg-amber-900/40">💡 {explication}</p>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
       )}
     </section>
+  );
+}
+
+/** ✨ Quelques étoiles qui tombent doucement (2,5 s), sans rien cacher : elles ne captent aucun toucher */
+function PluieEtoiles() {
+  return (
+    <div aria-hidden data-pluie-etoiles className="pointer-events-none absolute inset-0 z-10 motion-reduce:hidden">
+      <style>{'@keyframes dinislamEtoile{0%{transform:translateY(-30px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(260px) rotate(200deg);opacity:0}}'}</style>
+      {Array.from({ length: 14 }, (_, i) => (
+        <span key={i} className="absolute top-0 text-lg"
+          style={{ left: `${(i * 37) % 100}%`, animation: `dinislamEtoile 2.6s ease-in ${(i % 7) * 0.18}s forwards`, opacity: 0 }}>⭐</span>
+      ))}
+    </div>
   );
 }

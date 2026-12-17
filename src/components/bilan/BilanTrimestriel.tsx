@@ -1,3 +1,4 @@
+import EvaluationsPeriode from '@/components/evaluations/EvaluationsPeriode';
 import { TextareaDictee } from '@/components/shared/TextareaDictee';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -501,6 +502,8 @@ function EditeurBilan({ studentId, nom, snap, data, periode, report, lus, onClos
                 </div>
               </div>
 
+              {/* 🏅 17/12 : les notes d'évaluation de la période remontent ici */}
+              <EvaluationsPeriode eleveId={studentId} debut={periode.debut} fin={periode.fin} onUtiliser={(n) => { setAvecNote(true); setNote(n); }} />
               <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-border p-2.5">
                 <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={avecNote} onChange={(e) => setAvecNote(e.target.checked)} className="h-4 w-4" /> Ajouter une note sur 20</label>
                 {avecNote && <Input value={note} onChange={(e) => setNote(e.target.value)} inputMode="decimal" className="w-24" placeholder="15,5" aria-label="Note sur 20"

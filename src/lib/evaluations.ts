@@ -3,16 +3,23 @@
  * avec un mot ; l'élève voit sa dernière note publiée sur l'accueil (au-dessus de « Présence en classe »).
  * Un critère sans note ne s'affiche pas. La note /20 se calcule avec les critères notés, au demi-point.
  */
-export type Critere = { id: string; nom: string; max: number };
+/** `aide` : l'explication « En savoir + » montrée à l'élève (écrite pour des enfants), modifiable par le professeur */
+export type Critere = { id: string; nom: string; max: number; aide?: string };
 export type Points = Record<string, number | null | undefined>;
-export type Evaluation = { id: string; matiere: string; date_eval: string; group_id: string | null; criteres: Critere[]; publie: boolean; publie_le: string | null };
-export type NoteEleve = { id: string; evaluation_id: string; eleve_id: string; absent: boolean; points: Points; note: number | null; commentaire: string | null };
+export type Evaluation = { id: string; matiere: string; date_eval: string; group_id: string | null; eleves?: string[] | null; criteres: Critere[]; publie: boolean; publie_le: string | null };
+export type NoteEleve = { id: string; evaluation_id: string; eleve_id: string; absent: boolean; points: Points; note: number | null; commentaire: string | null; criteres_actifs?: string[] | null; audio_url?: string | null };
 
 export const CRITERES_DEFAUT: Critere[] = [
-  { id: 'memo', nom: 'Mémorisation', max: 8 },
-  { id: 'tajwid', nom: 'Tajwid', max: 6 },
-  { id: 'prono', nom: 'Prononciation', max: 6 },
+  { id: 'memo', nom: 'Mémorisation', max: 8,
+    aide: 'Est-ce que tu connais la sourate par cœur ? Tu la récites sans regarder, sans oublier de mot et sans sauter de verset.' },
+  { id: 'tajwid', nom: 'Tajwid', max: 6,
+    aide: 'Ce sont les règles pour bien réciter le Coran : allonger certaines lettres quand il le faut (les madd), faire résonner le son « nn » dans le nez (la ghunna) et bien t’arrêter à la fin des versets.' },
+  { id: 'prono', nom: 'Prononciation', max: 6,
+    aide: 'Est-ce que chaque lettre arabe sort du bon endroit de ta bouche ou de ta gorge ? Par exemple, bien faire la différence entre ح et ه, ou entre ق et ك.' },
 ];
+
+/** L'explication d'un critère : celle écrite par le professeur, sinon celle de départ (anciennes évaluations) */
+export const aideCritere = (c: Critere) => c.aide?.trim() || CRITERES_DEFAUT.find((d) => d.id === c.id)?.aide || '';
 
 const estNote = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -32,11 +39,25 @@ export function noteFinale(criteres: Critere[], points: Points, noteTapee: numbe
 
 export const formatNote = (n: number) => String(n).replace('.', ',');
 export const jjmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-export const titreEvaluation = (date: string) => `Résultat de l’évaluation du ${jjmm(date)}`;
+/** 17/12 (Nadia) : « Résultat de ton évaluation », la date en petit en dessous */
+export const titreEvaluation = () => 'Résultat de ton évaluation';
+export const dateLongue = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+/** 17/12 (Nadia) : la carte reste dépliée pendant 3 connexions, puis se replie (on ne voit plus que le titre) */
+export const CONNEXIONS_DEPLIEE = 3;
+export const estDepliee = (connexions: number) => connexions <= CONNEXIONS_DEPLIEE;
+/** ✨ Pluie d'étoiles à partir de 16/20 */
+export const pluieEtoiles = (note: number | null) => note !== null && note >= 16;
+/** Les critères choisis pour CET élève (null = tous) */
+export const criteresEleve = (criteres: Critere[], actifs: string[] | null | undefined) => (actifs ? criteres.filter((c) => actifs.includes(c.id)) : criteres);
 /** « 14,5 » ou « 14.5 » tapé → nombre (vide → null) */
 export function lireNombre(t: string): number | null {
   const v = t.trim().replace(',', '.');
   if (!v) return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+/** Moyenne des notes d'une période (les absences ne comptent pas), au demi-point */
+export function moyenneEvaluations(notes: (number | null)[]): number | null {
+  const v = notes.filter((n): n is number => estNote(n));
+  return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 2) / 2 : null;
 }

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CRITERES_DEFAUT, criteresNotes, noteFinale, formatNote, titreEvaluation, type Critere } from './evaluations';
+import { CRITERES_DEFAUT, aideCritere, criteresEleve, criteresNotes, estDepliee, moyenneEvaluations, noteFinale, formatNote, pluieEtoiles, titreEvaluation, type Critere } from './evaluations';
 
 /** 🏅 16/12 (Nadia) : « Note pour évaluation » — proposition 4 (mot de la maîtresse) + critères de la 3 + saisie de la 1. */
 describe('Note pour évaluation', () => {
@@ -22,10 +22,15 @@ describe('Note pour évaluation', () => {
     expect(noteFinale(C, {}, 14.5)).toBe(14.5);
     expect(noteFinale([], {}, null)).toBeNull();
   });
-  it('affichage à la française et titre de la carte', () => {
+  // Règle changée par Nadia le 17/12/2026 vers 22 h : « changer ce titre par "Résultat de ton évaluation" […] et en dessous mettre en petit la date ».
+  // Avant : titreEvaluation('2026-12-18') === 'Résultat de l’évaluation du 18/12'
+  it('affichage à la française et titre « Résultat de ton évaluation » (date en petit en dessous)', () => {
     expect(formatNote(14.5)).toBe('14,5');
     expect(formatNote(16)).toBe('16');
-    expect(titreEvaluation('2026-12-18')).toBe('Résultat de l’évaluation du 18/12');
+    expect(titreEvaluation()).toBe('Résultat de ton évaluation');
+    const c = readFileSync('src/components/evaluations/NoteEvaluationCarte.tsx', 'utf-8');
+    expect(c).toMatch(/<mark data-titre-evaluation className="[^"]*bg-red-900/);   // surligné rouge foncé
+    expect(c).toContain('dateLongue(ev.date_eval)');
   });
   it('accueil de l’élève : la carte est AU-DESSUS de « Présence en classe »', () => {
     const idx = readFileSync('src/pages/Index.tsx', 'utf-8');
@@ -46,5 +51,48 @@ describe('Note pour évaluation', () => {
   it('les parents voient aussi la note (Espace parents) et l’enseignante dans la fiche de l’élève', () => {
     expect(readFileSync('src/components/parents/EspaceParents.tsx', 'utf-8')).toContain('<NoteEvaluationCarte eleveId=');
     expect(readFileSync('src/components/admin/AdminStudentDetails.tsx', 'utf-8')).toContain('<NoteEvaluationCarte eleveId=');
+  });
+
+  // ——— 17/12 (Nadia) : 2ᵉ version ———
+  it('professeure : un ou plusieurs élèves choisis (pas seulement un groupe) et des champs opaques', () => {
+    const a = readFileSync('src/components/evaluations/NoteEvaluationAdmin.tsx', 'utf-8');
+    expect(a).toContain('data-choix-eleves');
+    expect(a).toContain('eleves: form.eleves');
+    expect(a).not.toMatch(/<span>Groupe<\/span>/);
+    expect(a).toContain("const PLEIN = 'bg-white dark:bg-slate-900");
+    expect(a.match(/className=\{cn\('flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2', PLEIN\)\}/g)?.length).toBe(2);
+  });
+  it('professeure : les critères se choisissent pour CHAQUE élève', () => {
+    expect(criteresEleve(C, null).map((c) => c.id)).toEqual(['memo', 'tajwid', 'prono']);
+    expect(criteresEleve(C, ['memo', 'prono']).map((c) => c.id)).toEqual(['memo', 'prono']);
+    const a = readFileSync('src/components/evaluations/NoteEvaluationAdmin.tsx', 'utf-8');
+    expect(a).toContain('data-criteres-eleve');
+    expect(a).toContain('criteres_actifs: l.actifs');
+  });
+  it('élève : « En savoir + » sur chaque critère, expliqué pour des enfants', () => {
+    for (const c of C) expect(aideCritere(c).length).toBeGreaterThan(40);
+    expect(aideCritere({ id: 'x', nom: 'Écoute', max: 4 })).toBe('');
+    expect(aideCritere({ id: 'memo', nom: 'Mémorisation', max: 8, aide: 'Mon texte' })).toBe('Mon texte');
+    expect(readFileSync('src/components/evaluations/NoteEvaluationCarte.tsx', 'utf-8')).toContain('En savoir +');
+  });
+  it('élève : matière au-dessus de la note, « — Ton professeur », environ 2 cm entre la note et le mot', () => {
+    const c = readFileSync('src/components/evaluations/NoteEvaluationCarte.tsx', 'utf-8');
+    expect(c.indexOf('data-matiere')).toBeLessThan(c.indexOf('data-polaroid'));
+    expect(c).toContain('— Ton professeur');
+    expect(c).not.toContain('Ta maîtresse');
+    expect(c).toContain('gap-[2cm]');
+    expect(c).not.toContain('data-enveloppe'); // déjà ouverte
+  });
+  it('élève : dépliée pendant 3 connexions, puis repliée (seulement le titre)', () => {
+    expect([1, 2, 3].map(estDepliee)).toEqual([true, true, true]);
+    expect(estDepliee(4)).toBe(false);
+  });
+  it('idées gardées : pluie d’étoiles à 16+, message vocal, notes dans le Bilan trimestriel', () => {
+    expect(pluieEtoiles(16)).toBe(true); expect(pluieEtoiles(15.5)).toBe(false); expect(pluieEtoiles(null)).toBe(false);
+    expect(readFileSync('src/components/evaluations/NoteEvaluationCarte.tsx', 'utf-8')).toContain('data-vocal-professeur');
+    expect(readFileSync('src/components/evaluations/NoteEvaluationAdmin.tsx', 'utf-8')).toContain('<VocalEleve');
+    expect(readFileSync('src/components/bilan/BilanTrimestriel.tsx', 'utf-8')).toContain('<EvaluationsPeriode');
+    expect(moyenneEvaluations([16, 13, null])).toBe(14.5);
+    expect(moyenneEvaluations([null])).toBeNull();
   });
 });
