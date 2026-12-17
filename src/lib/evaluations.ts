@@ -61,3 +61,12 @@ export function moyenneEvaluations(notes: (number | null)[]): number | null {
   const v = notes.filter((n): n is number => estNote(n));
   return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 2) / 2 : null;
 }
+/**
+ * 17/12 soir (Nadia) : plusieurs matières → une sous l'autre, bien séparées, + une moyenne générale dès 2 matières.
+ * On garde la DERNIÈRE évaluation publiée de chaque matière (la plus récente en premier).
+ */
+export function derniereParMatiere<T extends { ev: Evaluation }>(items: T[]): T[] {
+  const tries = [...items].sort((a, b) => b.ev.date_eval.localeCompare(a.ev.date_eval) || (b.ev.publie_le ?? '').localeCompare(a.ev.publie_le ?? ''));
+  const vues = new Set<string>();
+  return tries.filter((x) => (vues.has(x.ev.matiere) ? false : (vues.add(x.ev.matiere), true)));
+}

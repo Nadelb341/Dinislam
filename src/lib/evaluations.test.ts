@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CRITERES_DEFAUT, aideCritere, criteresEleve, criteresNotes, estDepliee, moyenneEvaluations, noteFinale, formatNote, pluieEtoiles, titreEvaluation, type Critere } from './evaluations';
+import { CRITERES_DEFAUT, derniereParMatiere, aideCritere, criteresEleve, criteresNotes, estDepliee, moyenneEvaluations, noteFinale, formatNote, pluieEtoiles, titreEvaluation, type Critere } from './evaluations';
 
 /** 🏅 16/12 (Nadia) : « Note pour évaluation » — proposition 4 (mot de la maîtresse) + critères de la 3 + saisie de la 1. */
 describe('Note pour évaluation', () => {
@@ -29,7 +29,9 @@ describe('Note pour évaluation', () => {
     expect(formatNote(16)).toBe('16');
     expect(titreEvaluation()).toBe('Résultat de ton évaluation');
     const c = readFileSync('src/components/evaluations/NoteEvaluationCarte.tsx', 'utf-8');
-    expect(c).toMatch(/<mark data-titre-evaluation className="[^"]*bg-red-900/);   // surligné rouge foncé
+    // Règle changée par Nadia le 17/12/2026 vers 22 h 45 : « c'est marron et pas rouge ! je veux un rouge comme ça […] et je veux qu'il soit 2 fois plus gros ».
+    // Avant : surligné bg-red-900, texte 15 px
+    expect(c).toMatch(/<mark data-titre-evaluation className="[^"]*bg-\[#d93a2b\][^"]*text-\[30px\]/);
     expect(c).toContain('dateLongue(ev.date_eval)');
   });
   it('accueil de l’élève : la carte est AU-DESSUS de « Présence en classe »', () => {
@@ -94,5 +96,23 @@ describe('Note pour évaluation', () => {
     expect(readFileSync('src/components/bilan/BilanTrimestriel.tsx', 'utf-8')).toContain('<EvaluationsPeriode');
     expect(moyenneEvaluations([16, 13, null])).toBe(14.5);
     expect(moyenneEvaluations([null])).toBeNull();
+  });
+
+  // ——— 17/12 soir (Nadia) ———
+  it('élève : mot en gras, signature rouge gras, matière en vert gras 2× plus grande', () => {
+    const c = readFileSync('src/components/evaluations/NoteEvaluationCarte.tsx', 'utf-8');
+    expect(c).toMatch(/text-lg font-bold leading-snug/);
+    expect(c).toMatch(/data-signature className="[^"]*font-bold text-\[#d93a2b\]/);
+    expect(c).toMatch(/data-matiere className="text-\[28px\] font-extrabold[^"]*text-emerald-700/);
+  });
+  it('plusieurs matières : une sous l’autre (la dernière de chacune), séparées, + moyenne générale dès 2', () => {
+    const ev = (id: string, matiere: string, date_eval: string) => ({ ev: { id, matiere, date_eval, group_id: null, criteres: C, publie: true, publie_le: null } });
+    const l = derniereParMatiere([ev('a', 'sourate', '2026-12-01'), ev('b', 'nourania', '2026-12-10'), ev('c', 'sourate', '2026-12-17')]);
+    expect(l.map((x) => x.ev.id)).toEqual(['c', 'b']);
+    const c = readFileSync('src/components/evaluations/NoteEvaluationCarte.tsx', 'utf-8');
+    expect(c).toContain('data-bloc-matiere');
+    expect(c).toContain('border-t-4 border-double');
+    expect(c).toContain('liste.length >= 2 ? moyenneEvaluations');
+    expect(c).toContain('Moyenne générale');
   });
 });
