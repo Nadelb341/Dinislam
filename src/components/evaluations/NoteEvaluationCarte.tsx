@@ -91,17 +91,19 @@ function Lettre({ liste, pourEleve }: { liste: Item[]; pourEleve: boolean }) {
     <section aria-label={titre} data-note-evaluation data-depliee={ouverte ? 'oui' : 'non'}
       className="relative overflow-hidden rounded-2xl border-2 border-amber-300 bg-[#fffaf0] p-3 text-stone-900 shadow-sm dark:border-amber-700 dark:bg-[#2a2012] dark:text-amber-50">
       {etoiles && <PluieEtoiles />}
-      <button type="button" onClick={() => setOuverte((o) => !o)} aria-expanded={ouverte} className="flex w-full items-start gap-2 text-left">
-        <span className="min-w-0 flex-1">
-          <mark data-titre-evaluation className="rounded-lg bg-[#d93a2b] px-2 py-0.5 text-[30px] font-extrabold leading-tight text-white [box-decoration-break:clone]">✉️ {titre}</mark>
+      {/* 17/12 nuit (Nadia) : titre réduit (30 px ÷ 1,5 = 20 px) et centré ; la flèche reste à droite */}
+      <button type="button" onClick={() => setOuverte((o) => !o)} aria-expanded={ouverte} className="flex w-full items-start gap-2">
+        <span aria-hidden className="w-6 shrink-0" />
+        <span className="min-w-0 flex-1 text-center">
+          <mark data-titre-evaluation className="rounded-lg bg-[#d93a2b] px-2 py-0.5 text-[20px] font-extrabold leading-tight text-white [box-decoration-break:clone]">✉️ {titre}</mark>
           {ouverte && <span className="mt-1 block text-xs text-stone-600 dark:text-amber-200/80">{dateLongue(liste[0].ev.date_eval)}</span>}
         </span>
-        <ChevronDown aria-hidden className={cn('mt-2 h-6 w-6 shrink-0 text-[#d93a2b] transition-transform dark:text-red-300', ouverte && 'rotate-180')} />
+        <ChevronDown aria-hidden className={cn('mt-0.5 h-6 w-6 shrink-0 text-[#d93a2b] transition-transform dark:text-red-300', ouverte && 'rotate-180')} />
       </button>
 
       {ouverte && (
         <div className="mt-2">
-          {liste.map((item, i) => <BlocMatiere key={item.note.id} item={item} separe={i > 0} avecDate={liste.length > 1} />)}
+          {liste.map((item, i) => <BlocMatiere key={item.note.id} item={item} separe={i > 0} avecDate={liste.length > 1} pourEleve={pourEleve} />)}
           {moyenne !== null && (
             <p data-moyenne-generale className="mt-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 px-3 py-2 text-center text-lg font-extrabold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
               Moyenne générale : {formatNote(moyenne)}/20
@@ -114,9 +116,11 @@ function Lettre({ liste, pourEleve }: { liste: Item[]; pourEleve: boolean }) {
 }
 
 /** Une matière : son nom, la note en polaroid, le mot du professeur, le vocal et les critères */
-function BlocMatiere({ item, separe, avecDate }: { item: Item; separe: boolean; avecDate: boolean }) {
+function BlocMatiere({ item, separe, avecDate, pourEleve }: { item: Item; separe: boolean; avecDate: boolean; pourEleve: boolean }) {
   const { ev, note } = item;
   const [aide, setAide] = useState<string | null>(null);
+  // 17/12 nuit (Nadia) : les critères sont pliés ; « Détail de ta note » les déplie
+  const [detail, setDetail] = useState(false);
   const valeur = valeurDe(item);
   const m = matiereOf(ev.matiere);
   const criteres = criteresNotes(ev.criteres, note.points || {});
@@ -151,6 +155,13 @@ function BlocMatiere({ item, separe, avecDate }: { item: Item; separe: boolean; 
             </div>
           )}
           {!note.absent && criteres.length > 0 && (
+            <button type="button" data-detail-note onClick={() => setDetail((d) => !d)} aria-expanded={detail}
+              className="mt-3 flex w-full items-center justify-center gap-1 rounded-full border-2 border-emerald-600 bg-white px-3 py-1.5 text-sm font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-100">
+              {pourEleve ? 'Détail de ta note' : 'Détail de la note'}
+              <ChevronDown aria-hidden className={cn('h-4 w-4 transition-transform', detail && 'rotate-180')} />
+            </button>
+          )}
+          {!note.absent && detail && criteres.length > 0 && (
             <ul className="mt-3 space-y-1 border-t border-amber-300/70 pt-2 text-sm dark:border-amber-700/70">
               {criteres.map((c) => {
                 const explication = aideCritere(c);

@@ -70,3 +70,35 @@ export function derniereParMatiere<T extends { ev: Evaluation }>(items: T[]): T[
   const vues = new Set<string>();
   return tries.filter((x) => (vues.has(x.ev.matiere) ? false : (vues.add(x.ev.matiere), true)));
 }
+
+/** Une note dans l'historique d'un élève (récapitulatif du professeur) */
+export type PointHistorique = { evalId: string; date: string; valeur: number | null; absent: boolean; publie: boolean };
+/**
+ * 📋 17/12 nuit (Nadia) : récapitulatif côté professeur — une carte par élève qui a AU MOINS une note,
+ * et dans chaque carte, une ligne par matière avec l'historique dans l'ordre des dates (pour voir l'évolution).
+ * Les élèves sans aucune note n'apparaissent pas.
+ */
+export function historiqueEleves(evals: Evaluation[], notes: NoteEleve[]) {
+  const parId = new Map(evals.map((e) => [e.id, e]));
+  const eleves = new Map<string, Map<string, PointHistorique[]>>();
+  for (const n of notes) {
+    const ev = parId.get(n.evaluation_id);
+    if (!ev) continue;
+    const matieres = eleves.get(n.eleve_id) ?? new Map<string, PointHistorique[]>();
+    const liste = matieres.get(ev.matiere) ?? [];
+    liste.push({ evalId: ev.id, date: ev.date_eval, absent: n.absent, publie: ev.publie, valeur: n.absent ? null : noteFinale(ev.criteres, n.points || {}, n.note) });
+    matieres.set(ev.matiere, liste);
+    eleves.set(n.eleve_id, matieres);
+  }
+  return [...eleves].map(([eleveId, m]) => ({
+    eleveId,
+    matieres: [...m].map(([matiere, pts]) => {
+      const tries = pts.sort((a, b) => a.date.localeCompare(b.date));
+      // la moyenne ne compte que les notes publiées (celles que l'élève voit)
+      return { matiere, points: tries, moyenne: moyenneEvaluations(tries.filter((p) => p.publie).map((p) => p.valeur)) };
+    }),
+  }));
+}
+/** ↗︎ / ↘︎ / = entre deux notes qui se suivent */
+export const evolution = (avant: number | null, apres: number | null) =>
+  avant === null || apres === null ? '' : apres > avant ? '↗︎' : apres < avant ? '↘︎' : '=';

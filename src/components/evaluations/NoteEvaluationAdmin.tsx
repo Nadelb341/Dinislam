@@ -14,6 +14,7 @@ import { collectChildren, trashThenDelete } from '@/lib/trash';
 import { MATIERES, matiereOf } from '@/lib/devoirMatieres';
 import { TextareaDictee } from '@/components/shared/TextareaDictee';
 import VocalEleve from '@/components/evaluations/VocalEleve';
+import RecapEleves from '@/components/evaluations/RecapEleves';
 import { moveToTrash } from '@/lib/trash';
 import { CRITERES_DEFAUT, aideCritere, criteresEleve, formatNote, jjmm, lireNombre, noteFinale, type Critere, type Evaluation, type NoteEleve, type Points } from '@/lib/evaluations';
 import { cn, errorMessage } from '@/lib/utils';
@@ -80,6 +81,9 @@ export default function NoteEvaluationAdmin({ onBack }: { onBack: () => void }) 
     },
   });
   useRealtimeRefresh(['evaluations', 'evaluation_notes'], () => { void queryClient.invalidateQueries({ queryKey: ['evaluations-admin'] }); });
+  const noms = useMemo(() => new Map(annuaire.tous.map((e) => [e.id, e.nom])), [annuaire.tous]);
+  /** Les prénoms des élèves d'une évaluation (17/12 nuit : savoir à qui on a donné la note) */
+  const prenomsDe = (ev: Evaluation) => (ev.eleves ?? []).map((id) => (noms.get(id) ?? 'Élève').split(' ')[0]);
 
   const supprimer = async (ev: Evaluation) => {
     try {
@@ -104,19 +108,19 @@ export default function NoteEvaluationAdmin({ onBack }: { onBack: () => void }) 
     <div className="space-y-4">
       <Button variant="ghost" onClick={onBack}><ArrowLeft className="h-4 w-4 mr-1" /> Retour</Button>
       <h2 className="text-xl font-extrabold">🏅 Note pour évaluation</h2>
-      <p className="text-sm text-muted-foreground">Une note sur 20 et un mot pour chaque élève. Les élèves ne voient rien tant que tu n'as pas touché « 📣 Publier ».</p>
+      <p className={cn('rounded-xl p-2.5 text-sm', PLEIN)}>Une note sur 20 et un mot pour chaque élève. Les élèves ne voient rien tant que tu n'as pas touché « 📣 Publier ».</p>
       <Button onClick={() => setOuverte('nouvelle')} className="w-full"><Plus className="h-4 w-4 mr-1" /> Nouvelle évaluation</Button>
       {evaluations.length === 0 && <p className="rounded-xl bg-muted p-3 text-sm">Aucune évaluation pour l'instant.</p>}
       <ul className="space-y-2">
         {evaluations.map((ev) => {
           const m = matiereOf(ev.matiere);
-          const n = ev.eleves?.length ?? 0;
+          const prenoms = prenomsDe(ev);
           const g = annuaire.groupes.find((x) => x.id === ev.group_id);
           return (
             <li key={ev.id} className={cn('flex items-center gap-2 rounded-xl border-2 p-2', PLEIN)}>
               <button type="button" onClick={() => setOuverte(ev.id)} className="min-w-0 flex-1 text-left">
                 <span className="block font-bold">{jjmm(ev.date_eval)} · {m.emoji} {m.label}</span>
-                <span className="block text-xs text-muted-foreground">{n ? `${n} élève${n > 1 ? 's' : ''}` : (g?.name ?? 'Élèves ?')} · {ev.publie ? '✅ Publiée' : '📝 Brouillon (pas encore visible)'}</span>
+                <span className="block text-xs text-muted-foreground">{prenoms.length ? (prenoms.length > 4 ? `${prenoms.slice(0, 4).join(', ')} +${prenoms.length - 4}` : prenoms.join(', ')) : (g?.name ?? 'Élèves ?')} · {ev.publie ? '✅ Publiée' : '📝 Brouillon (pas encore visible)'}</span>
               </button>
               <Button size="icon" variant="ghost" aria-label="Modifier" onClick={() => setOuverte(ev.id)}><Pencil className="h-4 w-4" /></Button>
               <Button size="icon" variant="ghost" aria-label="Mettre à la corbeille" onClick={() => setASupprimer(ev)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
@@ -124,6 +128,7 @@ export default function NoteEvaluationAdmin({ onBack }: { onBack: () => void }) 
           );
         })}
       </ul>
+      <RecapEleves evaluations={evaluations} noms={noms} onOuvrir={(id) => setOuverte(id)} />
       <ConfirmDeleteDialog open={!!aSupprimer} onOpenChange={(o) => { if (!o) setASupprimer(null); }}
         title="Mettre cette évaluation à la corbeille ?"
         description="Elle part avec toutes ses notes ; les élèves ne la verront plus. Tu pourras la restaurer depuis la corbeille."
